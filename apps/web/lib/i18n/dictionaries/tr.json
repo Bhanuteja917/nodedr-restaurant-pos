@@ -476,5 +476,10 @@
   "counter.iPaid": "Ödedim",
   "counter.checkingPayment": "Teşekkürler! Restoran ödemeni kontrol ediyor. Onaylanınca siparişin mutfağa gider.",
   "counter.menu": "Menü",
-  "counter.close": "Kapat"
+  "counter.close": "Kapat",
+  "counter.payWith": "Veya şununla öde",
+  "counter.otherUpiApp": "Başka UPI uygulaması",
+  "counter.upiId": "UPI kimliği",
+  "counter.copy": "Kopyala",
+  "counter.copied": "Kopyalandı"
 }

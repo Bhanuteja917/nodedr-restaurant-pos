@@ -2,8 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, ChefHat, Clock, ReceiptText, ShoppingBag, XCircle } from "lucide-react";
-import { use, useState } from "react";
-import { buildUpiUri } from "@/lib/upi";
+import { use, useState, useSyncExternalStore } from "react";
+import { buildUpiUri, upiAppLinks } from "@/lib/upi";
 import { GuestBill, type PublicBillResponse } from "@/components/guest/guest-bill";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api, ApiError } from "@/lib/api";
@@ -217,6 +217,13 @@ function lastCounterHref(): string | null {
   return null;
 }
 
+const noSubscribe = () => () => {};
+// iPadOS reports itself as a Mac with touch.
+const isIos = () => {
+  const ua = navigator.userAgent;
+  return /iPhone|iPad|iPod/.test(ua) || (ua.includes("Macintosh") && navigator.maxTouchPoints > 1);
+};
+
 /**
  * Pay-first counter QR: pay the restaurant's UPI id, then "I've paid" (with
  * an optional reference) tells the cashier to check and take the payment,
@@ -226,6 +233,8 @@ function PayFirstCard({ data, token }: { data: OrderStatusResponse; token: strin
   const { t, locale } = useI18n();
   const queryClient = useQueryClient();
   const [ref, setRef] = useState("");
+  const ios = useSyncExternalStore(noSubscribe, isIos, () => false);
+  const [copied, setCopied] = useState(false);
   const amount = data.order.balanceDue;
   const upiUri =
     data.qr?.uri ??
@@ -256,10 +265,48 @@ function PayFirstCard({ data, token }: { data: OrderStatusResponse; token: strin
   return (
     <section className="flex flex-col gap-3 rounded-2xl bg-card p-4 shadow-sm ring-1 ring-primary/30">
       <p className="text-sm font-semibold">{t("counter.payToConfirm")}</p>
-      {upiUri && (
+      {upiUri && !ios && (
         <a href={upiUri} className="flex h-12 items-center justify-center rounded-xl bg-primary text-base font-bold text-primary-foreground shadow-sm">
           {t("counter.payUpi", { amount: money })}
         </a>
+      )}
+      {upiUri && (
+        <div className="flex flex-col gap-2">
+          <p className="text-xs font-semibold text-muted-foreground">{ios ? t("counter.payUpi", { amount: money }) : t("counter.payWith")}</p>
+          <div className="grid grid-cols-3 gap-2">
+            {upiAppLinks(upiUri).map((a) => (
+              <a
+                key={a.id}
+                href={a.href}
+                className={cn(
+                  "flex h-11 items-center justify-center rounded-xl text-sm font-bold",
+                  ios ? "bg-primary text-primary-foreground shadow-sm" : "bg-card text-primary ring-1 ring-primary/30",
+                )}
+              >
+                {a.label}
+              </a>
+            ))}
+          </div>
+          {ios && (
+            <a href={upiUri} className="text-center text-xs font-semibold text-muted-foreground underline underline-offset-2">
+              {t("counter.otherUpiApp")}
+            </a>
+          )}
+        </div>
+      )}
+      {data.upi?.vpa && (
+        <button
+          type="button"
+          onClick={() => {
+            void navigator.clipboard?.writeText(data.upi!.vpa).then(() => setCopied(true));
+          }}
+          className="flex items-center justify-between rounded-xl bg-muted px-3 py-2 text-left text-xs"
+        >
+          <span className="truncate">
+            {t("counter.upiId")}: <span className="font-semibold text-foreground">{data.upi.vpa}</span>
+          </span>
+          <span className="ml-2 shrink-0 font-bold text-primary">{copied ? t("counter.copied") : t("counter.copy")}</span>
+        </button>
       )}
       <label className="flex flex-col gap-1 text-xs text-muted-foreground">
         {t("counter.refOptional")}

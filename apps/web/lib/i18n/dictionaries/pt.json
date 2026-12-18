@@ -477,5 +477,10 @@
   "counter.iPaid": "Já paguei",
   "counter.checkingPayment": "Obrigado! O restaurante está conferindo seu pagamento. O pedido vai para a cozinha assim que for confirmado.",
   "counter.menu": "Cardápio",
-  "counter.close": "Fechar"
+  "counter.close": "Fechar",
+  "counter.payWith": "Ou pague com",
+  "counter.otherUpiApp": "Outro app UPI",
+  "counter.upiId": "ID UPI",
+  "counter.copy": "Copiar",
+  "counter.copied": "Copiado"
 }

@@ -476,5 +476,10 @@
   "counter.iPaid": "میں نے ادائیگی کر دی",
   "counter.checkingPayment": "شکریہ! ریسٹورنٹ آپ کی ادائیگی چیک کر رہا ہے۔ تصدیق ہوتے ہی آرڈر کچن جائے گا۔",
   "counter.menu": "مینو",
-  "counter.close": "بند کریں"
+  "counter.close": "بند کریں",
+  "counter.payWith": "اس سے ادائیگی کریں",
+  "counter.otherUpiApp": "دوسری UPI ایپ",
+  "counter.upiId": "UPI ID",
+  "counter.copy": "کاپی کریں",
+  "counter.copied": "کاپی ہو گیا"
 }

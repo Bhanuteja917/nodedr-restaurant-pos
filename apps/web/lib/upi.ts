@@ -20,3 +20,19 @@ export function buildUpiUri(opts: {
   const rest = q.toString().replace(/\+/g, "%20");
   return `upi://pay?pa=${opts.vpa.trim()}${rest ? "&" + rest : ""}`;
 }
+
+// iOS has no app chooser for upi:// - it hands the link to whichever app
+// registered the scheme (often WhatsApp). App-specific schemes let the guest
+// pick their own UPI app instead.
+export const UPI_APPS = [
+  { id: "gpay", label: "GPay", prefix: "gpay://upi/pay?" },
+  { id: "phonepe", label: "PhonePe", prefix: "phonepe://pay?" },
+  { id: "paytm", label: "Paytm", prefix: "paytmmp://pay?" },
+] as const;
+
+export function upiAppLinks(uri: string): { id: string; label: string; href: string }[] {
+  const q = uri.indexOf("?");
+  if (!uri.toLowerCase().startsWith("upi://pay") || q < 0) return [];
+  const query = uri.slice(q + 1);
+  return UPI_APPS.map((a) => ({ id: a.id, label: a.label, href: a.prefix + query }));
+}

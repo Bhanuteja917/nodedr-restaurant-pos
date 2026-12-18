@@ -476,5 +476,10 @@
   "counter.iPaid": "நான் செலுத்திவிட்டேன்",
   "counter.checkingPayment": "நன்றி! உணவகம் உங்கள் பணத்தைச் சரிபார்க்கிறது. உறுதியானதும் ஆர்டர் சமையலறைக்குச் செல்லும்.",
   "counter.menu": "மெனு",
-  "counter.close": "மூடு"
+  "counter.close": "மூடு",
+  "counter.payWith": "இதன் மூலம் செலுத்துங்கள்",
+  "counter.otherUpiApp": "வேறு UPI ஆப்",
+  "counter.upiId": "UPI ID",
+  "counter.copy": "நகலெடு",
+  "counter.copied": "நகலெடுக்கப்பட்டது"
 }

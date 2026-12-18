@@ -476,5 +476,10 @@
   "counter.iPaid": "నేను చెల్లించాను",
   "counter.checkingPayment": "ధన్యవాదాలు! రెస్టారెంట్ మీ చెల్లింపును తనిఖీ చేస్తోంది. నిర్ధారణ కాగానే ఆర్డర్ వంటగదికి వెళ్తుంది.",
   "counter.menu": "మెనూ",
-  "counter.close": "మూసివేయి"
+  "counter.close": "మూసివేయి",
+  "counter.payWith": "దీనితో చెల్లించండి",
+  "counter.otherUpiApp": "ఇతర UPI యాప్",
+  "counter.upiId": "UPI ID",
+  "counter.copy": "కాపీ",
+  "counter.copied": "కాపీ అయింది"
 }

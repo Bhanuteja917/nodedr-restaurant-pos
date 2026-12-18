@@ -476,5 +476,10 @@
   "counter.iPaid": "मी पैसे दिले",
   "counter.checkingPayment": "धन्यवाद! रेस्टॉरंट तुमचे पेमेंट तपासत आहे. पुष्टी होताच ऑर्डर किचनला जाईल.",
   "counter.menu": "मेन्यू",
-  "counter.close": "बंद करा"
+  "counter.close": "बंद करा",
+  "counter.payWith": "याने पैसे द्या",
+  "counter.otherUpiApp": "दुसरे UPI ॲप",
+  "counter.upiId": "UPI ID",
+  "counter.copy": "कॉपी करा",
+  "counter.copied": "कॉपी झाले"
 }

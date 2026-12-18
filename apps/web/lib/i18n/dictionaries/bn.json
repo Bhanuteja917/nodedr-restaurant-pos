@@ -476,5 +476,10 @@
   "counter.iPaid": "আমি পরিশোধ করেছি",
   "counter.checkingPayment": "ধন্যবাদ! রেস্তোরাঁ আপনার পেমেন্ট যাচাই করছে। নিশ্চিত হলেই অর্ডার রান্নাঘরে যাবে।",
   "counter.menu": "মেনু",
-  "counter.close": "বন্ধ করুন"
+  "counter.close": "বন্ধ করুন",
+  "counter.payWith": "এটি দিয়ে পেমেন্ট করুন",
+  "counter.otherUpiApp": "অন্য UPI অ্যাপ",
+  "counter.upiId": "UPI ID",
+  "counter.copy": "কপি করুন",
+  "counter.copied": "কপি হয়েছে"
 }

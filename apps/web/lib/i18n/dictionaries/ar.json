@@ -476,5 +476,10 @@
   "counter.iPaid": "لقد دفعت",
   "counter.checkingPayment": "شكرًا! المطعم يتحقق من دفعتك. يذهب طلبك إلى المطبخ فور التأكيد.",
   "counter.menu": "القائمة",
-  "counter.close": "إغلاق"
+  "counter.close": "إغلاق",
+  "counter.payWith": "أو ادفع عبر",
+  "counter.otherUpiApp": "تطبيق UPI آخر",
+  "counter.upiId": "معرّف UPI",
+  "counter.copy": "نسخ",
+  "counter.copied": "تم النسخ"
 }

@@ -476,5 +476,10 @@
   "counter.iPaid": "मैंने भुगतान कर दिया",
   "counter.checkingPayment": "धन्यवाद! रेस्टोरेंट आपका भुगतान जाँच रहा है। पुष्टि होते ही ऑर्डर किचन जाएगा।",
   "counter.menu": "मेन्यू",
-  "counter.close": "बंद करें"
+  "counter.close": "बंद करें",
+  "counter.payWith": "इससे भुगतान करें",
+  "counter.otherUpiApp": "दूसरा UPI ऐप",
+  "counter.upiId": "UPI ID",
+  "counter.copy": "कॉपी करें",
+  "counter.copied": "कॉपी हो गया"
 }

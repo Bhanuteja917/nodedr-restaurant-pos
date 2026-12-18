@@ -476,5 +476,10 @@
   "counter.iPaid": "支払いました",
   "counter.checkingPayment": "ありがとうございます。お店がお支払いを確認中です。確認でき次第キッチンに届きます。",
   "counter.menu": "メニュー",
-  "counter.close": "閉じる"
+  "counter.close": "閉じる",
+  "counter.payWith": "または次で支払う",
+  "counter.otherUpiApp": "他のUPIアプリ",
+  "counter.upiId": "UPI ID",
+  "counter.copy": "コピー",
+  "counter.copied": "コピーしました"
 }

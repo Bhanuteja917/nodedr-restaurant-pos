@@ -476,5 +476,10 @@
   "counter.iPaid": "我已付款",
   "counter.checkingPayment": "谢谢！餐厅正在核对您的付款，确认后订单即送往厨房。",
   "counter.menu": "菜单",
-  "counter.close": "关闭"
+  "counter.close": "关闭",
+  "counter.payWith": "或使用以下支付",
+  "counter.otherUpiApp": "其他 UPI 应用",
+  "counter.upiId": "UPI ID",
+  "counter.copy": "复制",
+  "counter.copied": "已复制"
 }

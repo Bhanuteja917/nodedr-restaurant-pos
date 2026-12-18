@@ -476,5 +476,10 @@
   "counter.iPaid": "결제했어요",
   "counter.checkingPayment": "감사합니다! 매장에서 결제를 확인하고 있어요. 확인되면 바로 주방으로 전달됩니다.",
   "counter.menu": "메뉴",
-  "counter.close": "닫기"
+  "counter.close": "닫기",
+  "counter.payWith": "또는 다음으로 결제",
+  "counter.otherUpiApp": "다른 UPI 앱",
+  "counter.upiId": "UPI ID",
+  "counter.copy": "복사",
+  "counter.copied": "복사됨"
 }

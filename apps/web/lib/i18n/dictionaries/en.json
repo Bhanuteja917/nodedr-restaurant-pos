@@ -476,5 +476,10 @@
   "counter.iPaid": "I've paid",
   "counter.checkingPayment": "Thanks! The restaurant is checking your payment. Your order goes to the kitchen as soon as it's confirmed.",
   "counter.menu": "Menu",
-  "counter.close": "Close"
+  "counter.close": "Close",
+  "counter.payWith": "Or pay with",
+  "counter.otherUpiApp": "Other UPI app",
+  "counter.upiId": "UPI ID",
+  "counter.copy": "Copy",
+  "counter.copied": "Copied"
 }

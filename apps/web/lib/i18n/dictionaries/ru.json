@@ -476,5 +476,10 @@
   "counter.iPaid": "Я оплатил(а)",
   "counter.checkingPayment": "Спасибо! Ресторан проверяет оплату. Заказ уйдёт на кухню сразу после подтверждения.",
   "counter.menu": "Меню",
-  "counter.close": "Закрыть"
+  "counter.close": "Закрыть",
+  "counter.payWith": "Или оплатите через",
+  "counter.otherUpiApp": "Другое приложение UPI",
+  "counter.upiId": "UPI ID",
+  "counter.copy": "Копировать",
+  "counter.copied": "Скопировано"
 }

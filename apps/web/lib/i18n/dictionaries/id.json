@@ -476,5 +476,10 @@
   "counter.iPaid": "Saya sudah bayar",
   "counter.checkingPayment": "Terima kasih! Restoran sedang memeriksa pembayaranmu. Pesanan masuk dapur setelah dikonfirmasi.",
   "counter.menu": "Menu",
-  "counter.close": "Tutup"
+  "counter.close": "Tutup",
+  "counter.payWith": "Atau bayar dengan",
+  "counter.otherUpiApp": "Aplikasi UPI lain",
+  "counter.upiId": "ID UPI",
+  "counter.copy": "Salin",
+  "counter.copied": "Disalin"
 }
