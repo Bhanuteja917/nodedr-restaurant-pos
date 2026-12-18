@@ -125,7 +125,7 @@ export default function OrderStatusPage({ params }: { params: Promise<{ token: s
               </ol>
             )}
 
-            {!data.paid && data.order.balanceDue > 0 && !FINAL.includes(stage) && (
+            {!data.paid && data.order.balanceDue > 0 && !FINAL.includes(stage) && (data.upi || data.qr) && (
               <p className="text-center text-xs text-muted-foreground">{t("counter.upiNote")}</p>
             )}
 
