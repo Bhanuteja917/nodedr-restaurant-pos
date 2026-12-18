@@ -4,7 +4,7 @@ import { uuid } from "@/lib/uuid";
 import { useStaffFormat } from "@/hooks/use-staff-format";
 import { useI18n } from "@/lib/i18n/context";
 import { QR_SCHEMES, buildQrPayload, kitchenProgress, qrConfigOf, type PaymentMethodDto } from "@nodedr-restaurant/types";
-import { CheckCircle2, ChefHat, Pencil, Printer, QrCode } from "lucide-react";
+import { CheckCircle2, ChefHat, Pencil, Printer, QrCode, Send } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { StatusNote, useNoteToast } from "@/components/ui/status-note";
@@ -24,6 +24,7 @@ import { hasPermission, useCurrentUser } from "@/hooks/use-auth";
 import {
   useBillPreview,
   useCheckoutOrder,
+  useSendToKitchen,
   useOrder,
   type BillPreview,
   type CheckoutResult,
@@ -33,7 +34,7 @@ import { usePrintKot, usePrintOrderUsb, type PrintJobResult } from "@/hooks/use-
 import { useDeliveryActions, useDrivers } from "@/hooks/use-delivery";
 import { useDisplaySettings } from "@/hooks/use-settings";
 import { api, ApiError } from "@/lib/api";
-import { discountSummary, parseMoney, planPayment } from "@/lib/bill";
+import { discountSummary, parseMoney, planPayment, quickCashAmounts } from "@/lib/bill";
 import { cn } from "@/lib/utils";
 import { publishDisplay } from "@/lib/customer-display";
 import { playPaymentReceived } from "@/lib/celebrate";
@@ -69,6 +70,7 @@ export function CheckoutPanel({
   customerLocked = false,
   onDone,
   onAddItemsInPos,
+  compact = false,
 }: {
   order: CreatedOrder;
   branchId: string | null;
@@ -78,6 +80,8 @@ export function CheckoutPanel({
   onDone: () => void;
   /** Load this bill into the POS cart to add more items from the menu. */
   onAddItemsInPos?: (orderId: string) => void;
+  /** Counter mode: payment first, adjustments (discount, tip, coupon…) folded away. */
+  compact?: boolean;
 }) {
   const fmt = useStaffFormat();
   const { t } = useI18n();
@@ -92,8 +96,14 @@ export function CheckoutPanel({
         taxAmount: live.taxAmount,
         totalAmount: live.totalAmount,
         status: live.status,
+        kitchenHeldUntilPaid: live.kitchenHeldUntilPaid,
       }
     : orderSnapshot;
+  // Pay-first order (counter mode): the kitchen gets it when this bill is fully paid.
+  const held = !!order.kitchenHeldUntilPaid;
+  // Remembered so the paid screen can say the order went to the kitchen.
+  const [wasHeld] = useState(!!orderSnapshot.kitchenHeldUntilPaid);
+  const sendToKitchen = useSendToKitchen(branchId);
   // Last-used payment method on this terminal (express checkout: the common
   // sale is one tap). Read lazily so first render already uses it.
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethodDto>(() => {
@@ -380,6 +390,12 @@ export function CheckoutPanel({
         {settlement.changeDue > 0 && (
           <p className="rounded-lg bg-success/10 px-4 py-2 text-lg font-semibold tabular-nums text-success">{t("Change due {formatCurrency}", { formatCurrency: fmt.currency(settlement.changeDue) })}</p>
         )}
+        {wasHeld && (
+          <p className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+            <ChefHat className="h-4 w-4 text-muted-foreground" aria-hidden />
+            {t("Sent to the kitchen")}
+          </p>
+        )}
         {Number(completed.loyaltyDiscountAmount) > 0 && (
           <p className="text-xs text-muted-foreground">{t("{loyaltyPointsRedeemed} points redeemed", { loyaltyPointsRedeemed: completed.loyaltyPointsRedeemed })}</p>
         )}
@@ -409,7 +425,7 @@ export function CheckoutPanel({
             <QrCode className="h-4 w-4" />
             {t("Share receipt (QR)")}
           </Button>
-          <Button className="h-11" onClick={onDone}>{t("New order")}</Button>
+          <Button className={compact ? "h-12 px-6 text-base" : "h-11"} autoFocus={compact} onClick={onDone}>{t("New order")}</Button>
         </div>
         <BillShareDialog
           orderId={shareOrderId ?? ""}
@@ -444,6 +460,8 @@ export function CheckoutPanel({
   // panel leads with Print (paid/unpaid wording follows payment state on the
   // printed copy itself) and adjustments stay collapsed until needed.
   const simpleMode = settings?.branch.ticketMode === "BILL_ONLY";
+  // Adjustments start folded in simple mode and in counter mode.
+  const foldAdjustments = simpleMode || compact;
   const paidSoFar = live?.payments ?? [];
   const partialLabel = t("Record partial payment · {currency}", { currency: fmt.currency(plan.applied) });
 
@@ -484,7 +502,9 @@ export function CheckoutPanel({
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="text-sm text-muted-foreground">
-              {simpleMode
+              {held
+                ? t("Order #{orderNumber}: goes to the kitchen once paid", { orderNumber: order.orderNumber })
+                : simpleMode
                 ? t("Order #{orderNumber} saved as a bill", { orderNumber: order.orderNumber })
                 : t("Order #{orderNumber} sent to kitchen", { orderNumber: order.orderNumber })}
             </p>
@@ -495,6 +515,25 @@ export function CheckoutPanel({
               </p>
             )}
           </div>
+          {held ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="shrink-0"
+            disabled={sendToKitchen.isPending}
+            title={t("For a customer who pays after eating: the kitchen starts now, the bill stays open.")}
+            onClick={() =>
+              sendToKitchen.mutate(order.id, {
+                onSuccess: () => toast.success(t("Order #{orderNumber} sent to the kitchen, still unpaid", { orderNumber: order.orderNumber })),
+                onError: (err) => toast.error(err instanceof ApiError ? err.message : t("Could not send to the kitchen")),
+              })
+            }
+          >
+            <Send className="h-4 w-4" />
+            {sendToKitchen.isPending ? t("Sending…") : t("Send to kitchen unpaid")}
+          </Button>
+          ) : (
           <div className="flex shrink-0 flex-wrap justify-end gap-2">
           <Button
             type="button"
@@ -518,8 +557,9 @@ export function CheckoutPanel({
             {printKot.isPending ? t("Printing…") : phone ? t("KOT (Bluetooth)") : t("KOT (thermal)")}
           </Button>
           </div>
+          )}
         </div>
-        {!locked && (
+        {!locked && !held && !compact && (
           <p className="mt-2 rounded-lg bg-secondary/60 px-3 py-2 text-xs text-muted-foreground">
             {t("No need to pay right now — use the buttons at the top to go back, and bill this one later from here or the Tables page.")}
           </p>
@@ -626,7 +666,7 @@ export function CheckoutPanel({
           Any already-entered adjustment keeps the section open. */}
       <button
         type="button"
-        aria-expanded={adjustmentsOpen || !simpleMode}
+        aria-expanded={adjustmentsOpen || !foldAdjustments}
         onClick={() => setAdjustmentsOpen((v) => !v)}
         className="flex min-h-11 w-full items-center justify-between rounded-lg border border-border px-3 text-sm font-medium text-foreground hover:bg-secondary"
       >
@@ -636,9 +676,9 @@ export function CheckoutPanel({
             <span className="ml-2 text-xs font-normal text-muted-foreground">{t("in use")}</span>
           )}
         </span>
-        <span aria-hidden>{adjustmentsOpen || !simpleMode ? "▾" : "▸"}</span>
+        <span aria-hidden>{adjustmentsOpen || !foldAdjustments ? "▾" : "▸"}</span>
       </button>
-      {(adjustmentsOpen || !simpleMode) && (
+      {(adjustmentsOpen || !foldAdjustments) && (
       <div className="flex flex-col gap-5">
       <div className="grid grid-cols-2 gap-4">
         <div className="flex flex-col gap-2">
@@ -830,6 +870,39 @@ export function CheckoutPanel({
                 placeholder={String(remainingDue)}
                 onChange={(e) => setAmountText(e.target.value)}
               />
+              {method === "CASH" && (
+                <div className="flex flex-wrap gap-2" role="group" aria-label={t("Cash received")}>
+                  <button
+                    type="button"
+                    aria-pressed={amountText === ""}
+                    onClick={() => setAmountText("")}
+                    className={cn(
+                      "min-h-10 rounded-lg border px-3 text-sm font-medium tabular-nums transition-colors",
+                      amountText === ""
+                        ? "border-primary bg-primary/10 text-foreground"
+                        : "border-border text-muted-foreground hover:bg-secondary",
+                    )}
+                  >
+                    {t("Exact")}
+                  </button>
+                  {quickCashAmounts(remainingDue).map((a) => (
+                    <button
+                      key={a}
+                      type="button"
+                      aria-pressed={entered === a}
+                      onClick={() => setAmountText(String(a))}
+                      className={cn(
+                        "min-h-10 rounded-lg border px-3 text-sm font-medium tabular-nums transition-colors",
+                        entered === a
+                          ? "border-primary bg-primary/10 text-foreground"
+                          : "border-border text-muted-foreground hover:bg-secondary",
+                      )}
+                    >
+                      {fmt.currency(a)}
+                    </button>
+                  ))}
+                </div>
+              )}
               {plan.valid && plan.change > 0 && (
                 <p className="rounded-lg bg-success/10 px-3 py-2 text-base font-semibold tabular-nums text-success" role="status">{t("Change due {formatCurrency}", { formatCurrency: fmt.currency(plan.change) })}</p>
               )}
@@ -942,8 +1015,12 @@ export function CheckoutPanel({
             : plan.partial
               ? partialLabel
               : plan.change > 0
-                ? t("Complete payment · change {formatCurrency}", { formatCurrency: fmt.currency(plan.change) })
-                : bill
+                ? held
+                  ? t("Pay & send · change {formatCurrency}", { formatCurrency: fmt.currency(plan.change) })
+                  : t("Complete payment · change {formatCurrency}", { formatCurrency: fmt.currency(plan.change) })
+                : held
+                  ? t("Pay & send to kitchen · {formatCurrency}", { formatCurrency: fmt.currency(plan.applied) })
+                  : bill
                   ? t("Complete payment · {formatCurrency}", { formatCurrency: fmt.currency(bill.totalDue) })
                   : t("Complete payment")}
         </Button>

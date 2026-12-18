@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { discountSummary, parseMoney, planPayment } from "./bill.ts";
+import { discountSummary, parseMoney, planPayment, quickCashAmounts } from "./bill.ts";
 
 test("a blank entry pays the whole balance", () => {
   const p = planPayment({ remaining: 180, entered: null, method: "UPI" });
@@ -68,4 +68,19 @@ test("cash above the bill is change to return: $20 on a $12 bill, 500 on a 300 b
   const inr = planPayment({ remaining: 300, entered: 500, method: "CASH" });
   assert.equal(inr.change, 200);
   assert.equal(inr.tendered, 500);
+});
+
+test("quick cash offers the next round notes above the bill", () => {
+  assert.deepEqual(quickCashAmounts(180), [200, 500, 2000]);
+  assert.deepEqual(quickCashAmounts(183), [190, 200, 500]);
+  assert.deepEqual(quickCashAmounts(437.5), [440, 450, 500]);
+  assert.deepEqual(quickCashAmounts(50), [100, 500, 2000]);
+});
+
+test("quick cash never offers the exact amount or less, and nothing when nothing is due", () => {
+  for (const due of [1, 99.99, 250, 1234]) {
+    for (const a of quickCashAmounts(due)) assert.ok(a > due);
+  }
+  assert.deepEqual(quickCashAmounts(0), []);
+  assert.deepEqual(quickCashAmounts(-5), []);
 });

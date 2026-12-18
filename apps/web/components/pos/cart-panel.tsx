@@ -76,6 +76,7 @@ export function CartPanel({
   onCourseChange,
   onDinerChange,
   onKitchenNoteChange,
+  counterMode = false,
 }: {
   lines: CartLine[];
   pauseLabels: ReadonlyMap<string, string>;
@@ -140,6 +141,8 @@ export function CartPanel({
   ) => void;
   /** Per-line kitchen note quick-entry (any cart line). */
   onKitchenNoteChange?: (key: string, kitchenNote: string | undefined) => void;
+  /** Counter mode (fast food): Takeaway first, and a new order is paid before the kitchen gets it. */
+  counterMode?: boolean;
 }) {
   const fmt = useStaffFormat();
   const { t: translate, t } = useI18n();
@@ -160,6 +163,9 @@ export function CartPanel({
   // "dd-mm-yyyy --:-- --" segments on every ticket.
   const [showSchedule, setShowSchedule] = useState(!!scheduledFor);
   const [minSchedule, setMinSchedule] = useState("");
+  // Adding a round to a table's open bill keeps the classic flow: that bill
+  // is already with the kitchen.
+  const payFirst = counterMode && !existingOrderNumber;
   const canSubmit =
     lines.length > 0 && !hasPaused && (orderType !== "DINE_IN" || !!tableId) && deliveryReady && takeawayReady && !isSubmitting && !checkingTable;
   // Per-line diner quick-entry draft. Kept local to the panel and committed
@@ -754,13 +760,22 @@ export function CartPanel({
           </div>
         )}
         {hasPaused && <p role="status" className="text-sm text-warning">{t("menu.removePaused")}</p>}
-        <Button className="h-11 w-full" disabled={!canSubmit} onClick={onSubmit}>
-          {isSubmitting
+        <Button className={payFirst ? "h-14 w-full text-base" : "h-11 w-full"} disabled={!canSubmit} onClick={onSubmit}>
+          {payFirst
+            ? isSubmitting
+              ? translate("Opening payment…")
+              : translate("Pay & send · {amount}", { amount: fmt.currency(subtotal) })
+            : isSubmitting
             ? translate(ticketMode === "BILL_ONLY" ? "Saving bill…" : "Sending to kitchen…")
             : existingOrderNumber
               ? translate(ticketMode === "BILL_ONLY" ? "Add to order & save bill" : "Add to order & send to kitchen")
               : translate(ticketMode === "BILL_ONLY" ? "Save bill" : "Send to kitchen")}
         </Button>
+        {payFirst && lines.length > 0 && (
+          <p className="-mt-1 text-center text-[11px] text-muted-foreground">
+            {translate("The kitchen gets the order once it is paid.")}
+          </p>
+        )}
         {onViewExistingOrder && existingOrderNumber && (
           <Button type="button" variant="outline" className="h-11 w-full" onClick={onViewExistingOrder}>{translate("View bill #{existingOrderNumber} & take payment", { existingOrderNumber })}</Button>
         )}

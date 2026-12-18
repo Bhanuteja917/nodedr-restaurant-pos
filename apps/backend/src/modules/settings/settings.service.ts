@@ -63,6 +63,8 @@ export class SettingsService {
         ticketMode: true,
         kdsFastFlow: true,
         customerOrderingPaused: true,
+        // Read by the POS for every cashier, not just settings admins.
+        counterMode: true,
       },
     });
     if (!restaurant || !branch) {

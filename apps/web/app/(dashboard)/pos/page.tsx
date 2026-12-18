@@ -79,6 +79,9 @@ function PosPageInner() {
   const preselectedTableId = searchParams.get("tableId") ?? "";
   const preselectedAddToOrderId = searchParams.get("addToOrder") ?? "";
   const preselectedReorderId = searchParams.get("reorder") ?? "";
+  // Counter mode (Settings > Counter mode): fast-food flow, pay before the
+  // kitchen gets the order.
+  const counterMode = settings?.branch.counterMode ?? false;
 
   const [lines, setLines] = useState<CartLine[]>([]);
   // One persistent polite live region so desktop cashiers hear cart changes
@@ -182,6 +185,13 @@ function PosPageInner() {
   // Phones show the menu full-screen and the cart/checkout as an overlay; from
   // lg up both sit side by side and this flag is ignored.
   const [cartOpen, setCartOpen] = useState(false);
+  const [seenCounterMode, setSeenCounterMode] = useState(false);
+  if (counterMode !== seenCounterMode) {
+    setSeenCounterMode(counterMode);
+    if (counterMode && !preselectedTableId && !activeOrder && lines.length === 0) {
+      setOrderType("TAKEAWAY");
+    }
+  }
 
   // Mirror the cart to the customer-facing display (/customer-display).
   useEffect(() => {
@@ -739,9 +749,11 @@ function PosPageInner() {
       return;
     }
 
+    const payFirst = counterMode;
     createOrder.mutate(
       {
         type: orderType,
+        ...(payFirst ? { holdKitchenUntilPaid: true } : {}),
         tableId: orderType === "DINE_IN" ? tableId : undefined,
         ...(cartCustomer ? { customerId: cartCustomer.id } : {}),
         ...(!cartCustomer &&
@@ -803,7 +815,11 @@ function PosPageInner() {
           setActiveOrder(order);
           setJustSent(true);
           setCartOpen(true);
-          toast.success(translate("Order #{orderNumber} sent to kitchen", { orderNumber: order.orderNumber }));
+          if (order.kitchenHeldUntilPaid) {
+            toast.success(translate("Order #{orderNumber}: take payment to send it to the kitchen", { orderNumber: order.orderNumber }));
+          } else {
+            toast.success(translate("Order #{orderNumber} sent to kitchen", { orderNumber: order.orderNumber }));
+          }
         },
         onError: (err) => handleOrderError(err, translate("Could not create order")),
       },
@@ -864,6 +880,7 @@ function PosPageInner() {
     setDelivery({ customerName: "", address: "", pincode: "", phone: "" });
     setTakeaway({ customerName: "", phone: "" });
     setScheduledFor("");
+    if (counterMode) setOrderType("TAKEAWAY");
   };
 
   const handleTablePick = (table: RestaurantTable) => setTableId(table.id);
@@ -984,6 +1001,7 @@ function PosPageInner() {
                 customerLocked={createdWithCustomer || !!existingOrder?.customer}
                 onDone={resetForNewOrder}
                 onAddItemsInPos={enterAddMode}
+                compact={counterMode}
               />
             ) : (
               <CartPanel
@@ -1050,6 +1068,7 @@ function PosPageInner() {
                 onCourseChange={updateLineCourse}
                 onDinerChange={updateLineDiner}
                 onKitchenNoteChange={updateLineKitchenNote}
+                counterMode={counterMode}
               />
             )}
             </div>
