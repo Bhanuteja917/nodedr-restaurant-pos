@@ -23,6 +23,7 @@ import { playSuccessChime, vibrateSuccess } from "@/lib/celebrate";
 import { formatCurrency } from "@/lib/format";
 import { toInclusivePrice } from "@/lib/pricing-preview";
 import { uuid } from "@/lib/uuid";
+import { SourceCodeNotice } from "@/components/legal/source-code-notice";
 
 interface PublicMenuItem {
   allergenInformation?: AllergenInfo;
@@ -648,6 +649,7 @@ export default function PublicMenuPage({
           </div>
         )}
       </main>
+      <SourceCodeNotice />
 
       {data?.session?.required && !grant && access && (
         <p className="mx-auto max-w-lg px-5 pt-4 text-sm text-muted-foreground" data-testid="tap-verified">{t("order.verified")}</p>

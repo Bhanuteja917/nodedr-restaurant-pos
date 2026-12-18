@@ -485,5 +485,7 @@
   "counter.table": "Table {number}",
   "counter.scanTable.title": "Scan the QR code on your table",
   "counter.scanTable.body": "This restaurant takes phone orders from the QR code on each table, so your order reaches the right table.",
-  "counter.scanTable.myOrder": "My order"
+  "counter.scanTable.myOrder": "My order",
+  "legal.poweredBy": "Powered by {name}",
+  "legal.sourceCode": "Source code"
 }

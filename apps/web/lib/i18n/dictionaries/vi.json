@@ -485,5 +485,7 @@
   "counter.table": "Bàn {number}",
   "counter.scanTable.title": "Quét mã QR trên bàn của bạn",
   "counter.scanTable.body": "Nhà hàng nhận đơn qua điện thoại từ mã QR trên mỗi bàn, để món của bạn đến đúng bàn.",
-  "counter.scanTable.myOrder": "Đơn của tôi"
+  "counter.scanTable.myOrder": "Đơn của tôi",
+  "legal.poweredBy": "Vận hành bởi {name}",
+  "legal.sourceCode": "Mã nguồn"
 }

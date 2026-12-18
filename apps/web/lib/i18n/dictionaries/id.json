@@ -485,5 +485,7 @@
   "counter.table": "Meja {number}",
   "counter.scanTable.title": "Pindai kode QR di meja Anda",
   "counter.scanTable.body": "Restoran ini menerima pesanan lewat ponsel dari kode QR di setiap meja, agar pesanan Anda sampai ke meja yang benar.",
-  "counter.scanTable.myOrder": "Pesanan saya"
+  "counter.scanTable.myOrder": "Pesanan saya",
+  "legal.poweredBy": "Didukung oleh {name}",
+  "legal.sourceCode": "Kode sumber"
 }

@@ -485,5 +485,7 @@
   "counter.table": "Tavolo {number}",
   "counter.scanTable.title": "Scansiona il codice QR sul tuo tavolo",
   "counter.scanTable.body": "Questo ristorante accetta ordini da telefono tramite il codice QR di ogni tavolo, così il tuo ordine arriva al tavolo giusto.",
-  "counter.scanTable.myOrder": "Il mio ordine"
+  "counter.scanTable.myOrder": "Il mio ordine",
+  "legal.poweredBy": "Basato su {name}",
+  "legal.sourceCode": "Codice sorgente"
 }

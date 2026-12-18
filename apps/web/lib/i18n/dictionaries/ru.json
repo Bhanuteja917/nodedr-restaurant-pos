@@ -485,5 +485,7 @@
   "counter.table": "Стол {number}",
   "counter.scanTable.title": "Отсканируйте QR-код на вашем столе",
   "counter.scanTable.body": "Этот ресторан принимает заказы с телефона по QR-коду на каждом столе, чтобы заказ попал к нужному столу.",
-  "counter.scanTable.myOrder": "Мой заказ"
+  "counter.scanTable.myOrder": "Мой заказ",
+  "legal.poweredBy": "Работает на {name}",
+  "legal.sourceCode": "Исходный код"
 }
