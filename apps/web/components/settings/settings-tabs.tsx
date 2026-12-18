@@ -8,6 +8,7 @@ import { hasPermission, useCurrentUser } from "@/hooks/use-auth";
 import { useNavBadges } from "@/hooks/use-nav-badges";
 import { useBranch } from "@/hooks/use-branch";
 import { useSettings } from "@/hooks/use-settings";
+import { useFeatures } from "@/hooks/use-features";
 import { cn } from "@/lib/utils";
 import { NavDot } from "@/components/layout/nav-dot";
 
@@ -22,6 +23,7 @@ interface SettingsTab {
 
 const TABS: SettingsTab[] = [
   { labelKey: "settings.tab.general", href: "/settings" },
+  { labelKey: "Features", href: "/settings/features", permission: "settings.manage" },
   { labelKey: "settings.tab.staff", href: "/settings/staff", permission: "users.manage" },
   { labelKey: "settings.tab.roles", href: "/settings/roles", permission: "roles.manage" },
   { labelKey: "settings.tab.audit", href: "/settings/audit-log", permission: "audit_log.view" },
@@ -49,11 +51,13 @@ export function SettingsTabs() {
   const badges = useNavBadges();
   const { branchId } = useBranch();
   const branchCountry = useSettings(branchId).data?.branch.country;
+  const { showsHref } = useFeatures();
 
   const visibleTabs = TABS.filter(
     (tab) =>
       (!tab.permission || hasPermission(user, tab.permission)) &&
-      (!tab.country || branchCountry === tab.country),
+      (!tab.country || branchCountry === tab.country) &&
+      showsHref(tab.href),
   );
 
   useEffect(() => {

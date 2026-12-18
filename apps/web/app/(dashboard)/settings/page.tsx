@@ -34,6 +34,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { useBranch } from "@/hooks/use-branch";
+import { useFeatures } from "@/hooks/use-features";
 import { useNotificationMute } from "@/hooks/use-notification-mute";
 import {
   useSettings,
@@ -50,6 +51,8 @@ export default function SettingsPage() {
   const { t } = useI18n();
   const { branchId } = useBranch();
   const { data, isLoading, isError, error, refetch, isFetching } = useSettings(branchId);
+  // Settings > Features can hide the sections this outlet does not use.
+  const { isHidden } = useFeatures();
 
   return (
     <div className="flex flex-col gap-6">
@@ -78,19 +81,23 @@ export default function SettingsPage() {
 
       {data && <CounterModeCard key={`counter-${data.branch.id}`} branchId={branchId} branch={data.branch} />}
 
-      {data && <OnlineOrdersCard key={data.branch.id} branchId={branchId} branch={data.branch} />}
+      {data && !isHidden("settings.onlineOrders") && <OnlineOrdersCard key={data.branch.id} branchId={branchId} branch={data.branch} />}
 
       {data && <KitchenTicketsCard key={`kitchen-${data.branch.id}`} branchId={branchId} branch={data.branch} />}
 
       {data && <KioskCard key={`kiosk-${data.branch.id}`} branchId={branchId} branch={data.branch} />}
 
-      {data && <ReservationEmailsCard key={`reservation-emails-${data.branch.id}`} branchId={branchId} branch={data.branch} />}
+      {data && !isHidden("settings.reservationEmails") && <ReservationEmailsCard key={`reservation-emails-${data.branch.id}`} branchId={branchId} branch={data.branch} />}
 
       <NotificationSettingsCard />
 
-      <BluetoothPrinterCard />
-      <PrinterDiagnosticsCard />
-      <MobileAppCard />
+      {!isHidden("settings.printers") && (
+        <>
+          <BluetoothPrinterCard />
+          <PrinterDiagnosticsCard />
+        </>
+      )}
+      {!isHidden("settings.mobileApp") && <MobileAppCard />}
     </div>
   );
 }

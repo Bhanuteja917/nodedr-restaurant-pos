@@ -4091,5 +4091,17 @@
   "QR codes now open this dashboard's address": "Os códigos QR agora abrem o endereço deste painel",
   "Use this dashboard's address": "Usar o endereço deste painel",
   "Customer QR codes open {url}. QR codes you already printed keep their old address.": "Os códigos QR dos clientes abrem {url}. Os QR já impressos mantêm o endereço antigo.",
-  "Customer QR codes open {url}, the address this dashboard is open at. Set another address if customers should use a different one.": "Os códigos QR dos clientes abrem {url}, o endereço em que este painel está aberto. Defina outro endereço se os clientes devem usar um diferente."
+  "Customer QR codes open {url}, the address this dashboard is open at. Set another address if customers should use a different one.": "Os códigos QR dos clientes abrem {url}, o endereço em que este painel está aberto. Defina outro endereço se os clientes devem usar um diferente.",
+  "{name} shown": "{name} visível",
+  "{name} hidden": "{name} oculto",
+  "Features": "Funcionalidades",
+  "Turn off what this branch does not use. A feature that is off leaves the menu, the settings tabs and the dashboard for everyone at this branch. Nothing is deleted or stopped: its data stays, orders keep working, and you can turn it back on here any time.": "Desative o que esta filial não usa. Uma funcionalidade desativada sai do menu, das abas de configurações e do painel para todos nesta filial. Nada é apagado nem parado: os dados ficam, os pedidos continuam funcionando e você pode reativá-la aqui a qualquer momento.",
+  "Showing only what a counter / QR outlet needs": "Mostrando só o que um balcão / QR precisa",
+  "Counter / QR outlet only": "Só balcão / QR",
+  "All features shown": "Todas as funcionalidades visíveis",
+  "Show all": "Mostrar tudo",
+  "Counter / QR outlet only keeps POS, orders, tables, menu, kitchen display, reports, QR ordering and printing, and hides the rest.": "Só balcão / QR mantém PDV, pedidos, mesas, cardápio, tela da cozinha, relatórios, pedidos por QR e impressão, e oculta o resto.",
+  "POS and Settings are always shown.": "PDV e Configurações sempre aparecem.",
+  "{name} is turned off for this branch, so it is not in the menu.": "{name} está desativado nesta filial, por isso não aparece no menu.",
+  "Turn it on in Settings > Features": "Ative em Configurações > Funcionalidades"
 }

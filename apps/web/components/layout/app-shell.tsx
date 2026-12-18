@@ -17,6 +17,7 @@ import { LanguageSwitcher } from "./language-switcher";
 import { Logo } from "./logo";
 import { DemoBanner } from "@/components/demo/demo-banner";
 import { MobileBottomNav } from "./mobile-bottom-nav";
+import { HiddenFeatureNotice } from "./hidden-feature-notice";
 import { SidebarNav } from "./sidebar-nav";
 import { UserMenu } from "./user-menu";
 
@@ -161,7 +162,7 @@ export function AppShell({
             <UserMenu user={user} />
           </div>
         </header>
-        <main id="main-content" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto p-4 pb-24 sm:p-6 sm:pb-24 lg:p-6 lg:pb-6">{children}</main>
+        <main id="main-content" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto p-4 pb-24 sm:p-6 sm:pb-24 lg:p-6 lg:pb-6"><HiddenFeatureNotice user={user} />{children}</main>
         <EntityDialogHost />
       </div>
       <MobileBottomNav user={user} onMore={() => setMobileOpen(true)} />

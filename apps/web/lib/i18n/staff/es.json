@@ -4091,5 +4091,17 @@
   "QR codes now open this dashboard's address": "Los códigos QR ahora abren la dirección de este panel",
   "Use this dashboard's address": "Usar la dirección de este panel",
   "Customer QR codes open {url}. QR codes you already printed keep their old address.": "Los códigos QR de clientes abren {url}. Los QR que ya imprimiste mantienen su dirección anterior.",
-  "Customer QR codes open {url}, the address this dashboard is open at. Set another address if customers should use a different one.": "Los códigos QR de clientes abren {url}, la dirección donde está abierto este panel. Pon otra dirección si los clientes deben usar una diferente."
+  "Customer QR codes open {url}, the address this dashboard is open at. Set another address if customers should use a different one.": "Los códigos QR de clientes abren {url}, la dirección donde está abierto este panel. Pon otra dirección si los clientes deben usar una diferente.",
+  "{name} shown": "{name} visible",
+  "{name} hidden": "{name} oculto",
+  "Features": "Funciones",
+  "Turn off what this branch does not use. A feature that is off leaves the menu, the settings tabs and the dashboard for everyone at this branch. Nothing is deleted or stopped: its data stays, orders keep working, and you can turn it back on here any time.": "Desactiva lo que esta sucursal no usa. Una función desactivada desaparece del menú, de las pestañas de ajustes y del panel para todos en esta sucursal. No se borra ni se detiene nada: sus datos se conservan, los pedidos siguen funcionando y puedes volver a activarla aquí cuando quieras.",
+  "Showing only what a counter / QR outlet needs": "Mostrando solo lo que necesita un local de mostrador / QR",
+  "Counter / QR outlet only": "Solo mostrador / QR",
+  "All features shown": "Todas las funciones visibles",
+  "Show all": "Mostrar todo",
+  "Counter / QR outlet only keeps POS, orders, tables, menu, kitchen display, reports, QR ordering and printing, and hides the rest.": "Solo mostrador / QR mantiene TPV, pedidos, mesas, menú, pantalla de cocina, informes, pedidos por QR e impresión, y oculta el resto.",
+  "POS and Settings are always shown.": "El TPV y los Ajustes siempre se muestran.",
+  "{name} is turned off for this branch, so it is not in the menu.": "{name} está desactivado en esta sucursal, por eso no aparece en el menú.",
+  "Turn it on in Settings > Features": "Actívalo en Ajustes > Funciones"
 }

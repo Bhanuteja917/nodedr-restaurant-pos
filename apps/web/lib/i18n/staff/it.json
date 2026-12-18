@@ -4091,5 +4091,17 @@
   "QR codes now open this dashboard's address": "I codici QR ora aprono l'indirizzo di questa dashboard",
   "Use this dashboard's address": "Usa l'indirizzo di questa dashboard",
   "Customer QR codes open {url}. QR codes you already printed keep their old address.": "I codici QR dei clienti aprono {url}. I QR già stampati mantengono il vecchio indirizzo.",
-  "Customer QR codes open {url}, the address this dashboard is open at. Set another address if customers should use a different one.": "I codici QR dei clienti aprono {url}, l'indirizzo in cui è aperta questa dashboard. Imposta un altro indirizzo se i clienti devono usarne uno diverso."
+  "Customer QR codes open {url}, the address this dashboard is open at. Set another address if customers should use a different one.": "I codici QR dei clienti aprono {url}, l'indirizzo in cui è aperta questa dashboard. Imposta un altro indirizzo se i clienti devono usarne uno diverso.",
+  "{name} shown": "{name} visibile",
+  "{name} hidden": "{name} nascosto",
+  "Features": "Funzioni",
+  "Turn off what this branch does not use. A feature that is off leaves the menu, the settings tabs and the dashboard for everyone at this branch. Nothing is deleted or stopped: its data stays, orders keep working, and you can turn it back on here any time.": "Disattiva ciò che questa filiale non usa. Una funzione disattivata sparisce dal menu, dalle schede delle impostazioni e dalla dashboard per tutti in questa filiale. Nulla viene eliminato o fermato: i dati restano, gli ordini continuano a funzionare e puoi riattivarla qui in qualsiasi momento.",
+  "Showing only what a counter / QR outlet needs": "Mostrato solo ciò che serve a un locale da banco / QR",
+  "Counter / QR outlet only": "Solo banco / QR",
+  "All features shown": "Tutte le funzioni visibili",
+  "Show all": "Mostra tutto",
+  "Counter / QR outlet only keeps POS, orders, tables, menu, kitchen display, reports, QR ordering and printing, and hides the rest.": "Solo banco / QR mantiene cassa, ordini, tavoli, menu, display cucina, report, ordini QR e stampa, e nasconde il resto.",
+  "POS and Settings are always shown.": "Cassa e Impostazioni sono sempre visibili.",
+  "{name} is turned off for this branch, so it is not in the menu.": "{name} è disattivato per questa filiale, quindi non è nel menu.",
+  "Turn it on in Settings > Features": "Attivalo in Impostazioni > Funzioni"
 }

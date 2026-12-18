@@ -4091,5 +4091,17 @@
   "QR codes now open this dashboard's address": "Les codes QR ouvrent maintenant l'adresse de ce tableau de bord",
   "Use this dashboard's address": "Utiliser l'adresse de ce tableau de bord",
   "Customer QR codes open {url}. QR codes you already printed keep their old address.": "Les codes QR des clients ouvrent {url}. Les QR déjà imprimés gardent leur ancienne adresse.",
-  "Customer QR codes open {url}, the address this dashboard is open at. Set another address if customers should use a different one.": "Les codes QR des clients ouvrent {url}, l'adresse où ce tableau de bord est ouvert. Indiquez une autre adresse si les clients doivent en utiliser une différente."
+  "Customer QR codes open {url}, the address this dashboard is open at. Set another address if customers should use a different one.": "Les codes QR des clients ouvrent {url}, l'adresse où ce tableau de bord est ouvert. Indiquez une autre adresse si les clients doivent en utiliser une différente.",
+  "{name} shown": "{name} affiché",
+  "{name} hidden": "{name} masqué",
+  "Features": "Fonctionnalités",
+  "Turn off what this branch does not use. A feature that is off leaves the menu, the settings tabs and the dashboard for everyone at this branch. Nothing is deleted or stopped: its data stays, orders keep working, and you can turn it back on here any time.": "Désactivez ce que cette succursale n'utilise pas. Une fonctionnalité désactivée disparaît du menu, des onglets de paramètres et du tableau de bord pour tout le monde dans cette succursale. Rien n'est supprimé ni arrêté : ses données restent, les commandes continuent de fonctionner et vous pouvez la réactiver ici à tout moment.",
+  "Showing only what a counter / QR outlet needs": "Seul l'essentiel d'un comptoir / QR est affiché",
+  "Counter / QR outlet only": "Comptoir / QR uniquement",
+  "All features shown": "Toutes les fonctionnalités affichées",
+  "Show all": "Tout afficher",
+  "Counter / QR outlet only keeps POS, orders, tables, menu, kitchen display, reports, QR ordering and printing, and hides the rest.": "Comptoir / QR uniquement garde la caisse, les commandes, les tables, le menu, l'écran cuisine, les rapports, la commande par QR et l'impression, et masque le reste.",
+  "POS and Settings are always shown.": "La caisse et les Paramètres sont toujours affichés.",
+  "{name} is turned off for this branch, so it is not in the menu.": "{name} est désactivé pour cette succursale, il n'apparaît donc pas dans le menu.",
+  "Turn it on in Settings > Features": "Activez-le dans Paramètres > Fonctionnalités"
 }

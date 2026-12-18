@@ -66,6 +66,8 @@ export class SettingsService {
         // Read by the POS for every cashier, not just settings admins.
         counterMode: true,
         qrPayFirst: true,
+        // Every role's menus hide these features.
+        hiddenFeatures: true,
       },
     });
     if (!restaurant || !branch) {

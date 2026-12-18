@@ -8,6 +8,7 @@ import { hasPermission } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
 import { useNavBadges } from "@/hooks/use-nav-badges";
+import { useFeatures } from "@/hooks/use-features";
 import { NAV_ITEMS } from "./nav-items";
 
 // The screens staff jump between all shift long, in priority order. Whatever
@@ -27,13 +28,14 @@ export function MobileBottomNav({
   const pathname = usePathname();
   const { t } = useI18n();
   const badges = useNavBadges();
+  const { showsHref } = useFeatures();
 
   if (pathname === "/ask") {
     return null;
   }
 
   const allowed = NAV_ITEMS.filter(
-    (item) => !item.permission || hasPermission(user, item.permission),
+    (item) => (!item.permission || hasPermission(user, item.permission)) && showsHref(item.href),
   );
   const primary = PRIMARY_HREFS.map((href) => allowed.find((i) => i.href === href))
     .filter((i): i is (typeof allowed)[number] => !!i)
