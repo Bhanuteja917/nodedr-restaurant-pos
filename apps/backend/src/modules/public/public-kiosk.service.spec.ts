@@ -368,7 +368,10 @@ describe('PublicKioskService', () => {
       });
       prisma.table.findFirst.mockResolvedValue(table);
       const menu = await service.getMenu(TOKEN, CARD);
-      expect(menu).toMatchObject({ table: { number: '5' }, tableRequired: false });
+      expect(menu).toMatchObject({
+        table: { number: '5' },
+        tableRequired: false,
+      });
       await service.createOrder(
         TOKEN,
         dto({ source: 'phone', serviceType: 'DINE_IN', tableToken: CARD }),

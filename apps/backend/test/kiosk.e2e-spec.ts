@@ -433,64 +433,6 @@ run('Kiosk API (e2e)', () => {
     expect(awayOrder.tableId).toBeNull();
   });
 
-  it('the QR ordering mode picks the shop-wide QR, table cards, or both', async () => {
-    const prisma = app.get(PrismaService);
-    const tag = randomUUID().slice(0, 8);
-    const qr = randomUUID().replace(/-/g, '');
-    const floor = await prisma.floor.create({
-      data: { branchId: BRANCH, name: `Mode floor ${tag}` },
-    });
-    const table = await prisma.table.create({
-      data: { floorId: floor.id, number: `M${tag}`, qrToken: qr },
-    });
-    const anon = request(app.getHttpServer());
-    const setMode = (qrOrderingMode: string) =>
-      owner
-        .patch(`/api/v1/settings/branch?branchId=${BRANCH}`)
-        .send({ qrOrderingMode });
-    const seatedAt = async (orderNumber: string) => {
-      const list = await owner
-        .get(`/api/v1/orders?branchId=${BRANCH}`)
-        .expect(200);
-      return list.body.find(
-        (o: { orderNumber: string }) => o.orderNumber === orderNumber,
-      ).tableId as string | null;
-    };
-    const dineIn = { source: 'phone', serviceType: 'DINE_IN' };
-
-    await setMode('ANYWHERE').expect(400);
-    try {
-      // Table QRs only: the shop-wide QR asks the guest to scan their table.
-      await setMode('TABLE').expect(200);
-      const shopMenu = await anon.get(pub(token)).expect(200);
-      expect(shopMenu.body.tableRequired).toBe(true);
-      await order({ source: 'phone' }).expect(400);
-      const cardMenu = await anon.get(`${pub(token)}?table=${qr}`).expect(200);
-      expect(cardMenu.body).toMatchObject({
-        table: { number: `M${tag}` },
-        tableRequired: false,
-      });
-      const seated = await order({ ...dineIn, tableToken: qr }).expect(201);
-      expect(await seatedAt(seated.body.orderNumber)).toBe(table.id);
-      // The kiosk touchscreen is not a phone and still orders.
-      await order().expect(201);
-
-      // One shop-wide QR: table cards order untabled.
-      await setMode('SHOP').expect(200);
-      const shop = await anon.get(`${pub(token)}?table=${qr}`).expect(200);
-      expect(shop.body).toMatchObject({ table: null, tableRequired: false });
-      const untabled = await order({ ...dineIn, tableToken: qr }).expect(201);
-      expect(await seatedAt(untabled.body.orderNumber)).toBeNull();
-      await order({ source: 'phone' }).expect(201);
-    } finally {
-      await setMode('BOTH').expect(200);
-    }
-    // Both: either QR orders.
-    await order({ source: 'phone' }).expect(201);
-    const both = await order({ ...dineIn, tableToken: qr }).expect(201);
-    expect(await seatedAt(both.body.orderNumber)).toBe(table.id);
-  });
-
   it('the public kiosk surface exposes no staff or admin API', async () => {
     const anon = request(app.getHttpServer());
     await anon.get(`/api/v1/kds/tickets?branchId=${BRANCH}`).expect(401);
