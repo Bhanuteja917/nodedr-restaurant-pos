@@ -455,5 +455,15 @@
   "counter.rejected": "Ресторан не смог принять этот заказ. Пожалуйста, обратитесь к стойке.",
   "counter.payUpi": "Оплатить {amount} через UPI",
   "counter.keepOpen": "Эта страница обновляется сама. Не закрывайте её, чтобы узнать, когда еда будет готова.",
-  "counter.upiNote": "После оплаты через UPI покажите экран оплаты на кассе."
+  "counter.upiNote": "После оплаты через UPI покажите экран оплаты на кассе.",
+  "counter.viewCart": "Корзина",
+  "counter.addMore": "Добавить ещё",
+  "counter.bill": "Детали счёта",
+  "counter.itemTotal": "Сумма блюд",
+  "counter.toPay": "К оплате",
+  "counter.placeOrder": "Заказать",
+  "counter.payAnyTime": "Оплатите через UPI или на кассе, когда удобно: сейчас, при получении или после еды.",
+  "counter.veg": "Вегетарианское",
+  "counter.nonVeg": "Невегетарианское",
+  "counter.customisable": "Можно изменить"
 }

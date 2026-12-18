@@ -455,5 +455,15 @@
   "counter.rejected": "お店がこの注文を受け付けられませんでした。カウンターでお尋ねください。",
   "counter.payUpi": "UPIで{amount}を支払う",
   "counter.keepOpen": "このページは自動で更新されます。料理ができたらわかるように開いたままにしてください。",
-  "counter.upiNote": "UPIで支払ったら、カウンターで支払い画面を見せてください。"
+  "counter.upiNote": "UPIで支払ったら、カウンターで支払い画面を見せてください。",
+  "counter.viewCart": "カートを見る",
+  "counter.addMore": "さらに追加",
+  "counter.bill": "お会計の内訳",
+  "counter.itemTotal": "商品合計",
+  "counter.toPay": "お支払い金額",
+  "counter.placeOrder": "注文する",
+  "counter.payAnyTime": "UPI またはカウンターで、いつでもお支払いいただけます（今・受け取り時・食後）。",
+  "counter.veg": "ベジ",
+  "counter.nonVeg": "ノンベジ",
+  "counter.customisable": "カスタマイズ可"
 }

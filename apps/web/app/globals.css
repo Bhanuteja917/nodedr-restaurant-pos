@@ -182,6 +182,19 @@
   min-width: max(48px, 3rem);
 }
 
+/* Counter QR (/c/*): a guest's own phone. Same palette as the rest of the
+   app (kiosk-root), but normal phone-sized controls: the kiosk's 48px floor
+   is for a standing-distance touchscreen and makes chips and steppers bulky.
+   Every control on these screens sets its own >=32px height. */
+.counter-root button,
+.counter-root [role="button"],
+.counter-root a[href],
+.counter-root input,
+.counter-root select {
+  min-height: 0;
+  min-width: 0;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

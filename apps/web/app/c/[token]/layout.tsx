@@ -15,19 +15,19 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
-  themeColor: "#6D4AFF",
+  themeColor: "#F0EBFF",
 };
 
 export default function CounterOrderLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      {/* The kiosk screens size their text in rem; on a phone keep it a
-          comfortable reading size instead of the kiosk's screen-scaled one. */}
+      {/* Phone screens use a normal mobile reading size (the shared option
+          sheet sizes its text in rem, so this also keeps it in proportion). */}
       <style>{`
-        html { font-size: clamp(12px, 3.4vw, 16px); }
+        html { font-size: 15px; }
         html, body { overscroll-behavior: none; }
       `}</style>
-      <div className="kiosk-root fixed inset-0 overflow-hidden bg-background text-foreground">
+      <div className="kiosk-root counter-root fixed inset-0 overflow-hidden bg-background text-foreground">
         {children}
       </div>
     </>

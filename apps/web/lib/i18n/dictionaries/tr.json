@@ -455,5 +455,15 @@
   "counter.rejected": "Restoran bu siparişi alamadı. Lütfen tezgâha sorun.",
   "counter.payUpi": "{amount} tutarını UPI ile öde",
   "counter.keepOpen": "Bu sayfa kendiliğinden güncellenir. Yemeğinizin ne zaman hazır olduğunu görmek için açık tutun.",
-  "counter.upiNote": "UPI ile ödedikten sonra ödeme ekranını tezgâhta gösterin."
+  "counter.upiNote": "UPI ile ödedikten sonra ödeme ekranını tezgâhta gösterin.",
+  "counter.viewCart": "Sepeti gör",
+  "counter.addMore": "Daha fazla ekle",
+  "counter.bill": "Hesap detayı",
+  "counter.itemTotal": "Ürün toplamı",
+  "counter.toPay": "Ödenecek",
+  "counter.placeOrder": "Sipariş ver",
+  "counter.payAnyTime": "UPI ile ya da kasada, istediğin zaman öde: şimdi, teslim alırken veya yemekten sonra.",
+  "counter.veg": "Vejetaryen",
+  "counter.nonVeg": "Vejetaryen değil",
+  "counter.customisable": "Özelleştirilebilir"
 }

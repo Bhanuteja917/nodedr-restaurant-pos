@@ -455,5 +455,15 @@
   "counter.rejected": "রেস্তোরাঁ এই অর্ডারটি নিতে পারেনি। অনুগ্রহ করে কাউন্টারে জিজ্ঞেস করুন।",
   "counter.payUpi": "UPI দিয়ে {amount} পরিশোধ করুন",
   "counter.keepOpen": "এই পাতাটি নিজে থেকেই আপডেট হয়। খাবার তৈরি হলে জানতে এটি খোলা রাখুন।",
-  "counter.upiNote": "UPI দিয়ে পরিশোধের পর কাউন্টারে পেমেন্টের স্ক্রিন দেখান।"
+  "counter.upiNote": "UPI দিয়ে পরিশোধের পর কাউন্টারে পেমেন্টের স্ক্রিন দেখান।",
+  "counter.viewCart": "কার্ট দেখুন",
+  "counter.addMore": "আরও আইটেম যোগ করুন",
+  "counter.bill": "বিলের বিবরণ",
+  "counter.itemTotal": "আইটেমের মোট",
+  "counter.toPay": "পরিশোধ করতে হবে",
+  "counter.placeOrder": "অর্ডার দিন",
+  "counter.payAnyTime": "UPI বা কাউন্টারে, যখন খুশি পরিশোধ করুন: এখন, নেওয়ার সময় বা খাওয়ার পরে।",
+  "counter.veg": "নিরামিষ",
+  "counter.nonVeg": "আমিষ",
+  "counter.customisable": "পছন্দমতো করা যায়"
 }

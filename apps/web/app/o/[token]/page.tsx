@@ -66,16 +66,24 @@ export default function OrderStatusPage({ params }: { params: Promise<{ token: s
   const orderMoreHref = typeof window !== "undefined" ? lastCounterHref() : null;
 
   return (
-    <div className="min-h-screen bg-background pb-10">
-      <header className="border-b border-border px-5 py-5 text-center">
+    <div className="kiosk-root counter-root min-h-screen bg-background pb-10 text-foreground">
+      <header className="bg-gradient-to-b from-accent to-background px-4 pb-2 pt-4">
         {isLoading || !data ? (
-          <Skeleton className="mx-auto h-7 w-40" />
+          <Skeleton className="h-14 w-48 rounded-2xl" />
         ) : (
-          <h1 className="text-xl font-semibold tracking-tight text-foreground">{data.restaurantName}</h1>
+          <div className="mx-auto flex max-w-lg items-center gap-3">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-xl font-extrabold text-primary-foreground shadow-sm" aria-hidden>
+              {data.restaurantName.trim().charAt(0).toUpperCase()}
+            </span>
+            <div className="min-w-0">
+              <h1 className="truncate text-lg font-extrabold leading-tight tracking-tight">{data.restaurantName}</h1>
+              <p className="truncate text-sm text-muted-foreground">{data.branch.name}</p>
+            </div>
+          </div>
         )}
       </header>
 
-      <main className="mx-auto flex max-w-lg flex-col gap-6 px-5 py-6">
+      <main className="mx-auto flex max-w-lg flex-col gap-4 px-4 py-4">
         {isLoading || !data || !stage ? (
           <div className="flex flex-col gap-4">
             <Skeleton className="h-40 rounded-2xl" />
@@ -88,8 +96,8 @@ export default function OrderStatusPage({ params }: { params: Promise<{ token: s
             <section
               aria-live="polite"
               className={cn(
-                "flex flex-col items-center gap-2 rounded-3xl border-2 p-6 text-center",
-                stage === "READY" ? "border-success bg-success/10" : "border-border bg-card",
+                "flex flex-col items-center gap-2 rounded-2xl p-6 text-center shadow-sm ring-1",
+                stage === "READY" ? "bg-success/10 ring-success" : "bg-card ring-border/60",
               )}
             >
               <p className="text-4xl font-bold tabular-nums tracking-tight text-foreground">
@@ -114,8 +122,8 @@ export default function OrderStatusPage({ params }: { params: Promise<{ token: s
                     <li
                       key={s}
                       className={cn(
-                        "rounded-xl border px-2 py-2 font-medium",
-                        reached ? "border-primary bg-primary/10 text-foreground" : "border-border text-muted-foreground",
+                        "rounded-xl px-2 py-2 font-semibold",
+                        reached ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground ring-1 ring-border/60",
                       )}
                     >
                       {t(s === "RECEIVED" ? "order.received" : s === "PREPARING" ? "order.preparing" : "order.ready")}
@@ -142,7 +150,7 @@ export default function OrderStatusPage({ params }: { params: Promise<{ token: s
             {orderMoreHref && (
               <a
                 href={orderMoreHref}
-                className="flex h-11 items-center justify-center gap-2 rounded-2xl border border-border text-sm font-medium text-foreground"
+                className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-card text-sm font-bold text-primary shadow-sm ring-1 ring-border/60"
               >
                 <ShoppingBag className="h-4 w-4" aria-hidden />
                 {t("order.orderMore")}

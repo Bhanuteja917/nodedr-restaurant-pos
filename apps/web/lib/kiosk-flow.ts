@@ -65,6 +65,8 @@ export const initialKioskState: KioskState = {
 export type KioskAction =
   | { type: "START"; services: { dineIn: boolean; takeaway: boolean } }
   | { type: "CHOOSE_SERVICE"; serviceType: ServiceType }
+  /** Switch eat-here / take-away later on (the phone shows it as a toggle). */
+  | { type: "SET_SERVICE"; serviceType: ServiceType }
   | { type: "ADD"; line: Omit<BasketLine, "key" | "quantity"> }
   | { type: "CHANGE_QTY"; key: string; delta: number }
   | { type: "REMOVE"; key: string }
@@ -115,6 +117,11 @@ export function kioskReducer(state: KioskState, action: KioskAction): KioskState
     case "CHOOSE_SERVICE":
       if (state.step !== "service") return state;
       return { ...state, step: "menu", serviceType: action.serviceType };
+    case "SET_SERVICE":
+      if ((state.step !== "menu" && state.step !== "review") || isBasketLocked(state)) return state;
+      if (state.serviceType === action.serviceType) return state;
+      // A different service is a different order: never reuse the old idempotency key.
+      return { ...state, serviceType: action.serviceType, requestId: null, submit: { status: "idle" } };
     case "ADD":
       if (isBasketLocked(state)) return state;
       return edited(state, addToBasket(state.basket, action.line));

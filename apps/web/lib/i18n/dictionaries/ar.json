@@ -455,5 +455,15 @@
   "counter.rejected": "لم يتمكن المطعم من قبول هذا الطلب. يُرجى السؤال عند الكاونتر.",
   "counter.payUpi": "ادفع {amount} عبر UPI",
   "counter.keepOpen": "تتحدث هذه الصفحة تلقائيًا. أبقِها مفتوحة لتعرف متى يجهز طعامك.",
-  "counter.upiNote": "بعد الدفع عبر UPI، اعرض شاشة الدفع عند الكاونتر."
+  "counter.upiNote": "بعد الدفع عبر UPI، اعرض شاشة الدفع عند الكاونتر.",
+  "counter.viewCart": "عرض السلة",
+  "counter.addMore": "أضف المزيد",
+  "counter.bill": "تفاصيل الفاتورة",
+  "counter.itemTotal": "إجمالي الأصناف",
+  "counter.toPay": "المبلغ المستحق",
+  "counter.placeOrder": "اطلب الآن",
+  "counter.payAnyTime": "ادفع عبر UPI أو عند الكاونتر متى شئت: الآن أو عند الاستلام أو بعد الأكل.",
+  "counter.veg": "نباتي",
+  "counter.nonVeg": "غير نباتي",
+  "counter.customisable": "قابل للتخصيص"
 }

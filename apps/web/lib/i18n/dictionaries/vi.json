@@ -455,5 +455,15 @@
   "counter.rejected": "Nhà hàng không thể nhận đơn này. Vui lòng hỏi tại quầy.",
   "counter.payUpi": "Thanh toán {amount} qua UPI",
   "counter.keepOpen": "Trang này tự cập nhật. Hãy để mở để biết khi nào món ăn sẵn sàng.",
-  "counter.upiNote": "Sau khi thanh toán qua UPI, hãy đưa màn hình thanh toán cho quầy xem."
+  "counter.upiNote": "Sau khi thanh toán qua UPI, hãy đưa màn hình thanh toán cho quầy xem.",
+  "counter.viewCart": "Xem giỏ hàng",
+  "counter.addMore": "Thêm món",
+  "counter.bill": "Chi tiết hóa đơn",
+  "counter.itemTotal": "Tổng tiền món",
+  "counter.toPay": "Cần thanh toán",
+  "counter.placeOrder": "Đặt món",
+  "counter.payAnyTime": "Thanh toán qua UPI hoặc tại quầy bất cứ lúc nào: ngay bây giờ, khi nhận món hoặc sau khi ăn.",
+  "counter.veg": "Chay",
+  "counter.nonVeg": "Mặn",
+  "counter.customisable": "Tùy chỉnh được"
 }

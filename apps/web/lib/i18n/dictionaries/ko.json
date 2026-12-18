@@ -455,5 +455,15 @@
   "counter.rejected": "식당에서 이 주문을 받을 수 없습니다. 카운터에 문의하세요.",
   "counter.payUpi": "UPI로 {amount} 결제",
   "counter.keepOpen": "이 페이지는 자동으로 업데이트됩니다. 음식이 준비되면 알 수 있도록 열어 두세요.",
-  "counter.upiNote": "UPI로 결제한 후 카운터에서 결제 화면을 보여 주세요."
+  "counter.upiNote": "UPI로 결제한 후 카운터에서 결제 화면을 보여 주세요.",
+  "counter.viewCart": "장바구니 보기",
+  "counter.addMore": "메뉴 더 담기",
+  "counter.bill": "결제 내역",
+  "counter.itemTotal": "메뉴 합계",
+  "counter.toPay": "결제할 금액",
+  "counter.placeOrder": "주문하기",
+  "counter.payAnyTime": "UPI 또는 카운터에서 언제든 결제하세요: 지금, 받을 때, 식사 후 모두 가능합니다.",
+  "counter.veg": "채식",
+  "counter.nonVeg": "비채식",
+  "counter.customisable": "옵션 선택 가능"
 }

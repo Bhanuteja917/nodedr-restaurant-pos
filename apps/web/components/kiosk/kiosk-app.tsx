@@ -18,6 +18,7 @@ import { MenuScreen } from "./menu-screen";
 import { DoneScreen, ReviewScreen } from "./review-screen";
 import { useIdle, useKioskServiceWorker, useOnline, useScreenAwake } from "./use-kiosk-device";
 import { ServiceScreen, WelcomeScreen, type MenuLoad } from "./welcome-screen";
+import { PhoneCartScreen, PhoneMenuScreen } from "./phone-ordering";
 import { LOCALES_SHOWN, KioskHeader } from "./kiosk-header";
 
 const IDLE_MS = 60_000;
@@ -164,9 +165,14 @@ export function KioskApp({ token, variant = "kiosk" }: { token: string; variant?
   const askCancel = () => (state.basket.length > 0 ? setConfirmCancel(true) : reset());
 
   // A phone has no "tap to start" moment: go straight to the menu once it loads.
+  // Eat-here / take-away is a toggle on the phone menu, so skip the choice
+  // screen and start on take-away (a counter outlet's usual case).
   useEffect(() => {
     if (phone && menu && menu.categories.length > 0 && state.step === "welcome") {
       dispatch({ type: "START", services: menu.services });
+    }
+    if (phone && menu && state.step === "service") {
+      dispatch({ type: "CHOOSE_SERVICE", serviceType: menu.services.takeaway ? "TAKEAWAY" : "DINE_IN" });
     }
   }, [phone, menu, state.step]);
   const recentOrders = useRecentPhoneOrders(phone ? token : null);
@@ -234,6 +240,44 @@ export function KioskApp({ token, variant = "kiosk" }: { token: string; variant?
         </div>
       </div>
     );
+  } else if (phone && state.step === "menu") {
+    screen = (
+      <PhoneMenuScreen
+        menu={menu}
+        pauseLabels={pauseLabels}
+        basket={displayedBasket}
+        unavailableNames={state.unavailableNames}
+        fmt={fmt}
+        serviceType={state.serviceType}
+        locale={locale}
+        locales={LOCALES_SHOWN}
+        onLocale={setLocale}
+        myOrderHref={recentOrders.length > 0 ? `/o/${encodeURIComponent(recentOrders[0])}` : null}
+        onService={(serviceType) => dispatch({ type: "SET_SERVICE", serviceType })}
+        onAdd={(line) => dispatch({ type: "ADD", line })}
+        onChange={(key, delta) => dispatch({ type: "CHANGE_QTY", key, delta })}
+        onCart={() => dispatch({ type: "GOTO", step: "review" })}
+      />
+    );
+  } else if (phone && state.step === "review") {
+    screen = (
+      <PhoneCartScreen
+        menu={menu}
+        pauseLabels={pauseLabels}
+        blockedByPause={blockedByPause}
+        basket={displayedBasket}
+        submit={state.submit}
+        locked={isBasketLocked(state)}
+        online={online}
+        fmt={fmt}
+        serviceType={state.serviceType}
+        onService={(serviceType) => dispatch({ type: "SET_SERVICE", serviceType })}
+        onChange={(key, delta) => dispatch({ type: "CHANGE_QTY", key, delta })}
+        onBack={() => dispatch({ type: "GOTO", step: "menu" })}
+        onConfirm={() => void submit()}
+        onStartOver={reset}
+      />
+    );
   } else if (state.step === "menu") {
     screen = (
       <MenuScreen
@@ -283,7 +327,7 @@ export function KioskApp({ token, variant = "kiosk" }: { token: string; variant?
   return (
     <div
       lang={localeTag}
-      className="relative h-full select-none"
+      className={phone ? "relative h-full" : "relative h-full select-none"}
       style={{
         paddingTop: "env(safe-area-inset-top)",
         paddingBottom: "env(safe-area-inset-bottom)",
@@ -299,14 +343,6 @@ export function KioskApp({ token, variant = "kiosk" }: { token: string; variant?
         </div>
       )}
       {screen}
-      {phone && recentOrders.length > 0 && state.step !== "review" && (
-        <a
-          href={`/o/${encodeURIComponent(recentOrders[0])}`}
-          className="absolute bottom-4 left-1/2 z-30 -translate-x-1/2 rounded-full bg-foreground px-4 py-2 text-sm font-semibold text-background shadow-lg"
-        >
-          {t("counter.myOrder")}
-        </a>
-      )}
 
       {confirmCancel && (
         <Overlay>

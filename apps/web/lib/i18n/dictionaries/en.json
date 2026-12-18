@@ -455,5 +455,15 @@
   "counter.rejected": "The restaurant could not take this order. Please ask at the counter.",
   "counter.payUpi": "Pay {amount} by UPI",
   "counter.keepOpen": "This page updates by itself. Keep it open to see when your food is ready.",
-  "counter.upiNote": "After paying by UPI, show the payment screen at the counter."
+  "counter.upiNote": "After paying by UPI, show the payment screen at the counter.",
+  "counter.viewCart": "View cart",
+  "counter.addMore": "Add more items",
+  "counter.bill": "Bill details",
+  "counter.itemTotal": "Item total",
+  "counter.toPay": "To pay",
+  "counter.placeOrder": "Place order",
+  "counter.payAnyTime": "Pay by UPI or at the counter, whenever you like: now, at pickup or after eating.",
+  "counter.veg": "Veg",
+  "counter.nonVeg": "Non-veg",
+  "counter.customisable": "Customisable"
 }

@@ -142,3 +142,13 @@ test("RESET leaves nothing of the previous guest behind", () => {
   s = kioskReducer(s, { type: "SUBMIT_OK", confirmation });
   assert.deepEqual(kioskReducer(s, { type: "RESET" }), initialKioskState);
 });
+
+test("SET_SERVICE switches eat-here/take-away on the menu or review, never while the outcome is unknown", () => {
+  const switched = kioskReducer(atReview(), { type: "SET_SERVICE", serviceType: "DINE_IN" });
+  assert.equal(switched.serviceType, "DINE_IN");
+  assert.equal(switched.basket.length, 1);
+  const pending = kioskReducer(atReview(), { type: "SUBMIT_START", newRequestId: "k1" });
+  const failed = kioskReducer(pending, { type: "SUBMIT_FAIL", kind: "network" });
+  assert.equal(kioskReducer(failed, { type: "SET_SERVICE", serviceType: "DINE_IN" }).serviceType, "TAKEAWAY");
+  assert.equal(kioskReducer(initialKioskState, { type: "SET_SERVICE", serviceType: "DINE_IN" }).serviceType, null);
+});

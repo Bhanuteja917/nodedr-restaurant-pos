@@ -456,5 +456,15 @@
   "counter.rejected": "El restaurante no pudo aceptar este pedido. Pregunta en el mostrador.",
   "counter.payUpi": "Pagar {amount} con UPI",
   "counter.keepOpen": "Esta página se actualiza sola. Déjala abierta para ver cuándo está lista tu comida.",
-  "counter.upiNote": "Después de pagar con UPI, muestra la pantalla del pago en el mostrador."
+  "counter.upiNote": "Después de pagar con UPI, muestra la pantalla del pago en el mostrador.",
+  "counter.viewCart": "Ver carrito",
+  "counter.addMore": "Añadir más",
+  "counter.bill": "Detalle de la cuenta",
+  "counter.itemTotal": "Total de productos",
+  "counter.toPay": "A pagar",
+  "counter.placeOrder": "Hacer pedido",
+  "counter.payAnyTime": "Paga por UPI o en el mostrador cuando quieras: ahora, al recoger o después de comer.",
+  "counter.veg": "Vegetariano",
+  "counter.nonVeg": "No vegetariano",
+  "counter.customisable": "Personalizable"
 }

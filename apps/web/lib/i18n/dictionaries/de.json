@@ -455,5 +455,15 @@
   "counter.rejected": "Das Restaurant konnte diese Bestellung nicht annehmen. Bitte frag an der Theke.",
   "counter.payUpi": "{amount} mit UPI bezahlen",
   "counter.keepOpen": "Diese Seite aktualisiert sich selbst. Lass sie offen, um zu sehen, wann dein Essen fertig ist.",
-  "counter.upiNote": "Zeig nach der UPI-Zahlung den Zahlungsbildschirm an der Theke."
+  "counter.upiNote": "Zeig nach der UPI-Zahlung den Zahlungsbildschirm an der Theke.",
+  "counter.viewCart": "Warenkorb ansehen",
+  "counter.addMore": "Weitere Artikel hinzufügen",
+  "counter.bill": "Rechnungsdetails",
+  "counter.itemTotal": "Artikelsumme",
+  "counter.toPay": "Zu zahlen",
+  "counter.placeOrder": "Bestellen",
+  "counter.payAnyTime": "Zahle per UPI oder an der Theke, wann du willst: jetzt, bei Abholung oder nach dem Essen.",
+  "counter.veg": "Vegetarisch",
+  "counter.nonVeg": "Nicht vegetarisch",
+  "counter.customisable": "Anpassbar"
 }

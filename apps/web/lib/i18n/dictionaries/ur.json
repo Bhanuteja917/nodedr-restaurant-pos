@@ -455,5 +455,15 @@
   "counter.rejected": "ریسٹورنٹ یہ آرڈر نہیں لے سکا۔ براہ کرم کاؤنٹر پر پوچھیں۔",
   "counter.payUpi": "UPI سے {amount} ادا کریں",
   "counter.keepOpen": "یہ صفحہ خود بخود اپ ڈیٹ ہوتا ہے۔ کھانا تیار ہونے کا پتا چلنے کے لیے اسے کھلا رکھیں۔",
-  "counter.upiNote": "UPI سے ادائیگی کے بعد کاؤنٹر پر ادائیگی کی اسکرین دکھائیں۔"
+  "counter.upiNote": "UPI سے ادائیگی کے بعد کاؤنٹر پر ادائیگی کی اسکرین دکھائیں۔",
+  "counter.viewCart": "کارٹ دیکھیں",
+  "counter.addMore": "مزید آئٹم شامل کریں",
+  "counter.bill": "بل کی تفصیل",
+  "counter.itemTotal": "آئٹمز کا کل",
+  "counter.toPay": "ادا کرنا ہے",
+  "counter.placeOrder": "آرڈر کریں",
+  "counter.payAnyTime": "UPI سے یا کاؤنٹر پر، جب چاہیں ادائیگی کریں: ابھی، لیتے وقت یا کھانے کے بعد۔",
+  "counter.veg": "سبزی",
+  "counter.nonVeg": "گوشت",
+  "counter.customisable": "تبدیلی ممکن"
 }

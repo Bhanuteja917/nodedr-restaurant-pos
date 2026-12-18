@@ -455,5 +455,15 @@
   "counter.rejected": "餐厅无法接受此订单。请到柜台咨询。",
   "counter.payUpi": "通过 UPI 支付 {amount}",
   "counter.keepOpen": "此页面会自动更新。请保持打开，以便知道餐点何时做好。",
-  "counter.upiNote": "通过 UPI 付款后，请在柜台出示付款页面。"
+  "counter.upiNote": "通过 UPI 付款后，请在柜台出示付款页面。",
+  "counter.viewCart": "查看购物车",
+  "counter.addMore": "继续添加",
+  "counter.bill": "账单明细",
+  "counter.itemTotal": "菜品合计",
+  "counter.toPay": "应付",
+  "counter.placeOrder": "下单",
+  "counter.payAnyTime": "可随时通过 UPI 或在柜台付款：现在、取餐时或用餐后均可。",
+  "counter.veg": "素食",
+  "counter.nonVeg": "非素食",
+  "counter.customisable": "可定制"
 }

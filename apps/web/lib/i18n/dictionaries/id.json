@@ -455,5 +455,15 @@
   "counter.rejected": "Restoran tidak dapat menerima pesanan ini. Silakan tanyakan di konter.",
   "counter.payUpi": "Bayar {amount} dengan UPI",
   "counter.keepOpen": "Halaman ini diperbarui otomatis. Biarkan tetap terbuka untuk tahu kapan makanan Anda siap.",
-  "counter.upiNote": "Setelah membayar dengan UPI, tunjukkan layar pembayaran di konter."
+  "counter.upiNote": "Setelah membayar dengan UPI, tunjukkan layar pembayaran di konter.",
+  "counter.viewCart": "Lihat keranjang",
+  "counter.addMore": "Tambah menu lain",
+  "counter.bill": "Rincian tagihan",
+  "counter.itemTotal": "Total item",
+  "counter.toPay": "Harus dibayar",
+  "counter.placeOrder": "Pesan",
+  "counter.payAnyTime": "Bayar lewat UPI atau di kasir kapan saja: sekarang, saat mengambil, atau setelah makan.",
+  "counter.veg": "Vegetarian",
+  "counter.nonVeg": "Non-vegetarian",
+  "counter.customisable": "Bisa disesuaikan"
 }

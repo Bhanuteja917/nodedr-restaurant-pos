@@ -456,5 +456,15 @@
   "counter.rejected": "Le restaurant n’a pas pu prendre cette commande. Renseignez-vous au comptoir.",
   "counter.payUpi": "Payer {amount} par UPI",
   "counter.keepOpen": "Cette page se met à jour toute seule. Gardez-la ouverte pour savoir quand votre repas est prêt.",
-  "counter.upiNote": "Après le paiement UPI, montrez l’écran de paiement au comptoir."
+  "counter.upiNote": "Après le paiement UPI, montrez l’écran de paiement au comptoir.",
+  "counter.viewCart": "Voir le panier",
+  "counter.addMore": "Ajouter d'autres articles",
+  "counter.bill": "Détail de l'addition",
+  "counter.itemTotal": "Total des articles",
+  "counter.toPay": "À payer",
+  "counter.placeOrder": "Commander",
+  "counter.payAnyTime": "Payez par UPI ou au comptoir quand vous voulez : maintenant, au retrait ou après le repas.",
+  "counter.veg": "Végétarien",
+  "counter.nonVeg": "Non végétarien",
+  "counter.customisable": "Personnalisable"
 }

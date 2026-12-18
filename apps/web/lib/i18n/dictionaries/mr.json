@@ -455,5 +455,15 @@
   "counter.rejected": "रेस्टॉरंट ही ऑर्डर घेऊ शकले नाही. कृपया काउंटरवर विचारा.",
   "counter.payUpi": "UPI ने {amount} भरा",
   "counter.keepOpen": "हे पान आपोआप अपडेट होते. जेवण तयार झाले की कळण्यासाठी ते उघडे ठेवा.",
-  "counter.upiNote": "UPI ने पैसे भरल्यावर काउंटरवर पेमेंटची स्क्रीन दाखवा."
+  "counter.upiNote": "UPI ने पैसे भरल्यावर काउंटरवर पेमेंटची स्क्रीन दाखवा.",
+  "counter.viewCart": "कार्ट पहा",
+  "counter.addMore": "आणखी पदार्थ जोडा",
+  "counter.bill": "बिल तपशील",
+  "counter.itemTotal": "पदार्थांची एकूण रक्कम",
+  "counter.toPay": "देय रक्कम",
+  "counter.placeOrder": "ऑर्डर द्या",
+  "counter.payAnyTime": "UPI ने किंवा काउंटरवर, केव्हाही पैसे द्या: आता, घेताना किंवा खाल्ल्यानंतर.",
+  "counter.veg": "शाकाहारी",
+  "counter.nonVeg": "मांसाहारी",
+  "counter.customisable": "बदल करता येतो"
 }
