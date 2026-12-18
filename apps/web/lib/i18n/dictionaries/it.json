@@ -474,5 +474,7 @@
   "counter.payToConfirm": "Paga ora per mandare l'ordine in cucina.",
   "counter.refOptional": "Riferimento UPI (facoltativo)",
   "counter.iPaid": "Ho pagato",
-  "counter.checkingPayment": "Grazie! Il ristorante sta verificando il pagamento. L'ordine va in cucina appena è confermato."
+  "counter.checkingPayment": "Grazie! Il ristorante sta verificando il pagamento. L'ordine va in cucina appena è confermato.",
+  "counter.menu": "Menu",
+  "counter.close": "Chiudi"
 }

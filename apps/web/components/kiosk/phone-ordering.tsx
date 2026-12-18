@@ -1,7 +1,7 @@
 "use client";
 
 import { combineAllergenSummaries } from "@nodedr-restaurant/types";
-import { ArrowLeft, ChevronRight, Globe, Minus, Plus, ReceiptText, RefreshCw, Search, ShoppingBag, Wallet, X } from "lucide-react";
+import { ArrowLeft, BookOpen, ChevronRight, Globe, Minus, Plus, ReceiptText, RefreshCw, Search, ShoppingBag, Wallet, X } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { AllergenSummary } from "@/components/allergens/allergen-summary";
 import { PauseBadge } from "@/components/menu/pause-badge";
@@ -207,6 +207,7 @@ export function PhoneMenuScreen({
   const q = useDeferredValue(query.trim().toLowerCase());
   const [picking, setPicking] = useState<KioskMenuItem | null>(null);
   const [active, setActive] = useState(menu.categories[0]?.id ?? "");
+  const [catsOpen, setCatsOpen] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const chips = useRef<HTMLDivElement>(null);
   const sticky = useRef<HTMLDivElement>(null);
@@ -310,7 +311,7 @@ export function PhoneMenuScreen({
 
   return (
     <div className="relative flex h-full flex-col bg-background">
-      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain" style={{ paddingBottom: count > 0 ? "6.5rem" : "2rem" }}>
+      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain" style={{ paddingBottom: count > 0 ? "10rem" : "5.5rem" }}>
         {/* brand header */}
         <header className="bg-gradient-to-b from-accent to-background px-4 pb-3 pt-4">
           <div className="flex items-start gap-3">
@@ -502,6 +503,63 @@ export function PhoneMenuScreen({
             </span>
           </button>
         </div>
+      )}
+
+      {!q && menu.categories.length > 1 && (
+        <>
+          {catsOpen && (
+            <button
+              type="button"
+              aria-label={t("counter.close")}
+              onClick={() => setCatsOpen(false)}
+              className="absolute inset-0 z-30 bg-black/50 backdrop-blur-[1px]"
+            />
+          )}
+          <div
+            className="pointer-events-none absolute right-3 z-40 flex flex-col items-end gap-3"
+            style={{ bottom: count > 0 ? "calc(max(0.75rem, env(safe-area-inset-bottom)) + 4.25rem)" : "max(1rem, env(safe-area-inset-bottom))" }}
+          >
+            {catsOpen && (
+              <nav
+                aria-label={t("counter.menu")}
+                className="pointer-events-auto max-h-[60vh] w-[min(18rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl bg-foreground p-2 text-background shadow-2xl"
+              >
+                <ul>
+                  {menu.categories.map((c) => (
+                    <li key={c.id}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCatsOpen(false);
+                          jump(c.id);
+                        }}
+                        className={cn(
+                          "flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-[0.95rem]",
+                          active === c.id ? "bg-primary font-bold text-primary-foreground" : "font-medium hover:bg-background/10",
+                        )}
+                      >
+                        <span className="truncate">{c.name}</span>
+                        <span className="tabular-nums opacity-80">{c.items.length}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            )}
+            <button
+              type="button"
+              aria-expanded={catsOpen}
+              onClick={() => setCatsOpen((o) => !o)}
+              className={cn(
+                "pointer-events-auto flex h-12 items-center gap-2 rounded-full px-5 text-sm font-bold shadow-[0_8px_24px_-6px_rgba(0,0,0,0.45)] active:scale-95",
+                catsOpen ? "bg-background text-foreground" : "bg-foreground text-background",
+              )}
+            >
+              {catsOpen ? <X className="h-4 w-4" aria-hidden /> : <BookOpen className="h-4 w-4" aria-hidden />}
+              {catsOpen ? t("counter.close") : t("counter.menu")}
+            </button>
+          </div>
+        </>
       )}
 
       {currentPicking && (

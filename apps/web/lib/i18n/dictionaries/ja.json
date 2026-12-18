@@ -474,5 +474,7 @@
   "counter.payToConfirm": "今お支払いいただくとご注文がキッチンに届きます。",
   "counter.refOptional": "UPI 参照番号（任意）",
   "counter.iPaid": "支払いました",
-  "counter.checkingPayment": "ありがとうございます。お店がお支払いを確認中です。確認でき次第キッチンに届きます。"
+  "counter.checkingPayment": "ありがとうございます。お店がお支払いを確認中です。確認でき次第キッチンに届きます。",
+  "counter.menu": "メニュー",
+  "counter.close": "閉じる"
 }

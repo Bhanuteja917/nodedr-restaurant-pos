@@ -474,5 +474,7 @@
   "counter.payToConfirm": "Thanh toán ngay để gửi đơn vào bếp.",
   "counter.refOptional": "Mã tham chiếu UPI (không bắt buộc)",
   "counter.iPaid": "Tôi đã thanh toán",
-  "counter.checkingPayment": "Cảm ơn! Nhà hàng đang kiểm tra thanh toán. Đơn sẽ vào bếp ngay khi được xác nhận."
+  "counter.checkingPayment": "Cảm ơn! Nhà hàng đang kiểm tra thanh toán. Đơn sẽ vào bếp ngay khi được xác nhận.",
+  "counter.menu": "Thực đơn",
+  "counter.close": "Đóng"
 }

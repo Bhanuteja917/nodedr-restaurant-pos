@@ -474,5 +474,7 @@
   "counter.payToConfirm": "Siparişinin mutfağa gitmesi için şimdi öde.",
   "counter.refOptional": "UPI referans numarası (isteğe bağlı)",
   "counter.iPaid": "Ödedim",
-  "counter.checkingPayment": "Teşekkürler! Restoran ödemeni kontrol ediyor. Onaylanınca siparişin mutfağa gider."
+  "counter.checkingPayment": "Teşekkürler! Restoran ödemeni kontrol ediyor. Onaylanınca siparişin mutfağa gider.",
+  "counter.menu": "Menü",
+  "counter.close": "Kapat"
 }

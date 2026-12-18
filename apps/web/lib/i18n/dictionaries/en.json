@@ -474,5 +474,7 @@
   "counter.payToConfirm": "Pay now to send your order to the kitchen.",
   "counter.refOptional": "UPI reference number (optional)",
   "counter.iPaid": "I've paid",
-  "counter.checkingPayment": "Thanks! The restaurant is checking your payment. Your order goes to the kitchen as soon as it's confirmed."
+  "counter.checkingPayment": "Thanks! The restaurant is checking your payment. Your order goes to the kitchen as soon as it's confirmed.",
+  "counter.menu": "Menu",
+  "counter.close": "Close"
 }

@@ -474,5 +474,7 @@
   "counter.payToConfirm": "Bayar sekarang agar pesanan dikirim ke dapur.",
   "counter.refOptional": "Nomor referensi UPI (opsional)",
   "counter.iPaid": "Saya sudah bayar",
-  "counter.checkingPayment": "Terima kasih! Restoran sedang memeriksa pembayaranmu. Pesanan masuk dapur setelah dikonfirmasi."
+  "counter.checkingPayment": "Terima kasih! Restoran sedang memeriksa pembayaranmu. Pesanan masuk dapur setelah dikonfirmasi.",
+  "counter.menu": "Menu",
+  "counter.close": "Tutup"
 }

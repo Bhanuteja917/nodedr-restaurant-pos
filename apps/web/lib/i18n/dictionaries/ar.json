@@ -474,5 +474,7 @@
   "counter.payToConfirm": "ادفع الآن لإرسال طلبك إلى المطبخ.",
   "counter.refOptional": "رقم مرجع UPI (اختياري)",
   "counter.iPaid": "لقد دفعت",
-  "counter.checkingPayment": "شكرًا! المطعم يتحقق من دفعتك. يذهب طلبك إلى المطبخ فور التأكيد."
+  "counter.checkingPayment": "شكرًا! المطعم يتحقق من دفعتك. يذهب طلبك إلى المطبخ فور التأكيد.",
+  "counter.menu": "القائمة",
+  "counter.close": "إغلاق"
 }

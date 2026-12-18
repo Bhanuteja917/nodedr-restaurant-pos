@@ -474,5 +474,7 @@
   "counter.payToConfirm": "ऑर्डर किचनला पाठवण्यासाठी आता पैसे द्या.",
   "counter.refOptional": "UPI संदर्भ क्रमांक (ऐच्छिक)",
   "counter.iPaid": "मी पैसे दिले",
-  "counter.checkingPayment": "धन्यवाद! रेस्टॉरंट तुमचे पेमेंट तपासत आहे. पुष्टी होताच ऑर्डर किचनला जाईल."
+  "counter.checkingPayment": "धन्यवाद! रेस्टॉरंट तुमचे पेमेंट तपासत आहे. पुष्टी होताच ऑर्डर किचनला जाईल.",
+  "counter.menu": "मेन्यू",
+  "counter.close": "बंद करा"
 }

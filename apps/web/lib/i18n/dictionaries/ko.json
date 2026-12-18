@@ -474,5 +474,7 @@
   "counter.payToConfirm": "지금 결제하면 주문이 주방으로 전달됩니다.",
   "counter.refOptional": "UPI 참조 번호 (선택)",
   "counter.iPaid": "결제했어요",
-  "counter.checkingPayment": "감사합니다! 매장에서 결제를 확인하고 있어요. 확인되면 바로 주방으로 전달됩니다."
+  "counter.checkingPayment": "감사합니다! 매장에서 결제를 확인하고 있어요. 확인되면 바로 주방으로 전달됩니다.",
+  "counter.menu": "메뉴",
+  "counter.close": "닫기"
 }
