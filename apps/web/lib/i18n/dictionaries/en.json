@@ -450,5 +450,10 @@
   "\"{name}\" deleted": "\"{name}\" deleted",
   "Between the opening count (latest stock count on or before the start date) and the closing count (latest on or before the end date). Actual usage is what physically disappeared: opening + received − sent back − closing. An ingredient not counted at both ends shows a dash. Book usage and waste are what the ledger recorded; count corrections are the stock-take adjustments themselves.": "Between the opening count (latest stock count on or before the start date) and the closing count (latest on or before the end date). Actual usage is what physically disappeared: opening + received − sent back − closing. An ingredient not counted at both ends shows a dash. Book usage and waste are what the ledger recorded; count corrections are the stock-take adjustments themselves.",
   "Gross (grams)": "Gross (grams)",
-  "Tare (grams)": "Tare (grams)"
+  "Tare (grams)": "Tare (grams)",
+  "counter.myOrder": "My order",
+  "counter.rejected": "The restaurant could not take this order. Please ask at the counter.",
+  "counter.payUpi": "Pay {amount} by UPI",
+  "counter.keepOpen": "This page updates by itself. Keep it open to see when your food is ready.",
+  "counter.upiNote": "After paying by UPI, show the payment screen at the counter."
 }

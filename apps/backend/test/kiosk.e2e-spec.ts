@@ -161,6 +161,71 @@ run('Kiosk API (e2e)', () => {
     expect(hit).toBeDefined();
   });
 
+  it('a counter-QR phone order gets its own status link: stage, bill and pay', async () => {
+    const anon = request(app.getHttpServer());
+    const placed = await order({
+      source: 'phone',
+      items: [{ menuItemId: 'demo-item-cola', quantity: 2, modifierIds: [] }],
+    }).expect(201);
+    const statusToken: string = placed.body.statusToken;
+    expect(statusToken).toEqual(expect.any(String));
+    const status = (expected = 200) =>
+      anon.get(`/api/v1/public/order-status/${statusToken}`).expect(expected);
+
+    const first = await status();
+    expect(first.body.stage).toBe('AWAITING_ACCEPTANCE');
+    expect(first.body.paid).toBe(false);
+    expect(first.body.order.orderNumber).toBe(placed.body.orderNumber);
+    expect(first.body.order.balanceDue).toBe(Number(placed.body.totalAmount));
+    expect(JSON.stringify(first.body)).not.toMatch(/"id"|createdById/);
+
+    // Staff see it labelled as a counter-QR order and accept it.
+    const list = await owner
+      .get(`/api/v1/orders?branchId=${BRANCH}`)
+      .expect(200);
+    const found = list.body.find(
+      (o: { orderNumber: string }) => o.orderNumber === placed.body.orderNumber,
+    );
+    expect(found.notes).toBe('Counter QR · Takeaway');
+    await owner
+      .post(`/api/v1/orders/${found.id}/accept?branchId=${BRANCH}`)
+      .expect(201);
+    expect((await status()).body.stage).toBe('RECEIVED');
+
+    // The kitchen marks it ready: the phone says so.
+    const tickets = await owner
+      .get(`/api/v1/kds/tickets?branchId=${BRANCH}`)
+      .expect(200);
+    const mine = tickets.body.filter(
+      (t: { order: { orderNumber: string } }) =>
+        t.order.orderNumber === placed.body.orderNumber,
+    );
+    expect(mine.length).toBeGreaterThan(0);
+    for (const t of mine as { id: string }[]) {
+      for (const next of ['ACCEPTED', 'PREPARING', 'READY']) {
+        await owner
+          .patch(`/api/v1/kds/tickets/${t.id}/status?branchId=${BRANCH}`)
+          .send({ status: next })
+          .expect(200);
+      }
+    }
+    expect((await status()).body.stage).toBe('READY');
+
+    // Paid at the counter afterwards: the same link shows it paid.
+    await owner
+      .post(`/api/v1/orders/${found.id}/checkout?branchId=${BRANCH}`)
+      .send({
+        payments: [{ method: 'UPI', amount: Number(placed.body.totalAmount) }],
+      })
+      .expect(201);
+    const paid = await status();
+    expect(paid.body.paid).toBe(true);
+    expect(paid.body.order.balanceDue).toBe(0);
+
+    // A bill-share token or garbage never opens a status page.
+    await anon.get('/api/v1/public/order-status/not-a-token').expect(401);
+  });
+
   it('the public kiosk surface exposes no staff or admin API', async () => {
     const anon = request(app.getHttpServer());
     await anon.get(`/api/v1/kds/tickets?branchId=${BRANCH}`).expect(401);

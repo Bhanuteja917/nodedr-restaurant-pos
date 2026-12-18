@@ -8,6 +8,7 @@ import { resolveTaxLabel, type KioskOrderDto } from '@nodedr-restaurant/types';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NotificationsService } from '../../notifications/notifications.service';
+import { BillShareService } from '../bill-share/bill-share.service';
 import { assertMenuItemsAvailable } from '../menu/item-availability';
 import { OrdersService } from '../orders/orders.service';
 import { PublicMenuService } from './public-menu.service';
@@ -29,6 +30,7 @@ export class PublicKioskService {
     private readonly ordersService: OrdersService,
     private readonly publicMenu: PublicMenuService,
     private readonly notifications: NotificationsService,
+    private readonly billShare: BillShareService,
   ) {}
 
   private async resolveBranch(kioskToken: string) {
@@ -87,7 +89,7 @@ export class PublicKioskService {
 
     // Retry of a submit we already completed: hand back the same order.
     const existing = await this.findByRequestId(branch.id, dto.requestId);
-    if (existing) return this.present(existing, branch.restaurant.currency);
+    if (existing) return this.present(existing, branch);
 
     await this.assertAvailable(branch.id, dto.items);
 
@@ -100,7 +102,7 @@ export class PublicKioskService {
           createdById,
           {
             type: 'KIOSK',
-            notes: `Kiosk · ${SERVICE_LABEL[dto.serviceType]}`,
+            notes: `${dto.source === 'phone' ? 'Counter QR' : 'Kiosk'} · ${SERVICE_LABEL[dto.serviceType]}`,
             items: dto.items.map((i) => ({
               menuItemId: i.menuItemId,
               quantity: i.quantity,
@@ -128,7 +130,7 @@ export class PublicKioskService {
           },
         );
         await this.alertOnBurst(branch.id, order.orderNumber);
-        return this.present(order, branch.restaurant.currency);
+        return this.present(order, branch);
       } catch (err) {
         if (
           err instanceof Prisma.PrismaClientKnownRequestError &&
@@ -136,7 +138,7 @@ export class PublicKioskService {
         ) {
           // Either a concurrent duplicate submit (same requestId) ...
           const dup = await this.findByRequestId(branch.id, dto.requestId);
-          if (dup) return this.present(dup, branch.restaurant.currency);
+          if (dup) return this.present(dup, branch);
           // ... or two orders racing for the same daily order number.
           if (attempt < MAX_ORDER_ATTEMPTS) continue;
         }
@@ -234,6 +236,7 @@ export class PublicKioskService {
   // Only what the confirmation/ticket needs: no ids, no staff, no payments.
   private present(
     order: {
+      id: string;
       orderNumber: string;
       subtotal: Prisma.Decimal;
       taxAmount: Prisma.Decimal;
@@ -248,10 +251,14 @@ export class PublicKioskService {
         comboComponents?: { nameSnapshot: string; quantity: number }[];
       }[];
     },
-    currency: string,
+    branch: { id: string; restaurant: { currency: string } },
   ) {
+    const currency = branch.restaurant.currency;
     return {
       orderNumber: order.orderNumber,
+      // The guest's own link to watch and pay this order (counter QR on a
+      // phone). Signed, day-long, resolves to this one order only.
+      statusToken: this.billShare.issueOrderStatusToken(order.id, branch.id),
       createdAt: order.createdAt,
       currency,
       items: order.items.map((i) => ({

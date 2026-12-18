@@ -1,9 +1,9 @@
 "use client";
 
 import { useI18n } from "@/lib/i18n/context";
-import { Copy, ExternalLink, KeyRound } from "lucide-react";
+import { Copy, ExternalLink, KeyRound, Printer } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -32,6 +32,33 @@ export function KioskCard({
     branch.kioskToken && typeof window !== "undefined"
       ? `${window.location.origin}/kiosk/${branch.kioskToken}`
       : null;
+  // Counter QR: the same token, opened on the guest's own phone. Each phone
+  // places its own order and gets its own status page.
+  const counterUrl =
+    branch.kioskToken && typeof window !== "undefined"
+      ? `${window.location.origin}/c/${branch.kioskToken}`
+      : null;
+  const counterQrRef = useRef<HTMLDivElement>(null);
+  const printCounterQr = () => {
+    const svg = counterQrRef.current?.querySelector("svg")?.outerHTML;
+    const w = svg ? window.open("", "_blank", "noopener=no,width=480,height=640") : null;
+    if (!w || !svg) return;
+    const doc = w.document;
+    doc.title = t("Scan to order");
+    const style = doc.createElement("style");
+    style.textContent =
+      "body{font-family:system-ui,sans-serif;text-align:center;padding:32px}h1{font-size:32px;margin:0 0 8px}p{font-size:18px;margin:0 0 24px}svg{width:320px;height:320px}";
+    doc.head.appendChild(style);
+    const h1 = doc.createElement("h1");
+    h1.textContent = t("Scan to order");
+    const p = doc.createElement("p");
+    p.textContent = t("Order on your phone, pay by UPI or at the counter.");
+    const box = doc.createElement("div");
+    box.innerHTML = svg;
+    doc.body.append(h1, p, box);
+    w.focus();
+    w.print();
+  };
 
   const run = (action: "enable" | "rotate" | "disable", done: string) =>
     setKiosk.mutate(action, {
@@ -105,6 +132,46 @@ export function KioskCard({
             {url && (
               <div className="shrink-0 rounded-lg bg-white p-2" aria-label={t("QR code of the kiosk address")}>
                 <QRCodeSVG value={url} size={112} marginSize={1} />
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-2 rounded-lg border border-border p-4 sm:flex-row sm:items-start">
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+              <Label htmlFor="counter-url">{t("Counter QR (customers order on their own phone)")}</Label>
+              <div className="flex gap-2">
+                <input
+                  id="counter-url"
+                  readOnly
+                  value={counterUrl ?? ""}
+                  onFocus={(e) => e.currentTarget.select()}
+                  className="min-w-0 flex-1 rounded-lg border border-input bg-background px-3 py-2 font-mono text-xs text-foreground"
+                />
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label={t("Copy counter QR address")}
+                  onClick={() =>
+                    counterUrl &&
+                    navigator.clipboard
+                      .writeText(counterUrl)
+                      .then(() => toast.success(t("Copied")))
+                      .catch(() => toast.error(t("Copy failed — select the address and copy it")))
+                  }
+                >
+                  <Copy className="h-4 w-4" />
+                </Button>
+                <Button variant="outline" size="icon" aria-label={t("Print counter QR")} onClick={printCounterQr}>
+                  <Printer className="h-4 w-4" />
+                </Button>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {t("Print this and put it on the counter. Each customer who scans it gets their own order, token number and bill, and can pay by UPI from the bill. Uses the same options and address as the kiosk.")}
+              </p>
+            </div>
+            {counterUrl && (
+              <div ref={counterQrRef} className="shrink-0 rounded-lg bg-white p-2" aria-label={t("QR code of the counter address")}>
+                <QRCodeSVG value={counterUrl} size={112} marginSize={1} />
               </div>
             )}
           </div>

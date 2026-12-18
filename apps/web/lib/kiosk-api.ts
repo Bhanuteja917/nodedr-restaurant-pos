@@ -72,6 +72,8 @@ export interface KioskOrderResult {
   totalAmount: string;
   paid: false;
   acceptance?: string;
+  /** Signed link to this order's status page (counter QR on a phone). */
+  statusToken?: string;
 }
 
 export type KioskErrorKind = "network" | "server" | "rate" | "notFound" | "unavailable" | "rejected";
@@ -135,6 +137,7 @@ export const kioskApi = {
     body: {
       requestId: string;
       serviceType: KioskServiceType;
+      source?: "kiosk" | "phone";
       items: {
         menuItemId: string;
         quantity: number;

@@ -450,5 +450,10 @@
   "\"{name}\" added": "\"{name}\"을(를) 추가했습니다",
   "\"{name}\" deleted": "\"{name}\"을(를) 삭제했습니다",
   "Gross (grams)": "총중량(그램)",
-  "Tare (grams)": "용기 무게(그램)"
+  "Tare (grams)": "용기 무게(그램)",
+  "counter.myOrder": "내 주문",
+  "counter.rejected": "식당에서 이 주문을 받을 수 없습니다. 카운터에 문의하세요.",
+  "counter.payUpi": "UPI로 {amount} 결제",
+  "counter.keepOpen": "이 페이지는 자동으로 업데이트됩니다. 음식이 준비되면 알 수 있도록 열어 두세요.",
+  "counter.upiNote": "UPI로 결제한 후 카운터에서 결제 화면을 보여 주세요."
 }

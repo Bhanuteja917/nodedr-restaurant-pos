@@ -8,7 +8,10 @@ import { RatingsModule } from '../ratings/ratings.module';
 import { TablesModule } from '../tables/tables.module';
 import { PublicTrackController } from './public-track.controller';
 import { PublicTrackService } from './public-track.service';
-import { PublicBillController } from './public-bill.controller';
+import {
+  PublicBillController,
+  PublicOrderStatusController,
+} from './public-bill.controller';
 import { PublicBillService } from './public-bill.service';
 import { PublicKioskController } from './public-kiosk.controller';
 import { PublicKioskService } from './public-kiosk.service';
@@ -33,6 +36,7 @@ import { ReservationsModule } from '../reservations/reservations.module';
     PublicMenuController,
     PublicKioskController,
     PublicBillController,
+    PublicOrderStatusController,
     PublicTrackController,
     PublicReservationsController,
   ],

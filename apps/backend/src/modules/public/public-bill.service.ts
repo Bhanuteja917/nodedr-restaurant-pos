@@ -1,14 +1,55 @@
 import { qrForBill } from '../orders/upi';
 import { storedTimeZone } from '../../common/time';
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
+import type { BillPreviewDto } from '@nodedr-restaurant/types';
+import { PrismaService } from '../../prisma/prisma.service';
 import { BillShareService } from '../bill-share/bill-share.service';
 import { OrdersService } from '../orders/orders.service';
+
+/** Where a guest's order is, in the words the status page shows. */
+export type GuestOrderStage =
+  | 'AWAITING_ACCEPTANCE'
+  | 'REJECTED'
+  | 'CANCELLED'
+  | 'WAITING_PAYMENT'
+  | 'RECEIVED'
+  | 'PREPARING'
+  | 'READY'
+  | 'COLLECTED';
+
+/**
+ * One honest stage from the order and its kitchen tickets. A paid order whose
+ * food is still cooking stays at its kitchen stage: payment shows separately.
+ */
+export function guestOrderStage(order: {
+  status: string;
+  acceptance: string | null;
+  kitchenHeldUntilPaid: boolean;
+  heldForPayment: boolean;
+  kots: { status: string }[];
+}): GuestOrderStage {
+  if (order.acceptance === 'REJECTED') return 'REJECTED';
+  if (order.status === 'CANCELLED') return 'CANCELLED';
+  if (order.acceptance === 'PENDING') return 'AWAITING_ACCEPTANCE';
+  const k = order.kots
+    .map((x) => x.status)
+    .filter((s) => s !== 'CANCELLED' && s !== 'REJECTED');
+  if (k.length === 0)
+    return order.kitchenHeldUntilPaid || order.heldForPayment
+      ? 'WAITING_PAYMENT'
+      : 'RECEIVED';
+  if (k.every((s) => s === 'SERVED')) return 'COLLECTED';
+  if (k.every((s) => s === 'READY' || s === 'SERVED')) return 'READY';
+  if (k.some((s) => s === 'PREPARING' || s === 'ACCEPTED')) return 'PREPARING';
+  return 'RECEIVED';
+}
 
 @Injectable()
 export class PublicBillService {
   constructor(
     private readonly billShare: BillShareService,
     private readonly orders: OrdersService,
+    private readonly prisma: PrismaService,
   ) {}
 
   // Returns only what a paper bill already shows: no internal ids, costs or
@@ -17,6 +58,39 @@ export class PublicBillService {
   // its stored receipt figures.
   async getByToken(token: string) {
     const { orderId, branchId, adj } = this.billShare.verifyToken(token);
+    return this.build(orderId, branchId, adj);
+  }
+
+  /**
+   * The counter-QR guest's own order: the same bill a bill link shows, plus
+   * where the kitchen is with it. Reachable only with the signed status token
+   * handed back when that phone placed the order.
+   */
+  async getOrderStatus(token: string) {
+    const { orderId, branchId } = this.billShare.verifyOrderStatusToken(token);
+    const order = await this.prisma.order.findFirst({
+      where: { id: orderId, branchId },
+      select: {
+        status: true,
+        acceptance: true,
+        kitchenHeldUntilPaid: true,
+        heldForPayment: true,
+        kots: { select: { status: true } },
+      },
+    });
+    if (!order)
+      throw new UnauthorizedException(
+        'This order link has expired or is no longer valid',
+      );
+    const bill = await this.build(orderId, branchId, {});
+    return {
+      stage: guestOrderStage(order),
+      paid: order.status === 'PAID',
+      ...bill,
+    };
+  }
+
+  private async build(orderId: string, branchId: string, adj: BillPreviewDto) {
     const { order, overrides } = await this.orders.getBillForPrint(
       branchId,
       orderId,

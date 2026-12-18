@@ -450,5 +450,10 @@
   "\"{name}\" added": "\"{name}\" ditambahkan",
   "\"{name}\" deleted": "\"{name}\" dihapus",
   "Gross (grams)": "Kotor (gram)",
-  "Tare (grams)": "Tara (gram)"
+  "Tare (grams)": "Tara (gram)",
+  "counter.myOrder": "Pesanan saya",
+  "counter.rejected": "Restoran tidak dapat menerima pesanan ini. Silakan tanyakan di konter.",
+  "counter.payUpi": "Bayar {amount} dengan UPI",
+  "counter.keepOpen": "Halaman ini diperbarui otomatis. Biarkan tetap terbuka untuk tahu kapan makanan Anda siap.",
+  "counter.upiNote": "Setelah membayar dengan UPI, tunjukkan layar pembayaran di konter."
 }

@@ -4062,5 +4062,12 @@
   "Pay before the kitchen gets the order": "Incassa prima che la cucina riceva l’ordine",
   "On: the POS starts on Takeaway and its button becomes Pay & send, so the kitchen gets the order once it is paid. Off: orders go to the kitchen first and are billed later.": "Attivo: la cassa parte da Asporto e il pulsante diventa Incassa e invia; la cucina riceve l’ordine quando è pagato. Disattivo: gli ordini vanno prima in cucina e si pagano dopo.",
   "Counter mode on": "Modalità banco attiva",
-  "Counter mode off": "Modalità banco disattiva"
+  "Counter mode off": "Modalità banco disattiva",
+  "Scan to order": "Scansiona per ordinare",
+  "Order on your phone, pay by UPI or at the counter.": "Ordina dal telefono, paga con UPI o al banco.",
+  "Counter QR (customers order on their own phone)": "QR del banco (i clienti ordinano dal proprio telefono)",
+  "Copy counter QR address": "Copia l’indirizzo del QR del banco",
+  "Print counter QR": "Stampa il QR del banco",
+  "Print this and put it on the counter. Each customer who scans it gets their own order, token number and bill, and can pay by UPI from the bill. Uses the same options and address as the kiosk.": "Stampalo e mettilo sul banco. Ogni cliente che lo scansiona ha il proprio ordine, numero e conto, e può pagare con UPI dal conto. Usa le stesse opzioni e lo stesso indirizzo del chiosco.",
+  "QR code of the counter address": "Codice QR dell’indirizzo del banco"
 }

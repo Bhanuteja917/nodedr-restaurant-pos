@@ -4062,5 +4062,12 @@
   "Pay before the kitchen gets the order": "Cobrar antes de que la cocina reciba el pedido",
   "On: the POS starts on Takeaway and its button becomes Pay & send, so the kitchen gets the order once it is paid. Off: orders go to the kitchen first and are billed later.": "Activado: el TPV empieza en Para llevar y su botón pasa a Cobrar y enviar; la cocina recibe el pedido cuando está pagado. Desactivado: los pedidos van primero a cocina y se cobran después.",
   "Counter mode on": "Modo mostrador activado",
-  "Counter mode off": "Modo mostrador desactivado"
+  "Counter mode off": "Modo mostrador desactivado",
+  "Scan to order": "Escanea para pedir",
+  "Order on your phone, pay by UPI or at the counter.": "Pide desde tu móvil y paga con UPI o en el mostrador.",
+  "Counter QR (customers order on their own phone)": "QR del mostrador (los clientes piden desde su móvil)",
+  "Copy counter QR address": "Copiar la dirección del QR del mostrador",
+  "Print counter QR": "Imprimir el QR del mostrador",
+  "Print this and put it on the counter. Each customer who scans it gets their own order, token number and bill, and can pay by UPI from the bill. Uses the same options and address as the kiosk.": "Imprímelo y ponlo en el mostrador. Cada cliente que lo escanee tiene su propio pedido, número y cuenta, y puede pagar con UPI desde la cuenta. Usa las mismas opciones y dirección que el quiosco.",
+  "QR code of the counter address": "Código QR de la dirección del mostrador"
 }

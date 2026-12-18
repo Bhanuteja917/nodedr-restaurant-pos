@@ -18,3 +18,20 @@ export class PublicBillController {
     return this.publicBill.getByToken(token);
   }
 }
+
+// Unauthenticated by design: a counter-QR guest watching (and paying) the one
+// order their phone placed. Reachable only with the signed status token the
+// kiosk order endpoint returned to that phone.
+@ApiTags('public')
+@Controller('v1/public/order-status')
+export class PublicOrderStatusController {
+  constructor(private readonly publicBill: PublicBillService) {}
+
+  @Header('Cache-Control', 'no-store')
+  // The status page polls every few seconds while the guest waits.
+  @Throttle({ default: { limit: 40, ttl: 60_000 } })
+  @Get(':token')
+  getStatus(@Param('token') token: string) {
+    return this.publicBill.getOrderStatus(token);
+  }
+}

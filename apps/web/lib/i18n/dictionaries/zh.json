@@ -450,5 +450,10 @@
   "\"{name}\" added": "已添加“{name}”",
   "\"{name}\" deleted": "已删除“{name}”",
   "Gross (grams)": "毛重（克）",
-  "Tare (grams)": "皮重（克）"
+  "Tare (grams)": "皮重（克）",
+  "counter.myOrder": "我的订单",
+  "counter.rejected": "餐厅无法接受此订单。请到柜台咨询。",
+  "counter.payUpi": "通过 UPI 支付 {amount}",
+  "counter.keepOpen": "此页面会自动更新。请保持打开，以便知道餐点何时做好。",
+  "counter.upiNote": "通过 UPI 付款后，请在柜台出示付款页面。"
 }

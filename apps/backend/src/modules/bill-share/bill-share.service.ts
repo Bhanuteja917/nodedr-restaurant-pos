@@ -34,6 +34,10 @@ const TRACK_INVALID = 'This tracking link has expired or is no longer valid';
 
 const INVALID = 'This bill link has expired or is no longer valid';
 
+/** A guest's own order-status link (counter QR): lasts the day, like a tracking link. */
+export const ORDER_STATUS_TTL_SECONDS = 12 * 60 * 60;
+const STATUS_INVALID = 'This order link has expired or is no longer valid';
+
 /**
  * Mints and checks the stateless, time-limited token behind the guest bill
  * QR (GET /v1/public/bill/:token). No DB row to create or clean up.
@@ -74,6 +78,26 @@ export class BillShareService {
     }
     if (c.purpose !== 'delivery-track' || !c.orderId || !c.branchId)
       throw new UnauthorizedException(TRACK_INVALID);
+    return { orderId: c.orderId, branchId: c.branchId };
+  }
+
+  /** The guest's link to watch and pay one order they placed from their phone. Its own `purpose`, so it is never a bill or tracking link. */
+  issueOrderStatusToken(orderId: string, branchId: string): string {
+    return this.jwt.sign(
+      { purpose: 'order-status', orderId, branchId },
+      { expiresIn: ORDER_STATUS_TTL_SECONDS },
+    );
+  }
+
+  verifyOrderStatusToken(token: string): { orderId: string; branchId: string } {
+    let c: { purpose?: string; orderId?: string; branchId?: string };
+    try {
+      c = this.jwt.verify(token);
+    } catch {
+      throw new UnauthorizedException(STATUS_INVALID);
+    }
+    if (c.purpose !== 'order-status' || !c.orderId || !c.branchId)
+      throw new UnauthorizedException(STATUS_INVALID);
     return { orderId: c.orderId, branchId: c.branchId };
   }
 

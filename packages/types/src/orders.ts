@@ -192,6 +192,9 @@ export type KioskServiceType = z.infer<typeof kioskServiceTypeSchema>;
 export const kioskOrderSchema = z.object({
   requestId: z.string().uuid(),
   serviceType: kioskServiceTypeSchema,
+  // 'phone': a guest ordering on their own phone from the counter QR (same
+  // menu and order path as the kiosk, labelled differently for staff).
+  source: z.enum(['kiosk', 'phone']).optional(),
   items: z
     .array(
       z.object({

@@ -4062,5 +4062,12 @@
   "Pay before the kitchen gets the order": "Receber antes de a cozinha receber o pedido",
   "On: the POS starts on Takeaway and its button becomes Pay & send, so the kitchen gets the order once it is paid. Off: orders go to the kitchen first and are billed later.": "Ligado: o PDV começa em Para viagem e o botão vira Receber e enviar; a cozinha recebe o pedido quando ele é pago. Desligado: os pedidos vão primeiro à cozinha e são cobrados depois.",
   "Counter mode on": "Modo balcão ligado",
-  "Counter mode off": "Modo balcão desligado"
+  "Counter mode off": "Modo balcão desligado",
+  "Scan to order": "Escaneie para pedir",
+  "Order on your phone, pay by UPI or at the counter.": "Peça pelo celular e pague com UPI ou no balcão.",
+  "Counter QR (customers order on their own phone)": "QR do balcão (os clientes pedem pelo próprio celular)",
+  "Copy counter QR address": "Copiar o endereço do QR do balcão",
+  "Print counter QR": "Imprimir o QR do balcão",
+  "Print this and put it on the counter. Each customer who scans it gets their own order, token number and bill, and can pay by UPI from the bill. Uses the same options and address as the kiosk.": "Imprima e coloque no balcão. Cada cliente que escanear tem seu próprio pedido, número e conta, e pode pagar com UPI pela conta. Usa as mesmas opções e o mesmo endereço do quiosque.",
+  "QR code of the counter address": "QR code do endereço do balcão"
 }

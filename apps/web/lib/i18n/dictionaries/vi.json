@@ -450,5 +450,10 @@
   "\"{name}\" added": "Đã thêm \"{name}\"",
   "\"{name}\" deleted": "Đã xóa \"{name}\"",
   "Gross (grams)": "Tổng (gam)",
-  "Tare (grams)": "Bì (gam)"
+  "Tare (grams)": "Bì (gam)",
+  "counter.myOrder": "Đơn của tôi",
+  "counter.rejected": "Nhà hàng không thể nhận đơn này. Vui lòng hỏi tại quầy.",
+  "counter.payUpi": "Thanh toán {amount} qua UPI",
+  "counter.keepOpen": "Trang này tự cập nhật. Hãy để mở để biết khi nào món ăn sẵn sàng.",
+  "counter.upiNote": "Sau khi thanh toán qua UPI, hãy đưa màn hình thanh toán cho quầy xem."
 }

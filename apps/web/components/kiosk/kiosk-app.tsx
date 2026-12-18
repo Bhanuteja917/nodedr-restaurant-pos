@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useMenuPauseLabels } from "@/hooks/use-menu-pauses";
 import { useI18n } from "@/lib/i18n/context";
@@ -24,13 +25,23 @@ const IDLE_WARN_SECONDS = 15;
 const DONE_VISIBLE_SECONDS = 25;
 const MENU_RETRY_MS = 10_000;
 
-export function KioskApp({ token }: { token: string }) {
+/**
+ * `kiosk`: a shared touchscreen (idle reset, full screen, Spanish start).
+ * `phone`: a guest on their own phone from the counter QR. Same menu and
+ * order path, but no idle reset, and once the order is placed the phone goes
+ * to its own status page (token number, kitchen progress, pay by UPI).
+ */
+export type KioskVariant = "kiosk" | "phone";
+
+export function KioskApp({ token, variant = "kiosk" }: { token: string; variant?: KioskVariant }) {
+  const phone = variant === "phone";
+  const router = useRouter();
   const { t, locale, setLocale } = useI18n();
   const [state, dispatch] = useReducer(kioskReducer, initialKioskState);
   const queryClient = useQueryClient();
   const online = useOnline();
   const keepAwake = useScreenAwake();
-  useKioskServiceWorker();
+  useKioskServiceWorker(!phone);
 
   const menuQuery = useQuery({
     queryKey: ["kiosk-menu", token],
@@ -79,8 +90,14 @@ export function KioskApp({ token }: { token: string }) {
       const result = await kioskApi.order(token, {
         requestId,
         serviceType: state.serviceType,
+        ...(phone ? { source: "phone" as const } : {}),
         items: toOrderItems(state.basket),
       });
+      if (phone && result.statusToken) {
+        rememberPhoneOrder(token, result.statusToken);
+        router.replace(`/o/${encodeURIComponent(result.statusToken)}`);
+        return;
+      }
       dispatch({ type: "SUBMIT_OK", confirmation: result });
     } catch (err) {
       const e = err instanceof KioskApiError ? err : new KioskApiError("network", "No connection");
@@ -104,7 +121,7 @@ export function KioskApp({ token }: { token: string }) {
     dispatch({ type: "RESET" });
     setIdleWarn(null);
     setConfirmCancel(false);
-    setLocale("es");
+    if (!phone) setLocale("es");
     void menuQuery.refetch();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [setLocale]);
@@ -114,7 +131,7 @@ export function KioskApp({ token }: { token: string }) {
   // An ambiguous submit outcome is deliberately locked until the guest chooses
   // Retry (same requestId) or Start over. Auto-resetting here would discard the
   // idempotency key and let a retry create a second paid order.
-  useIdle(interacting && !isBasketLocked(state) && idleWarn === null, IDLE_MS, () =>
+  useIdle(!phone && interacting && !isBasketLocked(state) && idleWarn === null, IDLE_MS, () =>
     setIdleWarn(IDLE_WARN_SECONDS),
   );
   useEffect(() => {
@@ -146,6 +163,14 @@ export function KioskApp({ token }: { token: string }) {
 
   const askCancel = () => (state.basket.length > 0 ? setConfirmCancel(true) : reset());
 
+  // A phone has no "tap to start" moment: go straight to the menu once it loads.
+  useEffect(() => {
+    if (phone && menu && menu.categories.length > 0 && state.step === "welcome") {
+      dispatch({ type: "START", services: menu.services });
+    }
+  }, [phone, menu, state.step]);
+  const recentOrders = useRecentPhoneOrders(phone ? token : null);
+
   const header = (
     <KioskHeader
       name={menu?.restaurantName ?? ""}
@@ -175,7 +200,13 @@ export function KioskApp({ token }: { token: string }) {
     state.serviceType === "DINE_IN" ? t("kiosk.service.dineIn") : t("kiosk.service.takeaway");
 
   let screen: React.ReactNode;
-  if (state.step === "welcome" || !menu) {
+  if (phone && (state.step === "welcome" || !menu) && load.status !== "loading" && load.status !== "ready") {
+    screen = (
+      <WelcomeScreen load={load} onRetry={() => void menuQuery.refetch()} onStart={() => {}} />
+    );
+  } else if (phone && (state.step === "welcome" || !menu)) {
+    screen = <div className="flex h-full items-center justify-center" aria-busy="true"><span className="h-10 w-10 animate-spin rounded-full border-4 border-muted border-t-primary" /></div>;
+  } else if (state.step === "welcome" || !menu) {
     screen = (
       <WelcomeScreen
         load={load}
@@ -268,6 +299,14 @@ export function KioskApp({ token }: { token: string }) {
         </div>
       )}
       {screen}
+      {phone && recentOrders.length > 0 && state.step !== "review" && (
+        <a
+          href={`/o/${encodeURIComponent(recentOrders[0])}`}
+          className="absolute bottom-4 left-1/2 z-30 -translate-x-1/2 rounded-full bg-foreground px-4 py-2 text-sm font-semibold text-background shadow-lg"
+        >
+          {t("counter.myOrder")}
+        </a>
+      )}
 
       {confirmCancel && (
         <Overlay>
@@ -334,4 +373,41 @@ function Overlay({ children, onEscape }: { children: React.ReactNode; onEscape?:
       </div>
     </div>
   );
+}
+
+// The phone keeps its counter-QR orders for the day so a guest who closes the
+// tab can get back to their token number and bill. Tokens only, newest first.
+const PHONE_ORDERS_KEY = (token: string) => `counter-orders:${token}`;
+const PHONE_ORDERS_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+
+function rememberPhoneOrder(token: string, statusToken: string) {
+  try {
+    const now = Date.now();
+    const kept = readPhoneOrders(token).filter((o) => o.statusToken !== statusToken);
+    localStorage.setItem(PHONE_ORDERS_KEY(token), JSON.stringify([{ statusToken, at: now }, ...kept].slice(0, 5)));
+  } catch {
+    /* storage blocked: the status page URL still works */
+  }
+}
+
+function readPhoneOrders(token: string): { statusToken: string; at: number }[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PHONE_ORDERS_KEY(token)) ?? "[]") as unknown;
+    if (!Array.isArray(raw)) return [];
+    return raw.filter(
+      (o): o is { statusToken: string; at: number } =>
+        !!o && typeof o.statusToken === "string" && typeof o.at === "number" && Date.now() - o.at < PHONE_ORDERS_MAX_AGE_MS,
+    );
+  } catch {
+    return [];
+  }
+}
+
+function useRecentPhoneOrders(token: string | null): string[] {
+  const [orders, setOrders] = useState<string[]>([]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only readable after mount
+    if (token) setOrders(readPhoneOrders(token).map((o) => o.statusToken));
+  }, [token]);
+  return orders;
 }

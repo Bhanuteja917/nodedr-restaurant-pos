@@ -450,5 +450,10 @@
   "\"{name}\" added": "„{name}“ hinzugefügt",
   "\"{name}\" deleted": "„{name}“ gelöscht",
   "Gross (grams)": "Brutto (Gramm)",
-  "Tare (grams)": "Tara (Gramm)"
+  "Tare (grams)": "Tara (Gramm)",
+  "counter.myOrder": "Meine Bestellung",
+  "counter.rejected": "Das Restaurant konnte diese Bestellung nicht annehmen. Bitte frag an der Theke.",
+  "counter.payUpi": "{amount} mit UPI bezahlen",
+  "counter.keepOpen": "Diese Seite aktualisiert sich selbst. Lass sie offen, um zu sehen, wann dein Essen fertig ist.",
+  "counter.upiNote": "Zeig nach der UPI-Zahlung den Zahlungsbildschirm an der Theke."
 }

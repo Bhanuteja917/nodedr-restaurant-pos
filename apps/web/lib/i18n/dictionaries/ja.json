@@ -450,5 +450,10 @@
   "\"{name}\" added": "「{name}」を追加しました",
   "\"{name}\" deleted": "「{name}」を削除しました",
   "Gross (grams)": "総重量（グラム）",
-  "Tare (grams)": "風袋（グラム）"
+  "Tare (grams)": "風袋（グラム）",
+  "counter.myOrder": "注文内容",
+  "counter.rejected": "お店がこの注文を受け付けられませんでした。カウンターでお尋ねください。",
+  "counter.payUpi": "UPIで{amount}を支払う",
+  "counter.keepOpen": "このページは自動で更新されます。料理ができたらわかるように開いたままにしてください。",
+  "counter.upiNote": "UPIで支払ったら、カウンターで支払い画面を見せてください。"
 }

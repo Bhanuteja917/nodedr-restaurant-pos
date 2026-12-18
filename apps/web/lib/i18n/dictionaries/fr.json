@@ -451,5 +451,10 @@
   "\"{name}\" deleted": "\"{name}\" supprimé",
   "Between the opening count (latest stock count on or before the start date) and the closing count (latest on or before the end date). Actual usage is what physically disappeared: opening + received − sent back − closing. An ingredient not counted at both ends shows a dash. Book usage and waste are what the ledger recorded; count corrections are the stock-take adjustments themselves.": "Entre le comptage d'ouverture (dernier comptage de stock à la date de début ou avant) et le comptage de clôture (dernier au plus tard à la date de fin). L'utilisation réelle est ce qui a physiquement disparu : ouverture + reçu − retourné − clôture. Un ingrédient non compté aux deux extrémités affiche un tiret. L'utilisation comptable et les pertes sont ce que le livre a enregistré ; les corrections de comptage sont les ajustements d'inventaire eux-mêmes.",
   "Gross (grams)": "Brut (grammes)",
-  "Tare (grams)": "Tare (grammes)"
+  "Tare (grams)": "Tare (grammes)",
+  "counter.myOrder": "Ma commande",
+  "counter.rejected": "Le restaurant n’a pas pu prendre cette commande. Renseignez-vous au comptoir.",
+  "counter.payUpi": "Payer {amount} par UPI",
+  "counter.keepOpen": "Cette page se met à jour toute seule. Gardez-la ouverte pour savoir quand votre repas est prêt.",
+  "counter.upiNote": "Après le paiement UPI, montrez l’écran de paiement au comptoir."
 }

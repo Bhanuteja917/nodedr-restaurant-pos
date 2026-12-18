@@ -58,13 +58,17 @@ function build(branchOver: Record<string, unknown> = {}) {
   const notifications = {
     notifyByPermission: jest.fn().mockResolvedValue(undefined),
   };
+  const billShare = {
+    issueOrderStatusToken: jest.fn().mockReturnValue('status-token'),
+  };
   const service = new PublicKioskService(
     prisma as never,
     ordersService as never,
     publicMenu as never,
     notifications as never,
+    billShare as never,
   );
-  return { service, prisma, ordersService, publicMenu };
+  return { service, prisma, ordersService, publicMenu, billShare };
 }
 
 const dto = (over: Record<string, unknown> = {}) => ({
@@ -135,6 +139,27 @@ describe('PublicKioskService', () => {
       });
     });
 
+    it('labels a phone order from the counter QR for staff', async () => {
+      const { service, ordersService } = build();
+      await service.createOrder(TOKEN, dto({ source: 'phone' }));
+      const [, , order] = ordersService.createOrder.mock.calls[0];
+      expect(order).toMatchObject({
+        type: 'KIOSK',
+        notes: 'Counter QR · Takeaway',
+      });
+    });
+
+    it('hands back a status token for this order only, never the order id', async () => {
+      const { service, billShare } = build();
+      const res = await service.createOrder(TOKEN, dto({ source: 'phone' }));
+      expect(billShare.issueOrderStatusToken).toHaveBeenCalledWith(
+        'internal-id',
+        'b1',
+      );
+      expect(res.statusToken).toBe('status-token');
+      expect(JSON.stringify(res)).not.toContain('internal-id');
+    });
+
     it('carries weighed fields through to the shared order rules', async () => {
       const { service, ordersService } = build();
       await service.createOrder(
@@ -170,6 +195,7 @@ describe('PublicKioskService', () => {
       const res = await service.createOrder(TOKEN, dto());
       expect(res).toEqual({
         orderNumber: '20261017-0001',
+        statusToken: 'status-token',
         createdAt: storedOrder.createdAt,
         currency: 'EUR',
         items: [{ name: 'Café', quantity: 2, lineTotal: '11' }],

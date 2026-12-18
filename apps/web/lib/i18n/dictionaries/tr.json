@@ -450,5 +450,10 @@
   "\"{name}\" added": "\"{name}\" eklendi",
   "\"{name}\" deleted": "\"{name}\" silindi",
   "Gross (grams)": "Brüt (gram)",
-  "Tare (grams)": "Dara (gram)"
+  "Tare (grams)": "Dara (gram)",
+  "counter.myOrder": "Siparişim",
+  "counter.rejected": "Restoran bu siparişi alamadı. Lütfen tezgâha sorun.",
+  "counter.payUpi": "{amount} tutarını UPI ile öde",
+  "counter.keepOpen": "Bu sayfa kendiliğinden güncellenir. Yemeğinizin ne zaman hazır olduğunu görmek için açık tutun.",
+  "counter.upiNote": "UPI ile ödedikten sonra ödeme ekranını tezgâhta gösterin."
 }
