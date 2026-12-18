@@ -11,6 +11,8 @@ import { useActiveSessions, useSessionActions } from "@/hooks/use-table-sessions
 import { type Floor } from "@/hooks/use-tables";
 import { ApiError, api } from "@/lib/api";
 import { toast } from "@/lib/toast";
+import { useSettings } from "@/hooks/use-settings";
+import { qrOrigin } from "@/lib/qr-origin";
 
 // The QR that guests scan to order. It changes every 30 seconds and is only valid while this table is open, so a photo
 // of it stops working within a minute and a closed table's QR never works. It proves the phone saw this screen, not
@@ -19,6 +21,7 @@ function JoinQr({ branchId, tableId }: { branchId: string | null; tableId: strin
   const { t } = useI18n();
   const [state, setState] = useState<{ url: string } | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const qrBaseUrl = useSettings(branchId).data?.branch.qrBaseUrl;
   useEffect(() => {
     let alive = true;
     let timer: ReturnType<typeof setTimeout>;
@@ -27,7 +30,7 @@ function JoinQr({ branchId, tableId }: { branchId: string | null; tableId: strin
         const r = await api.get<{ token: string; qrToken: string | null; refreshInSeconds: number }>(`/tables/${tableId}/session/join-token?branchId=${branchId}`);
         if (!alive) return;
         if (!r.qrToken) { setErr(t("This table has no QR yet.")); return; }
-        setState({ url: `${window.location.origin}/order/${r.qrToken}?j=${encodeURIComponent(r.token)}` });
+        setState({ url: `${qrOrigin(qrBaseUrl)}/order/${r.qrToken}?j=${encodeURIComponent(r.token)}` });
         setErr(null);
         timer = setTimeout(tick, Math.max(3, r.refreshInSeconds - 2) * 1000);
       } catch (e) {
@@ -38,7 +41,7 @@ function JoinQr({ branchId, tableId }: { branchId: string | null; tableId: strin
     };
     void tick();
     return () => { alive = false; clearTimeout(timer); };
-  }, [branchId, tableId, t]);
+  }, [branchId, tableId, t, qrBaseUrl]);
   if (err && !state) return <p role="alert" className="py-6 text-center text-sm text-destructive">{err}</p>;
   if (!state) return <p className="py-6 text-center text-sm text-muted-foreground">{t("Loading QR…")}</p>;
   return (

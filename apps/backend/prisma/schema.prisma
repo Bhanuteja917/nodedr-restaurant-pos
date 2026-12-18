@@ -216,6 +216,10 @@ model Branch {
   // "TABLE" = only table cards, the shop-wide QR asks the guest to scan the
   // card on their table; "BOTH" = either (the shop-wide QR is untabled).
   qrOrderingMode String @default("BOTH")
+  // Web address printed in customer QR codes (shop QR, table cards, kiosk
+  // link), e.g. "https://order.example.com". Null = the address staff opened
+  // the dashboard at.
+  qrBaseUrl      String?
 
   // Direct ESC/POS thermal printing. Columns null = derived from paper width
   // (58 mm -> 32, 80 mm -> 48); set it for printers with a narrower head.

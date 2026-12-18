@@ -15,6 +15,8 @@ import {
   useUpdateBranchSettings,
   type BranchSettings,
 } from "@/hooks/use-settings";
+import { qrOrigin } from "@/lib/qr-origin";
+import { QrAddressSetting } from "./qr-address-setting";
 import { QrModePicker } from "./qr-mode-picker";
 
 // Settings > Customer kiosk. The URL's token is the only credential the public
@@ -32,13 +34,13 @@ export function KioskCard({
   const [confirmRotate, setConfirmRotate] = useState(false);
   const url =
     branch.kioskToken && typeof window !== "undefined"
-      ? `${window.location.origin}/kiosk/${branch.kioskToken}`
+      ? `${qrOrigin(branch.qrBaseUrl)}/kiosk/${branch.kioskToken}`
       : null;
   // Counter QR: the same token, opened on the guest's own phone. Each phone
   // places its own order and gets its own status page.
   const counterUrl =
     branch.kioskToken && typeof window !== "undefined"
-      ? `${window.location.origin}/c/${branch.kioskToken}`
+      ? `${qrOrigin(branch.qrBaseUrl)}/c/${branch.kioskToken}`
       : null;
   const counterQrRef = useRef<HTMLDivElement>(null);
   const printCounterQr = () => {
@@ -139,6 +141,7 @@ export function KioskCard({
           </div>
 
           <QrModePicker branchId={branchId} branch={branch} />
+          <QrAddressSetting branchId={branchId} branch={branch} />
 
           {branch.qrOrderingMode !== "SHOP" && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-4">

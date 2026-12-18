@@ -83,6 +83,16 @@ export const branchSettingsSchema = z.object({
   qrPayFirst: z.boolean().optional(),
   // Customer QR ordering on phones: one shop-wide QR, table cards only, or both.
   qrOrderingMode: z.enum(["SHOP", "TABLE", "BOTH"]).optional(),
+  // Web address printed in customer QR codes (scheme and host, optional
+  // path, no trailing slash). Null = the address the dashboard is open at.
+  qrBaseUrl: z
+    .string()
+    .trim()
+    .max(200)
+    .regex(/^https?:\/\/[A-Za-z0-9.-]+(:\d+)?(\/[^\s?#]*)?$/, "Use a web address like https://order.example.com")
+    .transform((v) => v.replace(/\/+$/, ""))
+    .nullable()
+    .optional(),
   // Thermal printer (direct ESC/POS): paper, code page and column override.
   printerPaperWidthMm: z.union([z.literal(58), z.literal(80)]).optional(),
   printerCodepage: z.enum(["CP437", "CP850", "CP858", "CP1252"]).optional(),

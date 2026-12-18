@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useRotateQrToken, type RestaurantTable } from "@/hooks/use-tables";
 import { ApiError } from "@/lib/api";
+import { useSettings } from "@/hooks/use-settings";
+import { qrOrigin } from "@/lib/qr-origin";
 
 export function TableQrDialog({
   table,
@@ -21,10 +23,11 @@ export function TableQrDialog({
 }) {
   const { t } = useI18n();
   const rotate = useRotateQrToken(branchId);
+  const qrBaseUrl = useSettings(branchId).data?.branch.qrBaseUrl;
 
   const orderUrl =
     table.qrToken && typeof window !== "undefined"
-      ? `${window.location.origin}/order/${table.qrToken}`
+      ? `${qrOrigin(qrBaseUrl)}/order/${table.qrToken}`
       : null;
 
   return (

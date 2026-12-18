@@ -58,6 +58,7 @@ export interface BranchSettings {
   counterMode: boolean;
   qrPayFirst: boolean;
   qrOrderingMode: "SHOP" | "TABLE" | "BOTH";
+  qrBaseUrl: string | null;
   printerPaperWidthMm: 58 | 80;
   printerCodepage: "CP437" | "CP850" | "CP858" | "CP1252";
   printerColumns: number | null;

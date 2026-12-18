@@ -4085,5 +4085,11 @@
   "Table QR cards": "Tarjetas QR de mesa",
   "One QR per table. Print them from Table cards and put each on its table.": "Un QR por mesa. Imprímelos desde Tarjetas de mesa y pon cada uno en su mesa.",
   "Print table QR cards": "Imprimir tarjetas QR de mesa",
-  "With Table QRs on, this QR does not take orders: it asks customers to scan the QR on their table.": "Con QR por mesa activado, este QR no acepta pedidos: pide a los clientes que escaneen el QR de su mesa."
+  "With Table QRs on, this QR does not take orders: it asks customers to scan the QR on their table.": "Con QR por mesa activado, este QR no acepta pedidos: pide a los clientes que escaneen el QR de su mesa.",
+  "QR code address": "Dirección de los códigos QR",
+  "QR codes now open {url}": "Los códigos QR ahora abren {url}",
+  "QR codes now open this dashboard's address": "Los códigos QR ahora abren la dirección de este panel",
+  "Use this dashboard's address": "Usar la dirección de este panel",
+  "Customer QR codes open {url}. QR codes you already printed keep their old address.": "Los códigos QR de clientes abren {url}. Los QR que ya imprimiste mantienen su dirección anterior.",
+  "Customer QR codes open {url}, the address this dashboard is open at. Set another address if customers should use a different one.": "Los códigos QR de clientes abren {url}, la dirección donde está abierto este panel. Pon otra dirección si los clientes deben usar una diferente."
 }

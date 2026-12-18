@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useBranch } from "@/hooks/use-branch";
 import { useSettings } from "@/hooks/use-settings";
+import { QrAddressSetting } from "@/components/settings/qr-address-setting";
 import { QrModePicker } from "@/components/settings/qr-mode-picker";
+import { qrOrigin } from "@/lib/qr-origin";
 import { useFloors } from "@/hooks/use-tables";
 import { toast } from "@/lib/toast";
 
@@ -21,7 +23,7 @@ export default function TableCardsPage() {
   // the counter QR. Without it, the classic per-table ordering page.
   const settings = useSettings(branchId).data;
   const kioskToken = settings?.branch.kioskToken ?? null;
-  const origin = typeof window === "undefined" ? "" : window.location.origin;
+  const origin = qrOrigin(settings?.branch.qrBaseUrl);
   const tables = (floors ?? []).flatMap((f) => f.tables.map((t) => ({ ...t, floorName: f.name })));
 
   return (
@@ -33,9 +35,10 @@ export default function TableCardsPage() {
         </div>
         <Button onClick={() => window.print()}>{translate("Print")}</Button>
       </div>
-      {kioskToken && settings && (
-        <div className="print:hidden">
-          <QrModePicker branchId={branchId} branch={settings.branch} />
+      {settings && (
+        <div className="flex flex-col gap-3 print:hidden">
+          {kioskToken && <QrModePicker branchId={branchId} branch={settings.branch} />}
+          <QrAddressSetting branchId={branchId} branch={settings.branch} />
         </div>
       )}
       <Card className="p-4 text-sm text-muted-foreground print:hidden">
