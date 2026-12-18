@@ -481,5 +481,6 @@
   "counter.otherUpiApp": "Ứng dụng UPI khác",
   "counter.upiId": "ID UPI",
   "counter.copy": "Sao chép",
-  "counter.copied": "Đã sao chép"
+  "counter.copied": "Đã sao chép",
+  "counter.table": "Bàn {number}"
 }

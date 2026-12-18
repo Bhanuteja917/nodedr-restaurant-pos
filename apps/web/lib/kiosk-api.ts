@@ -57,6 +57,8 @@ export interface KioskMenu {
   services: { dineIn: boolean; takeaway: boolean };
   /** Counter QR on a phone: pay by UPI before the kitchen gets the order. */
   payFirst?: boolean;
+  /** Opened from a table's QR card: the table the guest is sitting at. */
+  table?: { number: string } | null;
   categories: KioskMenuCategory[];
 }
 export interface KioskOrderResult {
@@ -135,7 +137,8 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const kioskApi = {
-  menu: (token: string) => call<KioskMenu>(token),
+  menu: (token: string, table?: string | null) =>
+    call<KioskMenu>(table ? `${token}?table=${encodeURIComponent(table)}` : token),
   order: (
     token: string,
     body: {
@@ -144,6 +147,8 @@ export const kioskApi = {
       source?: "kiosk" | "phone";
       /** Status token of the phone's open order: add this round to it. */
       appendTo?: string;
+      /** The table QR card's token: seat this dine-in order at that table. */
+      tableToken?: string;
       items: {
         menuItemId: string;
         quantity: number;

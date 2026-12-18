@@ -11,6 +11,7 @@ import cookieParser from 'cookie-parser';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
+import { PrismaService } from './../src/prisma/prisma.service';
 
 const run = process.env.KIOSK_E2E ? describe : describe.skip;
 const BRANCH = 'demo-branch';
@@ -386,6 +387,50 @@ run('Kiosk API (e2e)', () => {
         .send({ qrPayFirst: false })
         .expect(200);
     }
+  });
+
+  it('a table QR card seats a phone dine-in order at that table', async () => {
+    const prisma = app.get(PrismaService);
+    const tag = randomUUID().slice(0, 8);
+    const qr = randomUUID().replace(/-/g, '');
+    const floor = await prisma.floor.create({
+      data: { branchId: BRANCH, name: `Kiosk floor ${tag}` },
+    });
+    const table = await prisma.table.create({
+      data: { floorId: floor.id, number: `K${tag}`, qrToken: qr },
+    });
+    const anon = request(app.getHttpServer());
+
+    const menu = await anon.get(`${pub(token)}?table=${qr}`).expect(200);
+    expect(menu.body.table).toEqual({ number: `K${tag}` });
+    // Junk or unknown table tokens are ignored, not errors.
+    expect(
+      (await anon.get(`${pub(token)}?table=nope`).expect(200)).body.table,
+    ).toBeNull();
+
+    const placed = await order({
+      source: 'phone',
+      serviceType: 'DINE_IN',
+      tableToken: qr,
+    }).expect(201);
+    const list = await owner
+      .get(`/api/v1/orders?branchId=${BRANCH}`)
+      .expect(200);
+    const found = list.body.find(
+      (o: { orderNumber: string }) => o.orderNumber === placed.body.orderNumber,
+    );
+    expect(found.tableId).toBe(table.id);
+    expect(found.notes).toBe(`Table QR · Table K${tag} · Dine-in`);
+
+    // Takeaway from a table card is not seated.
+    const away = await order({ source: 'phone', tableToken: qr }).expect(201);
+    const list2 = await owner
+      .get(`/api/v1/orders?branchId=${BRANCH}`)
+      .expect(200);
+    const awayOrder = list2.body.find(
+      (o: { orderNumber: string }) => o.orderNumber === away.body.orderNumber,
+    );
+    expect(awayOrder.tableId).toBeNull();
   });
 
   it('the public kiosk surface exposes no staff or admin API', async () => {

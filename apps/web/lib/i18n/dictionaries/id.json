@@ -481,5 +481,6 @@
   "counter.otherUpiApp": "Aplikasi UPI lain",
   "counter.upiId": "ID UPI",
   "counter.copy": "Salin",
-  "counter.copied": "Disalin"
+  "counter.copied": "Disalin",
+  "counter.table": "Meja {number}"
 }

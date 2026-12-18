@@ -482,5 +482,6 @@
   "counter.otherUpiApp": "Otra app UPI",
   "counter.upiId": "ID de UPI",
   "counter.copy": "Copiar",
-  "counter.copied": "Copiado"
+  "counter.copied": "Copiado",
+  "counter.table": "Mesa {number}"
 }

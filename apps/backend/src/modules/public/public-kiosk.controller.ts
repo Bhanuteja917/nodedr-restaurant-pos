@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Param, Post, UsePipes } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Query,
+  UsePipes,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { kioskOrderSchema, type KioskOrderDto } from '@nodedr-restaurant/types';
@@ -15,8 +23,11 @@ export class PublicKioskController {
 
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @Get(':kioskToken')
-  getMenu(@Param('kioskToken') kioskToken: string) {
-    return this.kiosk.getMenu(kioskToken);
+  getMenu(
+    @Param('kioskToken') kioskToken: string,
+    @Query('table') table?: string,
+  ) {
+    return this.kiosk.getMenu(kioskToken, table);
   }
 
   // A kiosk is one shared device, so this is looser than the per-guest QR

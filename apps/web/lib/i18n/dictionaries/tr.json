@@ -481,5 +481,6 @@
   "counter.otherUpiApp": "Başka UPI uygulaması",
   "counter.upiId": "UPI kimliği",
   "counter.copy": "Kopyala",
-  "counter.copied": "Kopyalandı"
+  "counter.copied": "Kopyalandı",
+  "counter.table": "Masa {number}"
 }

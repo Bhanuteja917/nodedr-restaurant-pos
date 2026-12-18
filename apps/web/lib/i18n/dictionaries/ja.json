@@ -481,5 +481,6 @@
   "counter.otherUpiApp": "他のUPIアプリ",
   "counter.upiId": "UPI ID",
   "counter.copy": "コピー",
-  "counter.copied": "コピーしました"
+  "counter.copied": "コピーしました",
+  "counter.table": "テーブル {number}"
 }

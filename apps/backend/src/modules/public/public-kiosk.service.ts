@@ -49,10 +49,26 @@ export class PublicKioskService {
     return branch;
   }
 
-  async getMenu(kioskToken: string) {
+  /**
+   * The table behind a table QR card, when it belongs to this branch. An
+   * unknown or foreign token is ignored (the guest still orders, untabled).
+   */
+  private async resolveTable(branchId: string, tableToken?: string) {
+    if (!tableToken || !/^[a-f0-9]{32}$/.test(tableToken)) return null;
+    return this.prisma.table.findFirst({
+      where: { qrToken: tableToken, floor: { branchId } },
+      select: { id: true, number: true },
+    });
+  }
+
+  async getMenu(kioskToken: string, tableToken?: string) {
     const branch = await this.resolveBranch(kioskToken);
     const categories = await this.publicMenu.menuCategoriesForBranch(branch.id);
+    const table = branch.kioskDineInEnabled
+      ? await this.resolveTable(branch.id, tableToken)
+      : null;
     return {
+      table: table ? { number: table.number } : null,
       restaurantName: branch.restaurant.name,
       branchName: branch.name,
       logoUrl: branch.restaurant.logoUrl ?? null,
@@ -102,6 +118,10 @@ export class PublicKioskService {
     }
 
     const createdById = await this.resolveActor(branch.id);
+    const table =
+      dto.serviceType === 'DINE_IN'
+        ? await this.resolveTable(branch.id, dto.tableToken)
+        : null;
     // Pay-first phone order: no acceptance step (nothing reaches the kitchen
     // until staff take the payment, so a leaked link cannot fire tickets).
     const payFirst =
@@ -114,7 +134,18 @@ export class PublicKioskService {
           createdById,
           {
             type: 'KIOSK',
-            notes: `${dto.source === 'phone' ? 'Counter QR' : 'Kiosk'} · ${SERVICE_LABEL[dto.serviceType]}`,
+            ...(table ? { tableId: table.id } : {}),
+            notes: [
+              dto.source === 'phone'
+                ? table
+                  ? 'Table QR'
+                  : 'Counter QR'
+                : 'Kiosk',
+              table ? `Table ${table.number}` : null,
+              SERVICE_LABEL[dto.serviceType],
+            ]
+              .filter(Boolean)
+              .join(' · '),
             items: dto.items.map((i) => ({
               menuItemId: i.menuItemId,
               quantity: i.quantity,

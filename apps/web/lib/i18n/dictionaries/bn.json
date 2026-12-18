@@ -481,5 +481,6 @@
   "counter.otherUpiApp": "অন্য UPI অ্যাপ",
   "counter.upiId": "UPI ID",
   "counter.copy": "কপি করুন",
-  "counter.copied": "কপি হয়েছে"
+  "counter.copied": "কপি হয়েছে",
+  "counter.table": "টেবিল {number}"
 }

@@ -481,5 +481,6 @@
   "counter.otherUpiApp": "வேறு UPI ஆப்",
   "counter.upiId": "UPI ID",
   "counter.copy": "நகலெடு",
-  "counter.copied": "நகலெடுக்கப்பட்டது"
+  "counter.copied": "நகலெடுக்கப்பட்டது",
+  "counter.table": "மேசை {number}"
 }

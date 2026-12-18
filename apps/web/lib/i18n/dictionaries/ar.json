@@ -481,5 +481,6 @@
   "counter.otherUpiApp": "تطبيق UPI آخر",
   "counter.upiId": "معرّف UPI",
   "counter.copy": "نسخ",
-  "counter.copied": "تم النسخ"
+  "counter.copied": "تم النسخ",
+  "counter.table": "طاولة {number}"
 }

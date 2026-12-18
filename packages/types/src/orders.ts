@@ -199,6 +199,9 @@ export const kioskOrderSchema = z.object({
   // items join that order while it is still open and unpaid; otherwise a
   // new order is created as usual.
   appendTo: z.string().min(1).max(1000).optional(),
+  // A phone that scanned a table's QR card: that table's qrToken. Dine-in
+  // orders are then seated at that table (staff see the table number).
+  tableToken: z.string().max(64).optional(),
   items: z
     .array(
       z.object({

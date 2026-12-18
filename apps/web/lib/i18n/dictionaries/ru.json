@@ -481,5 +481,6 @@
   "counter.otherUpiApp": "Другое приложение UPI",
   "counter.upiId": "UPI ID",
   "counter.copy": "Копировать",
-  "counter.copied": "Скопировано"
+  "counter.copied": "Скопировано",
+  "counter.table": "Стол {number}"
 }

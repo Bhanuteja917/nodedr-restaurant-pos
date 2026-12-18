@@ -5,6 +5,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useBranch } from "@/hooks/use-branch";
+import { useSettings } from "@/hooks/use-settings";
 import { useFloors } from "@/hooks/use-tables";
 import { toast } from "@/lib/toast";
 
@@ -14,6 +15,10 @@ export default function TableCardsPage() {
   const { t: translate } = useI18n();
   const { branchId } = useBranch();
   const { data: floors, isLoading } = useFloors(branchId, true);
+  // With the phone ordering page switched on (Settings > Kiosk), a table card
+  // opens it seated at that table: same menu, pay-first and "order more" as
+  // the counter QR. Without it, the classic per-table ordering page.
+  const kioskToken = useSettings(branchId).data?.branch.kioskToken ?? null;
   const origin = typeof window === "undefined" ? "" : window.location.origin;
   const tables = (floors ?? []).flatMap((f) => f.tables.map((t) => ({ ...t, floorName: f.name })));
 
@@ -38,7 +43,11 @@ export default function TableCardsPage() {
       {isLoading ? <p className="text-sm text-muted-foreground">{translate("Loading…")}</p> : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-3">
           {tables.map((t) => {
-            const url = t.qrToken ? `${origin}/order/${t.qrToken}` : null;
+            const url = !t.qrToken
+              ? null
+              : kioskToken
+                ? `${origin}/c/${kioskToken}?table=${t.qrToken}`
+                : `${origin}/order/${t.qrToken}`;
             return (
               <li key={t.id} className="break-inside-avoid">
                 <Card className="flex flex-col items-center gap-3 p-4 text-center">

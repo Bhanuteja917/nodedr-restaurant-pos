@@ -481,5 +481,6 @@
   "counter.otherUpiApp": "ఇతర UPI యాప్",
   "counter.upiId": "UPI ID",
   "counter.copy": "కాపీ",
-  "counter.copied": "కాపీ అయింది"
+  "counter.copied": "కాపీ అయింది",
+  "counter.table": "టేబుల్ {number}"
 }

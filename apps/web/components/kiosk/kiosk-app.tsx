@@ -45,9 +45,13 @@ export function KioskApp({ token, variant = "kiosk" }: { token: string; variant?
   const keepAwake = useScreenAwake();
   useKioskServiceWorker(!phone);
 
+  // Table QR cards open /c/<token>?table=<tableToken>. Kept for the visit so
+  // "Order more" from the status page still lands on the same table.
+  const [table] = useState(() => (phone ? tableFromVisit(token) : null));
+  const menuKey = useMemo(() => ["kiosk-menu", token, table] as const, [token, table]);
   const menuQuery = useQuery({
-    queryKey: ["kiosk-menu", token],
-    queryFn: () => kioskApi.menu(token),
+    queryKey: menuKey,
+    queryFn: () => kioskApi.menu(token, table),
     retry: false,
     staleTime: 30_000,
     refetchInterval: (q) => {
@@ -122,6 +126,7 @@ export function KioskApp({ token, variant = "kiosk" }: { token: string; variant?
         serviceType: state.serviceType,
         ...(phone ? { source: "phone" as const } : {}),
         ...(phone && appendTo ? { appendTo: appendTo.token } : {}),
+        ...(table && menu.table && state.serviceType === "DINE_IN" ? { tableToken: table } : {}),
         items: toOrderItems(state.basket),
       });
       if (phone && result.statusToken) {
@@ -133,7 +138,7 @@ export function KioskApp({ token, variant = "kiosk" }: { token: string; variant?
     } catch (err) {
       const e = err instanceof KioskApiError ? err : new KioskApiError("network", "No connection");
       if (e.kind === "unavailable") {
-        queryClient.setQueryData<KioskMenu>(["kiosk-menu", token], (current) => withReportedMenuPauses(current, e.pausedItems));
+        queryClient.setQueryData<KioskMenu>(menuKey, (current) => withReportedMenuPauses(current, e.pausedItems));
         dispatch({ type: "ITEMS_UNAVAILABLE", ids: e.unavailableItemIds, pausedIds: e.pausedItems.map((item) => item.id) });
         void menuQuery.refetch();
       } else if (e.kind === "network") dispatch({ type: "SUBMIT_FAIL", kind: "network" });
@@ -449,6 +454,21 @@ function Overlay({ children, onEscape }: { children: React.ReactNode; onEscape?:
 // tab can get back to their token number and bill. Tokens only, newest first.
 const PHONE_ORDERS_KEY = (token: string) => `counter-orders:${token}`;
 const PHONE_ORDERS_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+
+function tableFromVisit(token: string): string | null {
+  if (typeof window === "undefined") return null;
+  const key = `kiosk-table:${token}`;
+  try {
+    const fromUrl = new URLSearchParams(window.location.search).get("table");
+    if (fromUrl && /^[a-f0-9]{32}$/.test(fromUrl)) {
+      sessionStorage.setItem(key, fromUrl);
+      return fromUrl;
+    }
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
 
 function rememberPhoneOrder(token: string, statusToken: string) {
   try {

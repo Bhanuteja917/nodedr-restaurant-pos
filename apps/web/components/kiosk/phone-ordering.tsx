@@ -324,7 +324,14 @@ export function PhoneMenuScreen({
             )}
             <div className="min-w-0 flex-1 pt-0.5">
               <h1 className="truncate text-xl font-extrabold leading-tight tracking-tight">{menu.restaurantName}</h1>
-              <p className="truncate text-sm text-muted-foreground">{menu.branchName}</p>
+              <p className="truncate text-sm text-muted-foreground">
+                {menu.table ? (
+                  <span className="mr-1.5 inline-flex items-center rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">
+                    {t("counter.table", { number: menu.table.number })}
+                  </span>
+                ) : null}
+                {menu.branchName}
+              </p>
             </div>
             <LanguagePicker locale={locale} locales={locales} onLocale={onLocale} />
           </div>

@@ -481,5 +481,6 @@
   "counter.otherUpiApp": "دوسری UPI ایپ",
   "counter.upiId": "UPI ID",
   "counter.copy": "کاپی کریں",
-  "counter.copied": "کاپی ہو گیا"
+  "counter.copied": "کاپی ہو گیا",
+  "counter.table": "میز {number}"
 }
