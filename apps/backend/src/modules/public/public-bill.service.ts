@@ -1,10 +1,15 @@
 import { qrForBill } from '../orders/upi';
 import { storedTimeZone } from '../../common/time';
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import type { BillPreviewDto } from '@nodedr-restaurant/types';
 import { PrismaService } from '../../prisma/prisma.service';
 import { BillShareService } from '../bill-share/bill-share.service';
 import { OrdersService } from '../orders/orders.service';
+import { NotificationsService } from '../../notifications/notifications.service';
 
 /** Where a guest's order is, in the words the status page shows. */
 export type GuestOrderStage =
@@ -50,6 +55,7 @@ export class PublicBillService {
     private readonly billShare: BillShareService,
     private readonly orders: OrdersService,
     private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   // Returns only what a paper bill already shows: no internal ids, costs or
@@ -75,6 +81,7 @@ export class PublicBillService {
         acceptance: true,
         kitchenHeldUntilPaid: true,
         heldForPayment: true,
+        guestPaymentClaimedAt: true,
         kots: { select: { status: true } },
       },
     });
@@ -86,8 +93,71 @@ export class PublicBillService {
     return {
       stage: guestOrderStage(order),
       paid: order.status === 'PAID',
+      // Pay-first: the guest already said they paid; staff are checking.
+      paymentClaimed: !!order.guestPaymentClaimedAt,
       ...bill,
     };
+  }
+
+  /**
+   * Pay-first counter QR: the guest says they paid by UPI. Nothing reaches
+   * the bank from here, so this only tells the cashier to check and take the
+   * payment (which then sends the order to the kitchen). Repeat taps are
+   * harmless: the first claim's time is kept and staff are told once.
+   */
+  async claimPayment(token: string, ref?: string) {
+    const { orderId, branchId } = this.billShare.verifyOrderStatusToken(token);
+    const order = await this.prisma.order.findFirst({
+      where: { id: orderId, branchId },
+      select: {
+        orderNumber: true,
+        status: true,
+        totalAmount: true,
+        notes: true,
+        guestPaymentClaimedAt: true,
+      },
+    });
+    if (!order)
+      throw new UnauthorizedException(
+        'This order link has expired or is no longer valid',
+      );
+    if (order.status !== 'OPEN') {
+      throw new ConflictException('This order is already closed or paid');
+    }
+    const cleanRef = ref?.replace(/[^A-Za-z0-9-]/g, '').slice(0, 40) || null;
+    const first = !order.guestPaymentClaimedAt;
+    const note = `Guest says paid by UPI${cleanRef ? ` (ref ${cleanRef})` : ''}`;
+    await this.prisma.order.update({
+      where: { id: orderId },
+      data: {
+        guestPaymentClaimedAt: order.guestPaymentClaimedAt ?? new Date(),
+        ...(cleanRef ? { guestPaymentRef: cleanRef } : {}),
+        ...(first || cleanRef
+          ? {
+              notes: [
+                order.notes?.replace(/ · Guest says paid by UPI.*$/, ''),
+                note,
+              ]
+                .filter(Boolean)
+                .join(' · '),
+            }
+          : {}),
+      },
+    });
+    if (first) {
+      try {
+        await this.notifications.notifyByPermission(branchId, 'orders.create', {
+          type: 'order.guest_paid',
+          title: `Order ${order.orderNumber}: customer says paid`,
+          body: `Check your UPI app for ${Number(order.totalAmount).toFixed(2)}${cleanRef ? ` (ref ${cleanRef})` : ''}, then take the payment as UPI to send it to the kitchen.`,
+          entity: 'Order',
+          entityId: orderId,
+        });
+      } catch {
+        // Best effort: the note on the order still shows it.
+      }
+    }
+    return this.getOrderStatus(token);
   }
 
   private async build(orderId: string, branchId: string, adj: BillPreviewDto) {

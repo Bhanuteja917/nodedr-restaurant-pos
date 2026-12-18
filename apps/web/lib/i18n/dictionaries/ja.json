@@ -468,5 +468,11 @@
   "counter.customisable": "カスタマイズ可",
   "counter.addingTo": "ご注文 #{number} に追加します",
   "counter.newOrderInstead": "新しい注文にする",
-  "counter.addToOrder": "注文に追加"
+  "counter.addToOrder": "注文に追加",
+  "counter.payFirstNote": "UPI でお支払いいただくとご注文が確定します。お店が入金を確認しだい調理を始めます。",
+  "counter.payAndOrder": "支払って注文",
+  "counter.payToConfirm": "今お支払いいただくとご注文がキッチンに届きます。",
+  "counter.refOptional": "UPI 参照番号（任意）",
+  "counter.iPaid": "支払いました",
+  "counter.checkingPayment": "ありがとうございます。お店がお支払いを確認中です。確認でき次第キッチンに届きます。"
 }

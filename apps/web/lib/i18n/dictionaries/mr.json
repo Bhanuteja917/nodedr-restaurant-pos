@@ -468,5 +468,11 @@
   "counter.customisable": "बदल करता येतो",
   "counter.addingTo": "तुमच्या ऑर्डर #{number} मध्ये जोडत आहोत",
   "counter.newOrderInstead": "त्याऐवजी नवीन ऑर्डर सुरू करा",
-  "counter.addToOrder": "ऑर्डरमध्ये जोडा"
+  "counter.addToOrder": "ऑर्डरमध्ये जोडा",
+  "counter.payFirstNote": "ऑर्डर पक्की करण्यासाठी UPI ने पैसे द्या. पैसे दिसताच किचन काम सुरू करेल.",
+  "counter.payAndOrder": "पैसे द्या आणि ऑर्डर करा",
+  "counter.payToConfirm": "ऑर्डर किचनला पाठवण्यासाठी आता पैसे द्या.",
+  "counter.refOptional": "UPI संदर्भ क्रमांक (ऐच्छिक)",
+  "counter.iPaid": "मी पैसे दिले",
+  "counter.checkingPayment": "धन्यवाद! रेस्टॉरंट तुमचे पेमेंट तपासत आहे. पुष्टी होताच ऑर्डर किचनला जाईल."
 }

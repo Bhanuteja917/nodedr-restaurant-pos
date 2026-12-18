@@ -468,5 +468,11 @@
   "counter.customisable": "পছন্দমতো করা যায়",
   "counter.addingTo": "আপনার অর্ডার #{number}-এ যোগ হচ্ছে",
   "counter.newOrderInstead": "বরং নতুন অর্ডার শুরু করুন",
-  "counter.addToOrder": "অর্ডারে যোগ করুন"
+  "counter.addToOrder": "অর্ডারে যোগ করুন",
+  "counter.payFirstNote": "অর্ডার নিশ্চিত করতে UPI-তে পরিশোধ করুন। পেমেন্ট দেখলেই রান্না শুরু হবে।",
+  "counter.payAndOrder": "পরিশোধ করে অর্ডার দিন",
+  "counter.payToConfirm": "অর্ডার রান্নাঘরে পাঠাতে এখনই পরিশোধ করুন।",
+  "counter.refOptional": "UPI রেফারেন্স নম্বর (ঐচ্ছিক)",
+  "counter.iPaid": "আমি পরিশোধ করেছি",
+  "counter.checkingPayment": "ধন্যবাদ! রেস্তোরাঁ আপনার পেমেন্ট যাচাই করছে। নিশ্চিত হলেই অর্ডার রান্নাঘরে যাবে।"
 }

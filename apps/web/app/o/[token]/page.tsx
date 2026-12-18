@@ -1,8 +1,9 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, ChefHat, Clock, ReceiptText, ShoppingBag, XCircle } from "lucide-react";
-import { use } from "react";
+import { use, useState } from "react";
+import { buildUpiUri } from "@/lib/upi";
 import { GuestBill, type PublicBillResponse } from "@/components/guest/guest-bill";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api, ApiError } from "@/lib/api";
@@ -23,6 +24,7 @@ type Stage =
 interface OrderStatusResponse extends PublicBillResponse {
   stage: Stage;
   paid: boolean;
+  paymentClaimed?: boolean;
 }
 
 // Stops polling once nothing more can happen to the order.
@@ -106,6 +108,7 @@ export default function OrderStatusPage({ params }: { params: Promise<{ token: s
                 {t("order.orderNumber", { number: shortNumber(data.order.orderNumber) })}
               </p>
               <StageLine stage={stage} t={t} />
+              {stage !== "WAITING_PAYMENT" && (
               <p
                 className={cn(
                   "mt-1 rounded-full px-3 py-1 text-xs font-semibold",
@@ -114,7 +117,10 @@ export default function OrderStatusPage({ params }: { params: Promise<{ token: s
               >
                 {data.paid ? t("order.paid") : t("order.cashDue")}
               </p>
+              )}
             </section>
+
+            {stage === "WAITING_PAYMENT" && !data.paid && <PayFirstCard data={data} token={token} />}
 
             {STEPS.includes(stage) && (
               <ol className="grid grid-cols-3 gap-2 text-center text-xs" aria-label={t("counter.myOrder")}>
@@ -209,4 +215,75 @@ function lastCounterHref(): string | null {
     /* storage blocked */
   }
   return null;
+}
+
+/**
+ * Pay-first counter QR: pay the restaurant's UPI id, then "I've paid" (with
+ * an optional reference) tells the cashier to check and take the payment,
+ * which sends the order to the kitchen.
+ */
+function PayFirstCard({ data, token }: { data: OrderStatusResponse; token: string }) {
+  const { t, locale } = useI18n();
+  const queryClient = useQueryClient();
+  const [ref, setRef] = useState("");
+  const amount = data.order.balanceDue;
+  const upiUri =
+    data.qr?.uri ??
+    (data.upi
+      ? buildUpiUri({
+          currency: data.currency,
+          vpa: data.upi.vpa,
+          name: data.upi.payeeName,
+          amount,
+          note: `Order ${data.order.orderNumber}`,
+        })
+      : null);
+  const claim = useMutation({
+    mutationFn: () =>
+      api.post<OrderStatusResponse>(`/public/order-status/${encodeURIComponent(token)}/paid`, ref.trim() ? { ref: ref.trim() } : {}),
+    onSuccess: (d) => queryClient.setQueryData(["public-order-status", token], d),
+  });
+  const money = new Intl.NumberFormat(LOCALE_TAGS[locale], { style: "currency", currency: data.currency }).format(amount);
+
+  if (data.paymentClaimed) {
+    return (
+      <section role="status" className="flex items-start gap-3 rounded-2xl bg-accent p-4 text-sm font-medium text-accent-foreground">
+        <Clock className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
+        {t("counter.checkingPayment")}
+      </section>
+    );
+  }
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl bg-card p-4 shadow-sm ring-1 ring-primary/30">
+      <p className="text-sm font-semibold">{t("counter.payToConfirm")}</p>
+      {upiUri && (
+        <a href={upiUri} className="flex h-12 items-center justify-center rounded-xl bg-primary text-base font-bold text-primary-foreground shadow-sm">
+          {t("counter.payUpi", { amount: money })}
+        </a>
+      )}
+      <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+        {t("counter.refOptional")}
+        <input
+          value={ref}
+          onChange={(e) => setRef(e.target.value.slice(0, 40))}
+          inputMode="text"
+          autoComplete="off"
+          className="h-10 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus-visible:border-primary focus-visible:outline-none"
+        />
+      </label>
+      <button
+        type="button"
+        disabled={claim.isPending}
+        onClick={() => claim.mutate()}
+        className="flex h-11 items-center justify-center rounded-xl bg-card text-sm font-bold text-primary ring-1 ring-primary/40 disabled:opacity-60"
+      >
+        {t("counter.iPaid")}
+      </button>
+      {claim.isError && (
+        <p role="alert" className="text-xs text-destructive">
+          {claim.error instanceof ApiError ? claim.error.message : t("order.askStaffForHelp")}
+        </p>
+      )}
+    </section>
+  );
 }

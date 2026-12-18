@@ -468,5 +468,11 @@
   "counter.customisable": "మార్చుకోవచ్చు",
   "counter.addingTo": "మీ ఆర్డర్ #{number}కి జోడిస్తున్నాం",
   "counter.newOrderInstead": "బదులుగా కొత్త ఆర్డర్ ప్రారంభించండి",
-  "counter.addToOrder": "ఆర్డర్‌కు జోడించండి"
+  "counter.addToOrder": "ఆర్డర్‌కు జోడించండి",
+  "counter.payFirstNote": "ఆర్డర్ నిర్ధారించడానికి UPI ద్వారా చెల్లించండి. చెల్లింపు కనిపించగానే వంట మొదలవుతుంది.",
+  "counter.payAndOrder": "చెల్లించి ఆర్డర్ చేయండి",
+  "counter.payToConfirm": "ఆర్డర్‌ను వంటగదికి పంపడానికి ఇప్పుడే చెల్లించండి.",
+  "counter.refOptional": "UPI రిఫరెన్స్ నంబర్ (ఐచ్ఛికం)",
+  "counter.iPaid": "నేను చెల్లించాను",
+  "counter.checkingPayment": "ధన్యవాదాలు! రెస్టారెంట్ మీ చెల్లింపును తనిఖీ చేస్తోంది. నిర్ధారణ కాగానే ఆర్డర్ వంటగదికి వెళ్తుంది."
 }

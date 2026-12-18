@@ -469,5 +469,11 @@
   "counter.customisable": "Personalizável",
   "counter.addingTo": "Adicionando ao seu pedido nº {number}",
   "counter.newOrderInstead": "Começar um novo pedido",
-  "counter.addToOrder": "Adicionar ao pedido"
+  "counter.addToOrder": "Adicionar ao pedido",
+  "counter.payFirstNote": "Pague por UPI para confirmar o pedido. A cozinha começa assim que o restaurante vir o pagamento.",
+  "counter.payAndOrder": "Pagar e pedir",
+  "counter.payToConfirm": "Pague agora para enviar o pedido à cozinha.",
+  "counter.refOptional": "Referência UPI (opcional)",
+  "counter.iPaid": "Já paguei",
+  "counter.checkingPayment": "Obrigado! O restaurante está conferindo seu pagamento. O pedido vai para a cozinha assim que for confirmado."
 }

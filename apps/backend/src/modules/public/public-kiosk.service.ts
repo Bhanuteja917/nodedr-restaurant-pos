@@ -63,6 +63,8 @@ export class PublicKioskService {
       serviceChargePercent: branch.serviceChargePercent,
       serviceChargeFlat: branch.serviceChargeFlat,
       taxLabel: resolveTaxLabel(branch.taxRegime, branch.taxLabel),
+      // Counter QR pay-first (phones only): needs a UPI id to pay to.
+      payFirst: branch.qrPayFirst && !!branch.restaurant.upiVpa,
       services: {
         dineIn: branch.kioskDineInEnabled,
         takeaway: branch.kioskTakeawayEnabled,
@@ -100,6 +102,10 @@ export class PublicKioskService {
     }
 
     const createdById = await this.resolveActor(branch.id);
+    // Pay-first phone order: no acceptance step (nothing reaches the kitchen
+    // until staff take the payment, so a leaked link cannot fire tickets).
+    const payFirst =
+      dto.source === 'phone' && branch.qrPayFirst && !!branch.restaurant.upiVpa;
 
     for (let attempt = 1; ; attempt++) {
       try {
@@ -132,7 +138,8 @@ export class PublicKioskService {
           {
             channel: 'ONLINE',
             clientRequestId: dto.requestId,
-            requireAcceptance: true,
+            requireAcceptance: !payFirst,
+            holdKitchenUntilPaid: payFirst,
           },
         );
         await this.alertOnBurst(branch.id, order.orderNumber);

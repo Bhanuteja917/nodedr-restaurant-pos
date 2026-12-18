@@ -65,6 +65,7 @@ export class SettingsService {
         customerOrderingPaused: true,
         // Read by the POS for every cashier, not just settings admins.
         counterMode: true,
+        qrPayFirst: true,
       },
     });
     if (!restaurant || !branch) {

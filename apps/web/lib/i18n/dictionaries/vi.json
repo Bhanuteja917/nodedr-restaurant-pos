@@ -468,5 +468,11 @@
   "counter.customisable": "Tùy chỉnh được",
   "counter.addingTo": "Đang thêm vào đơn #{number} của bạn",
   "counter.newOrderInstead": "Tạo đơn mới thay vào đó",
-  "counter.addToOrder": "Thêm vào đơn"
+  "counter.addToOrder": "Thêm vào đơn",
+  "counter.payFirstNote": "Thanh toán qua UPI để xác nhận đơn. Bếp bắt đầu ngay khi nhà hàng thấy khoản thanh toán.",
+  "counter.payAndOrder": "Thanh toán & đặt món",
+  "counter.payToConfirm": "Thanh toán ngay để gửi đơn vào bếp.",
+  "counter.refOptional": "Mã tham chiếu UPI (không bắt buộc)",
+  "counter.iPaid": "Tôi đã thanh toán",
+  "counter.checkingPayment": "Cảm ơn! Nhà hàng đang kiểm tra thanh toán. Đơn sẽ vào bếp ngay khi được xác nhận."
 }

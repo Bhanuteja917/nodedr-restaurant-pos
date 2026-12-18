@@ -468,5 +468,11 @@
   "counter.customisable": "可定制",
   "counter.addingTo": "正在加入您的订单 #{number}",
   "counter.newOrderInstead": "改为新建订单",
-  "counter.addToOrder": "加入订单"
+  "counter.addToOrder": "加入订单",
+  "counter.payFirstNote": "请通过 UPI 付款以确认订单。餐厅确认收款后厨房即开始制作。",
+  "counter.payAndOrder": "付款并下单",
+  "counter.payToConfirm": "立即付款，订单才会送到厨房。",
+  "counter.refOptional": "UPI 参考号（可选）",
+  "counter.iPaid": "我已付款",
+  "counter.checkingPayment": "谢谢！餐厅正在核对您的付款，确认后订单即送往厨房。"
 }

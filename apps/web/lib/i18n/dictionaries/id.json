@@ -468,5 +468,11 @@
   "counter.customisable": "Bisa disesuaikan",
   "counter.addingTo": "Menambah ke pesanan #{number}",
   "counter.newOrderInstead": "Buat pesanan baru saja",
-  "counter.addToOrder": "Tambahkan ke pesanan"
+  "counter.addToOrder": "Tambahkan ke pesanan",
+  "counter.payFirstNote": "Bayar lewat UPI untuk mengonfirmasi pesanan. Dapur mulai begitu restoran melihat pembayaranmu.",
+  "counter.payAndOrder": "Bayar & pesan",
+  "counter.payToConfirm": "Bayar sekarang agar pesanan dikirim ke dapur.",
+  "counter.refOptional": "Nomor referensi UPI (opsional)",
+  "counter.iPaid": "Saya sudah bayar",
+  "counter.checkingPayment": "Terima kasih! Restoran sedang memeriksa pembayaranmu. Pesanan masuk dapur setelah dikonfirmasi."
 }

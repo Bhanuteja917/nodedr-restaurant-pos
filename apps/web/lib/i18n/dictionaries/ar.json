@@ -468,5 +468,11 @@
   "counter.customisable": "قابل للتخصيص",
   "counter.addingTo": "الإضافة إلى طلبك رقم {number}",
   "counter.newOrderInstead": "ابدأ طلبًا جديدًا بدلًا من ذلك",
-  "counter.addToOrder": "أضف إلى الطلب"
+  "counter.addToOrder": "أضف إلى الطلب",
+  "counter.payFirstNote": "ادفع عبر UPI لتأكيد طلبك. يبدأ المطبخ فور رؤية المطعم لدفعتك.",
+  "counter.payAndOrder": "ادفع واطلب",
+  "counter.payToConfirm": "ادفع الآن لإرسال طلبك إلى المطبخ.",
+  "counter.refOptional": "رقم مرجع UPI (اختياري)",
+  "counter.iPaid": "لقد دفعت",
+  "counter.checkingPayment": "شكرًا! المطعم يتحقق من دفعتك. يذهب طلبك إلى المطبخ فور التأكيد."
 }

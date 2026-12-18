@@ -136,6 +136,7 @@ describe('PublicKioskService', () => {
         channel: 'ONLINE',
         clientRequestId: REQUEST_ID,
         requireAcceptance: true,
+        holdKitchenUntilPaid: false,
       });
     });
 

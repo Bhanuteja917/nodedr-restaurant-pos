@@ -659,7 +659,7 @@ export function PhoneCartScreen({
 
         <p className="flex items-start gap-3 rounded-2xl bg-accent px-4 py-3 text-sm font-medium text-accent-foreground">
           <Wallet className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
-          {t("counter.payAnyTime")}
+          {menu.payFirst ? t("counter.payFirstNote") : t("counter.payAnyTime")}
         </p>
 
         {blockedByPause && <Notice tone="warning">{t("menu.removePaused")}</Notice>}
@@ -695,7 +695,7 @@ export function PhoneCartScreen({
               </>
             ) : (
               <>
-                {appendingTo ? t("counter.addToOrder") : t("counter.placeOrder")}
+                {appendingTo ? t("counter.addToOrder") : menu.payFirst ? t("counter.payAndOrder") : t("counter.placeOrder")}
                 <ChevronRight className="h-5 w-5" aria-hidden />
               </>
             )}

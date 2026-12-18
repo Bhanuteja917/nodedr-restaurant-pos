@@ -468,5 +468,11 @@
   "counter.customisable": "Özelleştirilebilir",
   "counter.addingTo": "#{number} numaralı siparişine ekleniyor",
   "counter.newOrderInstead": "Bunun yerine yeni sipariş başlat",
-  "counter.addToOrder": "Siparişe ekle"
+  "counter.addToOrder": "Siparişe ekle",
+  "counter.payFirstNote": "Siparişini onaylamak için UPI ile öde. Restoran ödemeyi görünce mutfak başlar.",
+  "counter.payAndOrder": "Öde ve sipariş ver",
+  "counter.payToConfirm": "Siparişinin mutfağa gitmesi için şimdi öde.",
+  "counter.refOptional": "UPI referans numarası (isteğe bağlı)",
+  "counter.iPaid": "Ödedim",
+  "counter.checkingPayment": "Teşekkürler! Restoran ödemeni kontrol ediyor. Onaylanınca siparişin mutfağa gider."
 }

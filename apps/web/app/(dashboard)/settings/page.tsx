@@ -100,7 +100,7 @@ function CounterModeCard({
   branch,
 }: {
   branchId: string | null;
-  branch: { counterMode: boolean };
+  branch: { counterMode: boolean; qrPayFirst: boolean };
 }) {
   const update = useUpdateBranchSettings(branchId);
   const { t } = useI18n();
@@ -128,6 +128,28 @@ function CounterModeCard({
               { counterMode: v },
               {
                 onSuccess: () => toast.success(v ? t("Counter mode on") : t("Counter mode off")),
+                onError: (err) => toast.error(err instanceof Error ? err.message : t("Could not save")),
+              },
+            )
+          }
+        />
+      </div>
+      <div className="flex items-center justify-between gap-4 rounded-lg border border-border p-4">
+        <div className="flex flex-col gap-0.5">
+          <Label htmlFor="qr-pay-first">{t("Counter QR: customers pay by UPI first")}</Label>
+          <p className="text-xs text-muted-foreground">
+            {t("On: a customer ordering from the counter QR pays your UPI id and taps I've paid; the kitchen gets the order when the cashier takes the payment as UPI. Needs a UPI id in Payments. Off: they can pay any time.")}
+          </p>
+        </div>
+        <Switch
+          id="qr-pay-first"
+          checked={branch.qrPayFirst}
+          disabled={update.isPending}
+          onCheckedChange={(v) =>
+            update.mutate(
+              { qrPayFirst: v },
+              {
+                onSuccess: () => toast.success(v ? t("QR pay-first on") : t("QR pay-first off")),
                 onError: (err) => toast.error(err instanceof Error ? err.message : t("Could not save")),
               },
             )

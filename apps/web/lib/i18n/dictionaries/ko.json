@@ -468,5 +468,11 @@
   "counter.customisable": "옵션 선택 가능",
   "counter.addingTo": "주문 #{number}에 추가하는 중",
   "counter.newOrderInstead": "대신 새 주문 시작",
-  "counter.addToOrder": "주문에 추가"
+  "counter.addToOrder": "주문에 추가",
+  "counter.payFirstNote": "주문을 확정하려면 UPI로 결제하세요. 매장이 결제를 확인하면 바로 조리를 시작합니다.",
+  "counter.payAndOrder": "결제하고 주문하기",
+  "counter.payToConfirm": "지금 결제하면 주문이 주방으로 전달됩니다.",
+  "counter.refOptional": "UPI 참조 번호 (선택)",
+  "counter.iPaid": "결제했어요",
+  "counter.checkingPayment": "감사합니다! 매장에서 결제를 확인하고 있어요. 확인되면 바로 주방으로 전달됩니다."
 }

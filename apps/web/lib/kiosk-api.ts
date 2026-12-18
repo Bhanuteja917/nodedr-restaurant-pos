@@ -55,6 +55,8 @@ export interface KioskMenu {
   serviceChargeFlat?: string;
   taxLabel: string;
   services: { dineIn: boolean; takeaway: boolean };
+  /** Counter QR on a phone: pay by UPI before the kitchen gets the order. */
+  payFirst?: boolean;
   categories: KioskMenuCategory[];
 }
 export interface KioskOrderResult {

@@ -1,4 +1,4 @@
-import { Controller, Get, Header, Param } from '@nestjs/common';
+import { Body, Controller, Get, Header, Param, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { PublicBillService } from './public-bill.service';
@@ -33,5 +33,20 @@ export class PublicOrderStatusController {
   @Get(':token')
   getStatus(@Param('token') token: string) {
     return this.publicBill.getOrderStatus(token);
+  }
+
+  // Pay-first: "I've paid" (with an optional UPI reference) for the cashier.
+  @Header('Cache-Control', 'no-store')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post(':token/paid')
+  claimPaid(@Param('token') token: string, @Body() body: unknown) {
+    const ref =
+      body &&
+      typeof body === 'object' &&
+      'ref' in body &&
+      typeof body.ref === 'string'
+        ? body.ref
+        : undefined;
+    return this.publicBill.claimPayment(token, ref);
   }
 }

@@ -4069,5 +4069,9 @@
   "Copy counter QR address": "Copiar o endereço do QR do balcão",
   "Print counter QR": "Imprimir o QR do balcão",
   "Print this and put it on the counter. Each customer who scans it gets their own order, token number and bill, and can pay by UPI from the bill. Uses the same options and address as the kiosk.": "Imprima e coloque no balcão. Cada cliente que escanear tem seu próprio pedido, número e conta, e pode pagar com UPI pela conta. Usa as mesmas opções e o mesmo endereço do quiosque.",
-  "QR code of the counter address": "QR code do endereço do balcão"
+  "QR code of the counter address": "QR code do endereço do balcão",
+  "Counter QR: customers pay by UPI first": "QR do balcão: o cliente paga primeiro por UPI",
+  "On: a customer ordering from the counter QR pays your UPI id and taps I've paid; the kitchen gets the order when the cashier takes the payment as UPI. Needs a UPI id in Payments. Off: they can pay any time.": "Ligado: quem pede pelo QR do balcão paga o seu ID UPI e toca em «Já paguei»; a cozinha recebe o pedido quando o caixa registra o pagamento como UPI. Requer um ID UPI em Pagamentos. Desligado: pode pagar quando quiser.",
+  "QR pay-first on": "Pagamento prévio por QR ligado",
+  "QR pay-first off": "Pagamento prévio por QR desligado"
 }

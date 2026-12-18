@@ -468,5 +468,11 @@
   "counter.customisable": "Можно изменить",
   "counter.addingTo": "Добавляем к заказу № {number}",
   "counter.newOrderInstead": "Оформить новый заказ",
-  "counter.addToOrder": "Добавить к заказу"
+  "counter.addToOrder": "Добавить к заказу",
+  "counter.payFirstNote": "Оплатите через UPI, чтобы подтвердить заказ. Кухня начнёт, как только ресторан увидит оплату.",
+  "counter.payAndOrder": "Оплатить и заказать",
+  "counter.payToConfirm": "Оплатите сейчас, чтобы заказ ушёл на кухню.",
+  "counter.refOptional": "Номер платежа UPI (необязательно)",
+  "counter.iPaid": "Я оплатил(а)",
+  "counter.checkingPayment": "Спасибо! Ресторан проверяет оплату. Заказ уйдёт на кухню сразу после подтверждения."
 }

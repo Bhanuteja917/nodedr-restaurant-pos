@@ -4069,5 +4069,9 @@
   "Copy counter QR address": "Copiar la dirección del QR del mostrador",
   "Print counter QR": "Imprimir el QR del mostrador",
   "Print this and put it on the counter. Each customer who scans it gets their own order, token number and bill, and can pay by UPI from the bill. Uses the same options and address as the kiosk.": "Imprímelo y ponlo en el mostrador. Cada cliente que lo escanee tiene su propio pedido, número y cuenta, y puede pagar con UPI desde la cuenta. Usa las mismas opciones y dirección que el quiosco.",
-  "QR code of the counter address": "Código QR de la dirección del mostrador"
+  "QR code of the counter address": "Código QR de la dirección del mostrador",
+  "Counter QR: customers pay by UPI first": "QR del mostrador: el cliente paga primero por UPI",
+  "On: a customer ordering from the counter QR pays your UPI id and taps I've paid; the kitchen gets the order when the cashier takes the payment as UPI. Needs a UPI id in Payments. Off: they can pay any time.": "Activado: quien pide con el QR del mostrador paga a tu ID de UPI y pulsa «Ya he pagado»; la cocina recibe el pedido cuando caja cobra el pago como UPI. Requiere un ID de UPI en Pagos. Desactivado: pueden pagar cuando quieran.",
+  "QR pay-first on": "Pago previo por QR activado",
+  "QR pay-first off": "Pago previo por QR desactivado"
 }

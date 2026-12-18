@@ -286,6 +286,8 @@ export class OrdersService {
       /** Table self-ordering: how the guest will pay, and whether the kitchen waits for an online payment. */
       payIntent?: 'CASH' | 'ONLINE';
       heldForPayment?: boolean;
+      /** Counter-QR pay-first: hold the kitchen until staff take the payment. */
+      holdKitchenUntilPaid?: boolean;
     } = {},
   ) {
     const channel = options.channel ?? 'STAFF';
@@ -500,9 +502,9 @@ export class OrdersService {
     // Pay-first (counter mode): staff orders only, and not for scheduled
     // orders, which already have their own release-to-kitchen timing.
     const holdKitchen =
-      channel === 'STAFF' &&
+      ((channel === 'STAFF' && !!dto.holdKitchenUntilPaid) ||
+        !!options.holdKitchenUntilPaid) &&
       acceptance !== 'PENDING' &&
-      !!dto.holdKitchenUntilPaid &&
       !scheduledFor;
 
     const order = await this.prisma.$transaction(async (tx) => {

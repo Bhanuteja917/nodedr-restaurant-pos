@@ -279,9 +279,7 @@ run('Kiosk API (e2e)', () => {
         (t: { order: { orderNumber: string } }) =>
           t.order.orderNumber === placed.body.orderNumber,
       )
-      .flatMap(
-        (t: { items: { orderItem: { quantity: number } }[] }) => t.items,
-      )
+      .flatMap((t: { items: { orderItem: { quantity: number } }[] }) => t.items)
       .reduce(
         (n: number, i: { orderItem: { quantity: number } }) =>
           n + i.orderItem.quantity,
@@ -307,8 +305,87 @@ run('Kiosk API (e2e)', () => {
     expect(fresh.body.orderNumber).not.toBe(placed.body.orderNumber);
 
     // A token that does not verify is ignored, not an error.
-    const junk = await order({ appendTo: 'garbage', items: cola(1) }).expect(201);
+    const junk = await order({ appendTo: 'garbage', items: cola(1) }).expect(
+      201,
+    );
     expect(junk.body.appended).toBeUndefined();
+  });
+
+  it('pay-first counter QR: held from the kitchen until staff take the UPI payment', async () => {
+    const anon = request(app.getHttpServer());
+    await owner
+      .patch(`/api/v1/settings/restaurant?branchId=${BRANCH}`)
+      .send({ upiVpa: 'shop@upi', upiPayeeName: 'Demo' })
+      .expect(200);
+    await owner
+      .patch(`/api/v1/settings/branch?branchId=${BRANCH}`)
+      .send({ qrPayFirst: true })
+      .expect(200);
+    try {
+      const menu = await anon.get(pub(token)).expect(200);
+      expect(menu.body.payFirst).toBe(true);
+      const placed = await order({ source: 'phone' }).expect(201);
+      const statusToken: string = placed.body.statusToken;
+      const status = () =>
+        anon.get(`/api/v1/public/order-status/${statusToken}`).expect(200);
+      const first = await status();
+      expect(first.body.stage).toBe('WAITING_PAYMENT');
+      expect(first.body.paymentClaimed).toBe(false);
+      expect(first.body.upi).toEqual(
+        expect.objectContaining({ vpa: 'shop@upi' }),
+      );
+
+      // "I've paid": a hint for the cashier, never a payment.
+      const claimed = await anon
+        .post(`/api/v1/public/order-status/${statusToken}/paid`)
+        .send({ ref: '4123 5678<script>' })
+        .expect(201);
+      expect(claimed.body.paymentClaimed).toBe(true);
+      expect(claimed.body.paid).toBe(false);
+      expect(claimed.body.stage).toBe('WAITING_PAYMENT');
+
+      const list = await owner
+        .get(`/api/v1/orders?branchId=${BRANCH}`)
+        .expect(200);
+      const found = list.body.find(
+        (o: { orderNumber: string }) =>
+          o.orderNumber === placed.body.orderNumber,
+      );
+      expect(found.notes).toContain(
+        'Guest says paid by UPI (ref 41235678script)',
+      );
+      const ticketsFor = async () =>
+        (
+          await owner.get(`/api/v1/kds/tickets?branchId=${BRANCH}`).expect(200)
+        ).body.filter(
+          (t: { order: { orderNumber: string } }) =>
+            t.order.orderNumber === placed.body.orderNumber,
+        );
+      expect(await ticketsFor()).toHaveLength(0);
+
+      // The cashier checks the bank app and takes it as UPI: kitchen gets it.
+      await owner
+        .post(`/api/v1/orders/${found.id}/checkout?branchId=${BRANCH}`)
+        .send({
+          payments: [
+            { method: 'UPI', amount: Number(placed.body.totalAmount) },
+          ],
+        })
+        .expect(201);
+      expect((await ticketsFor()).length).toBeGreaterThan(0);
+      const paid = await status();
+      expect(paid.body.paid).toBe(true);
+      expect(paid.body.stage).toBe('RECEIVED');
+      await anon
+        .post(`/api/v1/public/order-status/${statusToken}/paid`)
+        .send({})
+        .expect(409);
+    } finally {
+      await owner
+        .patch(`/api/v1/settings/branch?branchId=${BRANCH}`)
+        .send({ qrPayFirst: false })
+        .expect(200);
+    }
   });
 
   it('the public kiosk surface exposes no staff or admin API', async () => {
