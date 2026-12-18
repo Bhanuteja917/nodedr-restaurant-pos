@@ -465,5 +465,8 @@
   "counter.payAnyTime": "Оплатите через UPI или на кассе, когда удобно: сейчас, при получении или после еды.",
   "counter.veg": "Вегетарианское",
   "counter.nonVeg": "Невегетарианское",
-  "counter.customisable": "Можно изменить"
+  "counter.customisable": "Можно изменить",
+  "counter.addingTo": "Добавляем к заказу № {number}",
+  "counter.newOrderInstead": "Оформить новый заказ",
+  "counter.addToOrder": "Добавить к заказу"
 }

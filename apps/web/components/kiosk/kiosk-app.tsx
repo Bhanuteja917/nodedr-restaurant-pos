@@ -8,6 +8,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { LOCALE_TAGS } from "@/lib/i18n/locales";
 import { formatCurrency } from "@/lib/format";
 import { KioskApiError, kioskApi, type KioskMenu } from "@/lib/kiosk-api";
+import { api } from "@/lib/api";
 import { withReportedMenuPauses } from "@/lib/menu-pauses";
 import { toOrderItems, withCurrentBasketAllergens } from "@/lib/kiosk-basket";
 import { initialKioskState, isBasketLocked, kioskReducer } from "@/lib/kiosk-flow";
@@ -79,6 +80,34 @@ export function KioskApp({ token, variant = "kiosk" }: { token: string; variant?
     [menu?.currency, localeTag],
   );
 
+  // "Order more" from the status page (/c/<token>?add=<statusToken>): this
+  // round joins that order while it is open and unpaid, unless the guest
+  // chooses a new order. The server re-checks and falls back to a new order.
+  const [appendTo, setAppendTo] = useState<{ token: string; number: string } | null>(null);
+  useEffect(() => {
+    if (!phone) return;
+    const add = new URLSearchParams(window.location.search).get("add");
+    if (!add) return;
+    let live = true;
+    api
+      .get<{ stage: string; paid: boolean; order: { orderNumber: string } }>(
+        `/public/order-status/${encodeURIComponent(add)}`,
+      )
+      .then((d) => {
+        if (live && !d.paid && d.stage !== "REJECTED" && d.stage !== "CANCELLED") {
+          setAppendTo({ token: add, number: (d.order.orderNumber.split("-").pop() ?? "").replace(/^0+(?=\d)/, "") });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [phone]);
+  const startNewOrder = () => {
+    setAppendTo(null);
+    window.history.replaceState(null, "", window.location.pathname);
+  };
+
   // ---- submit ------------------------------------------------------------
   const inFlight = useRef(false);
   const submit = async () => {
@@ -92,6 +121,7 @@ export function KioskApp({ token, variant = "kiosk" }: { token: string; variant?
         requestId,
         serviceType: state.serviceType,
         ...(phone ? { source: "phone" as const } : {}),
+        ...(phone && appendTo ? { appendTo: appendTo.token } : {}),
         items: toOrderItems(state.basket),
       });
       if (phone && result.statusToken) {
@@ -166,13 +196,13 @@ export function KioskApp({ token, variant = "kiosk" }: { token: string; variant?
 
   // A phone has no "tap to start" moment: go straight to the menu once it loads.
   // Eat-here / take-away is a toggle on the phone menu, so skip the choice
-  // screen and start on take-away (a counter outlet's usual case).
+  // screen and start on eat-here.
   useEffect(() => {
     if (phone && menu && menu.categories.length > 0 && state.step === "welcome") {
       dispatch({ type: "START", services: menu.services });
     }
     if (phone && menu && state.step === "service") {
-      dispatch({ type: "CHOOSE_SERVICE", serviceType: menu.services.takeaway ? "TAKEAWAY" : "DINE_IN" });
+      dispatch({ type: "CHOOSE_SERVICE", serviceType: menu.services.dineIn ? "DINE_IN" : "TAKEAWAY" });
     }
   }, [phone, menu, state.step]);
   const recentOrders = useRecentPhoneOrders(phone ? token : null);
@@ -253,6 +283,8 @@ export function KioskApp({ token, variant = "kiosk" }: { token: string; variant?
         locales={LOCALES_SHOWN}
         onLocale={setLocale}
         myOrderHref={recentOrders.length > 0 ? `/o/${encodeURIComponent(recentOrders[0])}` : null}
+        appendingTo={appendTo?.number ?? null}
+        onNewOrder={startNewOrder}
         onService={(serviceType) => dispatch({ type: "SET_SERVICE", serviceType })}
         onAdd={(line) => dispatch({ type: "ADD", line })}
         onChange={(key, delta) => dispatch({ type: "CHANGE_QTY", key, delta })}
@@ -271,6 +303,8 @@ export function KioskApp({ token, variant = "kiosk" }: { token: string; variant?
         online={online}
         fmt={fmt}
         serviceType={state.serviceType}
+        appendingTo={appendTo?.number ?? null}
+        onNewOrder={startNewOrder}
         onService={(serviceType) => dispatch({ type: "SET_SERVICE", serviceType })}
         onChange={(key, delta) => dispatch({ type: "CHANGE_QTY", key, delta })}
         onBack={() => dispatch({ type: "GOTO", step: "menu" })}

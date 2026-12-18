@@ -898,7 +898,12 @@ export class OrdersService {
 
       // An order still waiting for its online payment sends nothing to the kitchen, including extra rounds.
       // A pay-first order is still held too: the new lines go to the kitchen with the rest once it is paid.
-      if (!order.heldForPayment && !order.kitchenHeldUntilPaid)
+      // An order still waiting for staff to accept it gets its tickets for every line at acceptance.
+      if (
+        !order.heldForPayment &&
+        !order.kitchenHeldUntilPaid &&
+        order.acceptance !== 'PENDING'
+      )
         await this.generateKots(tx, orderId, branchId, newItems);
 
       return result;

@@ -465,5 +465,8 @@
   "counter.payAnyTime": "Thanh toán qua UPI hoặc tại quầy bất cứ lúc nào: ngay bây giờ, khi nhận món hoặc sau khi ăn.",
   "counter.veg": "Chay",
   "counter.nonVeg": "Mặn",
-  "counter.customisable": "Tùy chỉnh được"
+  "counter.customisable": "Tùy chỉnh được",
+  "counter.addingTo": "Đang thêm vào đơn #{number} của bạn",
+  "counter.newOrderInstead": "Tạo đơn mới thay vào đó",
+  "counter.addToOrder": "Thêm vào đơn"
 }

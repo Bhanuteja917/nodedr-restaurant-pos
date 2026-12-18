@@ -465,5 +465,8 @@
   "counter.payAnyTime": "UPI سے یا کاؤنٹر پر، جب چاہیں ادائیگی کریں: ابھی، لیتے وقت یا کھانے کے بعد۔",
   "counter.veg": "سبزی",
   "counter.nonVeg": "گوشت",
-  "counter.customisable": "تبدیلی ممکن"
+  "counter.customisable": "تبدیلی ممکن",
+  "counter.addingTo": "آپ کے آرڈر #{number} میں شامل کیا جا رہا ہے",
+  "counter.newOrderInstead": "اس کے بجائے نیا آرڈر شروع کریں",
+  "counter.addToOrder": "آرڈر میں شامل کریں"
 }

@@ -465,5 +465,8 @@
   "counter.payAnyTime": "Bayar lewat UPI atau di kasir kapan saja: sekarang, saat mengambil, atau setelah makan.",
   "counter.veg": "Vegetarian",
   "counter.nonVeg": "Non-vegetarian",
-  "counter.customisable": "Bisa disesuaikan"
+  "counter.customisable": "Bisa disesuaikan",
+  "counter.addingTo": "Menambah ke pesanan #{number}",
+  "counter.newOrderInstead": "Buat pesanan baru saja",
+  "counter.addToOrder": "Tambahkan ke pesanan"
 }

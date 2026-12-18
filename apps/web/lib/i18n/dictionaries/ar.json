@@ -465,5 +465,8 @@
   "counter.payAnyTime": "ادفع عبر UPI أو عند الكاونتر متى شئت: الآن أو عند الاستلام أو بعد الأكل.",
   "counter.veg": "نباتي",
   "counter.nonVeg": "غير نباتي",
-  "counter.customisable": "قابل للتخصيص"
+  "counter.customisable": "قابل للتخصيص",
+  "counter.addingTo": "الإضافة إلى طلبك رقم {number}",
+  "counter.newOrderInstead": "ابدأ طلبًا جديدًا بدلًا من ذلك",
+  "counter.addToOrder": "أضف إلى الطلب"
 }

@@ -465,5 +465,8 @@
   "counter.payAnyTime": "UPI またはカウンターで、いつでもお支払いいただけます（今・受け取り時・食後）。",
   "counter.veg": "ベジ",
   "counter.nonVeg": "ノンベジ",
-  "counter.customisable": "カスタマイズ可"
+  "counter.customisable": "カスタマイズ可",
+  "counter.addingTo": "ご注文 #{number} に追加します",
+  "counter.newOrderInstead": "新しい注文にする",
+  "counter.addToOrder": "注文に追加"
 }

@@ -226,6 +226,91 @@ run('Kiosk API (e2e)', () => {
     await anon.get('/api/v1/public/order-status/not-a-token').expect(401);
   });
 
+  it('"order more" from a phone adds to its open order once, and starts a new one after payment', async () => {
+    const anon = request(app.getHttpServer());
+    const cola = (quantity: number) => [
+      { menuItemId: 'demo-item-cola', quantity, modifierIds: [] },
+    ];
+    const placed = await order({ source: 'phone', items: cola(1) }).expect(201);
+    const statusToken: string = placed.body.statusToken;
+    const status = () =>
+      anon.get(`/api/v1/public/order-status/${statusToken}`).expect(200);
+
+    // Still waiting for acceptance: the round joins the same order.
+    const requestId = randomUUID();
+    const more = await order({
+      source: 'phone',
+      requestId,
+      appendTo: statusToken,
+      items: cola(2),
+    }).expect(201);
+    expect(more.body.appended).toBe(true);
+    expect(more.body.orderNumber).toBe(placed.body.orderNumber);
+    // A retried submit (lost response) does not add it twice.
+    const retry = await order({
+      source: 'phone',
+      requestId,
+      appendTo: statusToken,
+      items: cola(2),
+    }).expect(201);
+    expect(retry.body.orderNumber).toBe(placed.body.orderNumber);
+    const merged = await status();
+    const qty = merged.body.order.items.reduce(
+      (n: number, i: { quantity: number }) => n + i.quantity,
+      0,
+    );
+    expect(qty).toBe(3);
+
+    // Accepting sends every line to the kitchen exactly once.
+    const list = await owner
+      .get(`/api/v1/orders?branchId=${BRANCH}`)
+      .expect(200);
+    const found = list.body.find(
+      (o: { orderNumber: string }) => o.orderNumber === placed.body.orderNumber,
+    );
+    await owner
+      .post(`/api/v1/orders/${found.id}/accept?branchId=${BRANCH}`)
+      .expect(201);
+    const tickets = await owner
+      .get(`/api/v1/kds/tickets?branchId=${BRANCH}`)
+      .expect(200);
+    const ticketQty = tickets.body
+      .filter(
+        (t: { order: { orderNumber: string } }) =>
+          t.order.orderNumber === placed.body.orderNumber,
+      )
+      .flatMap(
+        (t: { items: { orderItem: { quantity: number } }[] }) => t.items,
+      )
+      .reduce(
+        (n: number, i: { orderItem: { quantity: number } }) =>
+          n + i.orderItem.quantity,
+        0,
+      );
+    expect(ticketQty).toBe(3);
+
+    // Once paid, "order more" becomes a new order.
+    await owner
+      .post(`/api/v1/orders/${found.id}/checkout?branchId=${BRANCH}`)
+      .send({
+        payments: [
+          { method: 'UPI', amount: Number(merged.body.order.totalAmount) },
+        ],
+      })
+      .expect(201);
+    const fresh = await order({
+      source: 'phone',
+      appendTo: statusToken,
+      items: cola(1),
+    }).expect(201);
+    expect(fresh.body.appended).toBeUndefined();
+    expect(fresh.body.orderNumber).not.toBe(placed.body.orderNumber);
+
+    // A token that does not verify is ignored, not an error.
+    const junk = await order({ appendTo: 'garbage', items: cola(1) }).expect(201);
+    expect(junk.body.appended).toBeUndefined();
+  });
+
   it('the public kiosk surface exposes no staff or admin API', async () => {
     const anon = request(app.getHttpServer());
     await anon.get(`/api/v1/kds/tickets?branchId=${BRANCH}`).expect(401);

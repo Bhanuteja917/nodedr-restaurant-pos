@@ -465,5 +465,8 @@
   "counter.payAnyTime": "Zahle per UPI oder an der Theke, wann du willst: jetzt, bei Abholung oder nach dem Essen.",
   "counter.veg": "Vegetarisch",
   "counter.nonVeg": "Nicht vegetarisch",
-  "counter.customisable": "Anpassbar"
+  "counter.customisable": "Anpassbar",
+  "counter.addingTo": "Wird zu deiner Bestellung #{number} hinzugefügt",
+  "counter.newOrderInstead": "Stattdessen neue Bestellung",
+  "counter.addToOrder": "Zur Bestellung hinzufügen"
 }

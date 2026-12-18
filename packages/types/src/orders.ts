@@ -195,6 +195,10 @@ export const kioskOrderSchema = z.object({
   // 'phone': a guest ordering on their own phone from the counter QR (same
   // menu and order path as the kiosk, labelled differently for staff).
   source: z.enum(['kiosk', 'phone']).optional(),
+  // A phone ordering more: the status token of its earlier order. The new
+  // items join that order while it is still open and unpaid; otherwise a
+  // new order is created as usual.
+  appendTo: z.string().min(1).max(1000).optional(),
   items: z
     .array(
       z.object({

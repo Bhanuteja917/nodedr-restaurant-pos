@@ -1,6 +1,7 @@
 import { storedTimeZone } from '../../common/time';
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -93,6 +94,11 @@ export class PublicKioskService {
 
     await this.assertAvailable(branch.id, dto.items);
 
+    if (dto.appendTo) {
+      const appended = await this.tryAppend(branch, dto);
+      if (appended) return appended;
+    }
+
     const createdById = await this.resolveActor(branch.id);
 
     for (let attempt = 1; ; attempt++) {
@@ -145,6 +151,105 @@ export class PublicKioskService {
         throw err;
       }
     }
+  }
+
+  // Request ids of rounds already added to an order, so a retried submit
+  // (lost response) does not add the same items twice. Appends have no row
+  // of their own to carry a unique clientRequestId, and a retry comes within
+  // seconds, so an in-memory window is enough.
+  private readonly appendedRequests = new Map<
+    string,
+    { orderId: string; at: number }
+  >();
+  private static readonly APPEND_REPLAY_MS = 60 * 60_000;
+
+  /**
+   * "Order more" from the phone's status page: add this round to the guest's
+   * earlier order while it is still open, not declined and unpaid. Returns
+   * null when it can't, and the caller creates a new order instead.
+   */
+  private async tryAppend(
+    branch: Awaited<ReturnType<PublicKioskService['resolveBranch']>>,
+    dto: KioskOrderDto,
+  ) {
+    const now = Date.now();
+    for (const [key, v] of this.appendedRequests) {
+      if (now - v.at > PublicKioskService.APPEND_REPLAY_MS)
+        this.appendedRequests.delete(key);
+    }
+    const replay = this.appendedRequests.get(dto.requestId);
+    if (replay) {
+      const done = await this.prisma.order.findFirst({
+        where: { id: replay.orderId, branchId: branch.id },
+        include: { items: true },
+      });
+      if (done) return { ...this.present(done, branch), appended: true };
+    }
+
+    let claims: { orderId: string; branchId: string };
+    try {
+      claims = this.billShare.verifyOrderStatusToken(dto.appendTo!);
+    } catch {
+      return null;
+    }
+    if (claims.branchId !== branch.id) return null;
+    const order = await this.prisma.order.findFirst({
+      where: { id: claims.orderId, branchId: branch.id },
+      select: {
+        status: true,
+        acceptance: true,
+        payments: { select: { id: true }, take: 1 },
+      },
+    });
+    if (
+      !order ||
+      order.status !== 'OPEN' ||
+      order.acceptance === 'REJECTED' ||
+      order.payments.length > 0
+    ) {
+      return null;
+    }
+
+    try {
+      await this.ordersService.addItems(
+        branch.id,
+        claims.orderId,
+        dto.items.map((i) => ({
+          menuItemId: i.menuItemId,
+          quantity: i.quantity,
+          modifierIds: i.modifierIds,
+          ...(i.weightGrams != null ? { weightGrams: i.weightGrams } : {}),
+          ...(i.grossWeightGrams != null
+            ? { grossWeightGrams: i.grossWeightGrams }
+            : {}),
+          ...(i.tareWeightGrams != null
+            ? { tareWeightGrams: i.tareWeightGrams }
+            : {}),
+          ...(i.comboSelections?.length
+            ? { comboSelections: i.comboSelections }
+            : {}),
+        })),
+        { enforceModifierLimits: true, websiteOnly: true },
+      );
+    } catch (err) {
+      // Closed, billed or paid in the meantime: fall back to a new order.
+      if (
+        err instanceof BadRequestException ||
+        err instanceof ConflictException
+      ) {
+        return null;
+      }
+      throw err;
+    }
+    this.appendedRequests.set(dto.requestId, {
+      orderId: claims.orderId,
+      at: now,
+    });
+    const updated = await this.prisma.order.findFirstOrThrow({
+      where: { id: claims.orderId },
+      include: { items: true },
+    });
+    return { ...this.present(updated, branch), appended: true };
   }
 
   /**

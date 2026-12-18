@@ -465,5 +465,8 @@
   "counter.payAnyTime": "UPI বা কাউন্টারে, যখন খুশি পরিশোধ করুন: এখন, নেওয়ার সময় বা খাওয়ার পরে।",
   "counter.veg": "নিরামিষ",
   "counter.nonVeg": "আমিষ",
-  "counter.customisable": "পছন্দমতো করা যায়"
+  "counter.customisable": "পছন্দমতো করা যায়",
+  "counter.addingTo": "আপনার অর্ডার #{number}-এ যোগ হচ্ছে",
+  "counter.newOrderInstead": "বরং নতুন অর্ডার শুরু করুন",
+  "counter.addToOrder": "অর্ডারে যোগ করুন"
 }

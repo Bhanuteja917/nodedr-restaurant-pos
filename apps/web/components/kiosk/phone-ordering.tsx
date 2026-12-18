@@ -56,8 +56,8 @@ function ServiceToggle({
   const { t } = useI18n();
   if (!menu.services.dineIn || !menu.services.takeaway) return null;
   const opts: { v: ServiceType; label: string }[] = [
-    { v: "TAKEAWAY", label: t("kiosk.service.takeaway") },
     { v: "DINE_IN", label: t("kiosk.service.dineIn") },
+    { v: "TAKEAWAY", label: t("kiosk.service.takeaway") },
   ];
   return (
     <div role="radiogroup" aria-label={t("kiosk.service.title")} className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
@@ -77,6 +77,20 @@ function ServiceToggle({
           {o.label}
         </button>
       ))}
+    </div>
+  );
+}
+
+/** "Adding to your order #12" with the way out to a separate order. */
+function AppendBanner({ number, onNewOrder }: { number: string; onNewOrder: () => void }) {
+  const { t } = useI18n();
+  return (
+    <div className="flex items-center gap-3 rounded-xl bg-card px-3 py-2.5 shadow-sm ring-1 ring-primary/30">
+      <ReceiptText className="h-5 w-5 shrink-0 text-primary" aria-hidden />
+      <p className="min-w-0 flex-1 text-sm font-semibold">{t("counter.addingTo", { number })}</p>
+      <button type="button" onClick={onNewOrder} className="shrink-0 rounded-lg px-2 py-1.5 text-xs font-bold text-primary underline-offset-2 hover:underline">
+        {t("counter.newOrderInstead")}
+      </button>
     </div>
   );
 }
@@ -164,6 +178,8 @@ export function PhoneMenuScreen({
   locales,
   onLocale,
   myOrderHref,
+  appendingTo,
+  onNewOrder,
   onService,
   onAdd,
   onChange,
@@ -179,6 +195,8 @@ export function PhoneMenuScreen({
   locales: Locale[];
   onLocale: (l: Locale) => void;
   myOrderHref: string | null;
+  appendingTo: string | null;
+  onNewOrder: () => void;
   onService: (s: ServiceType) => void;
   onAdd: (line: Omit<BasketLine, "key" | "quantity">) => void;
   onChange: (key: string, delta: number) => void;
@@ -309,7 +327,7 @@ export function PhoneMenuScreen({
             </div>
             <LanguagePicker locale={locale} locales={locales} onLocale={onLocale} />
           </div>
-          {myOrderHref && (
+          {myOrderHref && !appendingTo && (
             <a
               href={myOrderHref}
               className="mt-3 flex items-center gap-3 rounded-xl border border-primary/20 bg-card px-3 py-2.5 text-sm font-semibold shadow-sm"
@@ -320,7 +338,11 @@ export function PhoneMenuScreen({
             </a>
           )}
           <div className="mt-3">
-            <ServiceToggle menu={menu} value={serviceType} onChange={onService} />
+            {appendingTo ? (
+              <AppendBanner number={appendingTo} onNewOrder={onNewOrder} />
+            ) : (
+              <ServiceToggle menu={menu} value={serviceType} onChange={onService} />
+            )}
           </div>
         </header>
 
@@ -506,6 +528,8 @@ export function PhoneCartScreen({
   online,
   fmt,
   serviceType,
+  appendingTo,
+  onNewOrder,
   onService,
   onChange,
   onBack,
@@ -521,6 +545,8 @@ export function PhoneCartScreen({
   online: boolean;
   fmt: Fmt;
   serviceType: ServiceType | null;
+  appendingTo: string | null;
+  onNewOrder: () => void;
   onService: (s: ServiceType) => void;
   onChange: (key: string, delta: number) => void;
   onBack: () => void;
@@ -569,7 +595,11 @@ export function PhoneCartScreen({
       </header>
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3">
-        <ServiceToggle menu={menu} value={serviceType} onChange={onService} disabled={locked} />
+        {appendingTo ? (
+          !locked && <AppendBanner number={appendingTo} onNewOrder={onNewOrder} />
+        ) : (
+          <ServiceToggle menu={menu} value={serviceType} onChange={onService} disabled={locked} />
+        )}
 
         <section className="rounded-2xl bg-card p-4 shadow-sm ring-1 ring-border/60">
           <ul className="space-y-4">
@@ -665,7 +695,7 @@ export function PhoneCartScreen({
               </>
             ) : (
               <>
-                {t("counter.placeOrder")}
+                {appendingTo ? t("counter.addToOrder") : t("counter.placeOrder")}
                 <ChevronRight className="h-5 w-5" aria-hidden />
               </>
             )}

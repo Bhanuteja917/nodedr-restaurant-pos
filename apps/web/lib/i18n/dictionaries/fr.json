@@ -466,5 +466,8 @@
   "counter.payAnyTime": "Payez par UPI ou au comptoir quand vous voulez : maintenant, au retrait ou après le repas.",
   "counter.veg": "Végétarien",
   "counter.nonVeg": "Non végétarien",
-  "counter.customisable": "Personnalisable"
+  "counter.customisable": "Personnalisable",
+  "counter.addingTo": "Ajout à votre commande n° {number}",
+  "counter.newOrderInstead": "Commencer plutôt une nouvelle commande",
+  "counter.addToOrder": "Ajouter à la commande"
 }

@@ -465,5 +465,8 @@
   "counter.payAnyTime": "UPI ద్వారా లేదా కౌంటర్ వద్ద, ఎప్పుడైనా చెల్లించండి: ఇప్పుడు, తీసుకునేటప్పుడు లేదా తిన్న తర్వాత.",
   "counter.veg": "శాకాహారం",
   "counter.nonVeg": "మాంసాహారం",
-  "counter.customisable": "మార్చుకోవచ్చు"
+  "counter.customisable": "మార్చుకోవచ్చు",
+  "counter.addingTo": "మీ ఆర్డర్ #{number}కి జోడిస్తున్నాం",
+  "counter.newOrderInstead": "బదులుగా కొత్త ఆర్డర్ ప్రారంభించండి",
+  "counter.addToOrder": "ఆర్డర్‌కు జోడించండి"
 }

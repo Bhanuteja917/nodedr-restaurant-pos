@@ -465,5 +465,8 @@
   "counter.payAnyTime": "UPI மூலம் அல்லது கவுண்டரில், விரும்பும்போது செலுத்தலாம்: இப்போது, வாங்கும்போது அல்லது சாப்பிட்ட பிறகு.",
   "counter.veg": "சைவம்",
   "counter.nonVeg": "அசைவம்",
-  "counter.customisable": "மாற்றலாம்"
+  "counter.customisable": "மாற்றலாம்",
+  "counter.addingTo": "உங்கள் ஆர்டர் #{number}-இல் சேர்க்கப்படுகிறது",
+  "counter.newOrderInstead": "பதிலாக புதிய ஆர்டர் தொடங்கு",
+  "counter.addToOrder": "ஆர்டரில் சேர்"
 }

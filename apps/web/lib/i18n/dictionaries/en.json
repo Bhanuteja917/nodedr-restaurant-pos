@@ -465,5 +465,8 @@
   "counter.payAnyTime": "Pay by UPI or at the counter, whenever you like: now, at pickup or after eating.",
   "counter.veg": "Veg",
   "counter.nonVeg": "Non-veg",
-  "counter.customisable": "Customisable"
+  "counter.customisable": "Customisable",
+  "counter.addingTo": "Adding to your order #{number}",
+  "counter.newOrderInstead": "Start a new order instead",
+  "counter.addToOrder": "Add to order"
 }

@@ -74,6 +74,8 @@ export interface KioskOrderResult {
   acceptance?: string;
   /** Signed link to this order's status page (counter QR on a phone). */
   statusToken?: string;
+  /** True when the items joined the earlier order instead of a new one. */
+  appended?: boolean;
 }
 
 export type KioskErrorKind = "network" | "server" | "rate" | "notFound" | "unavailable" | "rejected";
@@ -138,6 +140,8 @@ export const kioskApi = {
       requestId: string;
       serviceType: KioskServiceType;
       source?: "kiosk" | "phone";
+      /** Status token of the phone's open order: add this round to it. */
+      appendTo?: string;
       items: {
         menuItemId: string;
         quantity: number;

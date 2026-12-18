@@ -465,5 +465,8 @@
   "counter.payAnyTime": "UPI ile ya da kasada, istediğin zaman öde: şimdi, teslim alırken veya yemekten sonra.",
   "counter.veg": "Vejetaryen",
   "counter.nonVeg": "Vejetaryen değil",
-  "counter.customisable": "Özelleştirilebilir"
+  "counter.customisable": "Özelleştirilebilir",
+  "counter.addingTo": "#{number} numaralı siparişine ekleniyor",
+  "counter.newOrderInstead": "Bunun yerine yeni sipariş başlat",
+  "counter.addToOrder": "Siparişe ekle"
 }

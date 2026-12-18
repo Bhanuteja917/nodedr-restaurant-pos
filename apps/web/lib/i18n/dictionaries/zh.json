@@ -465,5 +465,8 @@
   "counter.payAnyTime": "可随时通过 UPI 或在柜台付款：现在、取餐时或用餐后均可。",
   "counter.veg": "素食",
   "counter.nonVeg": "非素食",
-  "counter.customisable": "可定制"
+  "counter.customisable": "可定制",
+  "counter.addingTo": "正在加入您的订单 #{number}",
+  "counter.newOrderInstead": "改为新建订单",
+  "counter.addToOrder": "加入订单"
 }

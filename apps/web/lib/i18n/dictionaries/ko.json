@@ -465,5 +465,8 @@
   "counter.payAnyTime": "UPI 또는 카운터에서 언제든 결제하세요: 지금, 받을 때, 식사 후 모두 가능합니다.",
   "counter.veg": "채식",
   "counter.nonVeg": "비채식",
-  "counter.customisable": "옵션 선택 가능"
+  "counter.customisable": "옵션 선택 가능",
+  "counter.addingTo": "주문 #{number}에 추가하는 중",
+  "counter.newOrderInstead": "대신 새 주문 시작",
+  "counter.addToOrder": "주문에 추가"
 }

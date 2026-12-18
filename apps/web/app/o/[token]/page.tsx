@@ -64,6 +64,8 @@ export default function OrderStatusPage({ params }: { params: Promise<{ token: s
 
   const stage = data?.stage;
   const orderMoreHref = typeof window !== "undefined" ? lastCounterHref() : null;
+  // "Order more" adds to this order while it can still take items.
+  const canAppend = !!data && !!stage && !data.paid && !FINAL.includes(stage);
 
   return (
     <div className="kiosk-root counter-root min-h-screen bg-background pb-10 text-foreground">
@@ -148,13 +150,20 @@ export default function OrderStatusPage({ params }: { params: Promise<{ token: s
             )}
 
             {orderMoreHref && (
-              <a
-                href={orderMoreHref}
-                className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-card text-sm font-bold text-primary shadow-sm ring-1 ring-border/60"
-              >
-                <ShoppingBag className="h-4 w-4" aria-hidden />
-                {t("order.orderMore")}
-              </a>
+              <div className="flex flex-col gap-2">
+                <a
+                  href={canAppend ? `${orderMoreHref}?add=${encodeURIComponent(token)}` : orderMoreHref}
+                  className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-card text-sm font-bold text-primary shadow-sm ring-1 ring-border/60"
+                >
+                  <ShoppingBag className="h-4 w-4" aria-hidden />
+                  {t("order.orderMore")}
+                </a>
+                {canAppend && (
+                  <a href={orderMoreHref} className="py-1 text-center text-xs font-semibold text-muted-foreground underline underline-offset-2">
+                    {t("counter.newOrderInstead")}
+                  </a>
+                )}
+              </div>
             )}
           </>
         )}
