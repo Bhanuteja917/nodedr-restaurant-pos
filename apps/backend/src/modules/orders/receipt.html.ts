@@ -13,6 +13,7 @@
 // (computed once, correctly, in pricing.ts — see its own multi-region
 // note) and are never recomputed here.
 
+import { moneyFormatter } from '../../common/money';
 import { qrSvg } from '../verifactu/verifactu.qr';
 import type { ReceiptVerifactu } from './escpos-receipt';
 import {
@@ -22,13 +23,6 @@ import {
   type TaxMode,
   type TaxRegime,
 } from '@nodedr-restaurant/types';
-
-const CURRENCY_SYMBOLS: Record<string, string> = {
-  INR: '₹',
-  USD: '$',
-  EUR: '€',
-  GBP: '£',
-};
 
 function esc(value: string | number | null | undefined): string {
   return String(value ?? '').replace(
@@ -41,6 +35,14 @@ function esc(value: string | number | null | undefined): string {
 }
 
 interface ReceiptOrder {
+  /** "Scan to pay" UPI QR, printed on a bill that is not paid yet. */
+  upi?: {
+    uri: string;
+    amountText: string;
+    payee: string | null;
+    /** Payment system name, e.g. "Pix"; "UPI" when absent. */
+    label?: string;
+  } | null;
   /** Spain VERI*FACTU invoice QR, printed on a paid receipt. */
   verifactu?: ReceiptVerifactu | null;
   orderNumber: string;
@@ -48,10 +50,17 @@ interface ReceiptOrder {
   createdAt: Date;
   table: { label: string } | null;
   customer: { name: string; phone: string | null } | null;
+  /** Delivery destination snapshot; printed on DELIVERY bills. */
+  deliveryAddress?: string | null;
+  deliveryPincode?: string | null;
   subtotal: number;
   discountAmount: number;
   taxAmount: number;
   tipAmount: number;
+  /** Included in totalAmount; older callers may not supply it. */
+  deliveryFee?: number;
+  /** Branch service charge snapshot; included in totalAmount, not taxed. */
+  serviceChargeAmount?: number;
   loyaltyPointsRedeemed: number;
   loyaltyDiscountAmount: number;
   totalAmount: number;
@@ -68,7 +77,12 @@ interface ReceiptOrder {
     unitPriceSnapshot: number;
     lineTotal: number;
     taxRateSnapshot: number;
+    weightGrams?: number | null;
+    weightPricePerKgSnapshot?: number | null;
+    grossWeightGrams?: number | null;
+    tareWeightGrams?: number | null;
     modifiers: { nameSnapshot: string; priceAdjSnapshot: number }[];
+    comboComponents?: { nameSnapshot: string; quantity: number }[];
   }[];
   payments: {
     method: string;
@@ -82,6 +96,8 @@ export function buildReceiptHtml({
   restaurantName,
   branch,
   currency,
+  timeZone,
+  locale,
   order,
 }: {
   restaurantName: string;
@@ -96,11 +112,15 @@ export function buildReceiptHtml({
     taxId: string | null;
   };
   currency: string;
+  timeZone?: string;
+  locale?: string;
   order: ReceiptOrder;
 }): string {
-  const sym = CURRENCY_SYMBOLS[currency] ?? `${currency} `;
-  const money = (n: number) => `${sym}${Number(n).toFixed(2)}`;
-  const dateStr = new Date(order.createdAt).toLocaleString();
+  const amounts = moneyFormatter(currency, locale);
+  const money = (amount: number) => amounts.format(amount);
+  const dateStr = new Date(order.createdAt).toLocaleString(locale, {
+    timeZone,
+  });
   const taxLabel = resolveTaxLabel(branch.taxRegime, branch.taxLabel);
   // gstNumber is the pre-multi-region field every India install already
   // has populated; taxId is the new generic one. India falls back to the
@@ -115,9 +135,18 @@ export function buildReceiptHtml({
       const modifierLines = item.modifiers
         .map((m) => `<div class="sub">+ ${esc(m.nameSnapshot)}</div>`)
         .join('');
+      const comboLines = (item.comboComponents ?? [])
+        .map(
+          (c) => `<div class="sub">${c.quantity}x ${esc(c.nameSnapshot)}</div>`,
+        )
+        .join('');
       return `
         <tr>
-          <td>${esc(item.nameSnapshot)}${modifierLines}${
+          <td>${esc(item.nameSnapshot)}${modifierLines}${comboLines}${
+            item.weightGrams != null
+              ? `<div class="sub">${item.grossWeightGrams != null ? `Gross ${item.grossWeightGrams} g · Tare ${item.tareWeightGrams ?? 0} g · Net ` : ''}${item.weightGrams} g @ ${esc(money(item.weightPricePerKgSnapshot ?? 0))}/kg</div>`
+              : ''
+          }${
             Number(item.taxRateSnapshot) > 0
               ? `<div class="sub">${esc(taxLabel)} @ ${item.taxRateSnapshot}%</div>`
               : ''
@@ -176,6 +205,12 @@ export function buildReceiptHtml({
       `Loyalty (${order.loyaltyPointsRedeemed} pts)`,
       `- ${money(order.loyaltyDiscountAmount)}`,
     ]);
+  }
+  if ((order.deliveryFee ?? 0) > 0) {
+    totalRows.push(['Delivery', money(order.deliveryFee ?? 0)]);
+  }
+  if ((order.serviceChargeAmount ?? 0) > 0) {
+    totalRows.push(['Service charge', money(order.serviceChargeAmount ?? 0)]);
   }
   if (order.tipAmount > 0) {
     totalRows.push(['Tip', money(order.tipAmount)]);
@@ -250,6 +285,7 @@ export function buildReceiptHtml({
       Order: #${esc(order.orderNumber)} · ${esc(order.type.replace('_', ' '))}
       ${order.table ? `<br>Table: ${esc(order.table.label)}` : ''}
       ${order.customer ? `<br>Guest: ${esc(order.customer.name)}${order.customer.phone ? ` · ${esc(order.customer.phone)}` : ''}` : ''}
+      ${order.deliveryAddress ? `<br>Deliver to: ${esc(order.deliveryAddress)}${order.deliveryPincode ? ` · ${esc(order.deliveryPincode)}` : ''}` : ''}
     </p>
     <hr class="rule">
     <table>
@@ -272,6 +308,11 @@ export function buildReceiptHtml({
     ${
       order.verifactu && !order.isProvisional
         ? `<hr class="rule"><div class="vf"><strong>Factura simplificada ${esc(order.verifactu.invoiceNumber)}</strong><div>${esc(order.verifactu.heading)}</div>${qrSvg(order.verifactu.url, '35mm')}<div>${esc(order.verifactu.legend)}</div><strong>${esc(order.verifactu.short)}</strong></div>`
+        : ''
+    }
+    ${
+      order.upi && order.isProvisional
+        ? `<hr class="rule"><div class="vf"><strong>Scan to pay by ${esc(order.upi.label ?? 'UPI')}</strong>${qrSvg(order.upi.uri, '35mm')}<strong>Amount: ${esc(order.upi.amountText)}</strong>${order.upi.payee ? `<div>${esc(order.upi.payee)}</div>` : ''}</div>`
         : ''
     }
     <hr class="rule">

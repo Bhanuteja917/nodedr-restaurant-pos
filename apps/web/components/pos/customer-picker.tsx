@@ -1,6 +1,7 @@
 "use client";
 
-import { UserRound, X } from "lucide-react";
+import { useI18n } from "@/lib/i18n/context";
+import { Lock, UserRound, X } from "lucide-react";
 import { useState } from "react";
 import { AddCustomerDialog } from "@/components/customers/add-customer-dialog";
 import { Input } from "@/components/ui/input";
@@ -10,11 +11,15 @@ export function CustomerPicker({
   branchId,
   customer,
   onSelect,
+  locked = false,
 }: {
   branchId: string | null;
   customer: Customer | null;
   onSelect: (customer: Customer | null) => void;
+  /** Order already carries this customer: show the chip without detach. */
+  locked?: boolean;
 }) {
+  const { t } = useI18n();
   const [search, setSearch] = useState("");
   const { data: matches } = useCustomers(branchId, search.length >= 2 ? search : undefined);
 
@@ -24,15 +29,24 @@ export function CustomerPicker({
         <div className="flex items-center gap-2 text-sm">
           <UserRound className="h-4 w-4 text-muted-foreground" />
           <span className="font-medium text-foreground">{customer.name ?? customer.phone}</span>
-          <span className="text-xs text-muted-foreground">{customer.loyaltyPoints} pts</span>
+          <span className="text-xs text-muted-foreground">{t("{loyaltyPoints} pts", { loyaltyPoints: customer.loyaltyPoints })}</span>
+          {locked && (
+            <span className="text-xs text-muted-foreground">
+              <Lock className="h-3.5 w-3.5 align-[-2px]" aria-hidden />
+              <span className="sr-only">{t("Attached to this bill")}</span>
+            </span>
+          )}
         </div>
-        <button
-          type="button"
-          onClick={() => onSelect(null)}
-          className="text-muted-foreground hover:text-destructive"
-        >
-          <X className="h-4 w-4" />
-        </button>
+        {!locked && (
+          <button
+            type="button"
+            aria-label={t("Remove")}
+            onClick={() => onSelect(null)}
+            className="text-muted-foreground hover:text-destructive"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
       </div>
     );
   }
@@ -40,7 +54,7 @@ export function CustomerPicker({
   return (
     <div className="relative flex items-center gap-2">
       <Input
-        placeholder="Attach customer (name or phone)…"
+        placeholder={t("Attach customer (name or phone)…")}
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         className="flex-1"
@@ -58,8 +72,8 @@ export function CustomerPicker({
                 setSearch("");
               }}
             >
-              <span className="font-medium text-foreground">{m.name ?? "Unnamed"}</span>
-              <span className="text-xs text-muted-foreground">{m.phone}</span>
+              <span className="font-medium text-foreground">{m.name ?? t("Unnamed")}</span>
+              <span className="text-xs text-muted-foreground">{[m.phone, m.pincode, m.status === "INACTIVE" ? t("Inactive") : null].filter(Boolean).join(" · ")}</span>
             </button>
           ))}
         </div>

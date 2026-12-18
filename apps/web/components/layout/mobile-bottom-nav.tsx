@@ -28,6 +28,10 @@ export function MobileBottomNav({
   const { t } = useI18n();
   const badges = useNavBadges();
 
+  if (pathname === "/ask") {
+    return null;
+  }
+
   const allowed = NAV_ITEMS.filter(
     (item) => !item.permission || hasPermission(user, item.permission),
   );
@@ -40,7 +44,7 @@ export function MobileBottomNav({
 
   return (
     <nav
-      aria-label="Primary"
+      aria-label={t("Primary")}
       className="fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
     >
       {primary.map((item) => {
@@ -54,7 +58,7 @@ export function MobileBottomNav({
             className={cn(
               itemClass,
               "h-16",
-              isActive ? "text-primary" : "text-muted-foreground active:text-foreground",
+              isActive ? "text-primary font-semibold" : "text-muted-foreground active:text-foreground",
             )}
           >
             <Icon className="h-5 w-5" strokeWidth={isActive ? 2.5 : 2} />
@@ -71,7 +75,7 @@ export function MobileBottomNav({
         className={cn(itemClass, "h-16 text-muted-foreground active:text-foreground")}
       >
         <MoreHorizontal className="h-5 w-5" />
-        <span>More</span>
+        <span>{t("More")}</span>
       </button>
     </nav>
   );

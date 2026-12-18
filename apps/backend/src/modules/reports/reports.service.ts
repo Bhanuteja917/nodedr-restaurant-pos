@@ -1,7 +1,10 @@
+import { Prisma } from '@prisma/client';
+import { round2 } from '../../common/money';
 import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  NotFoundException,
 } from '@nestjs/common';
 import { permissionSatisfied } from '@nodedr-restaurant/types';
 import { BranchTimeService } from '../../common/services/branch-time.service';
@@ -15,10 +18,15 @@ export interface ReportResult {
   title: string;
   columns: string[];
   rows: CsvValue[][];
+  /** Grand-total line shown under the table and added to every export. */
+  totals?: CsvValue[];
+  /** Order id for each row, when a row is one bill (lets the UI open it). */
+  rowOrderIds?: string[];
 }
 
 export const REPORT_CATALOG = [
   { key: 'sales-daily', title: 'Daily sales', group: 'Sales' },
+  { key: 'invoices', title: 'All bills (day book)', group: 'Sales' },
   { key: 'sales-by-item', title: 'Sales by item', group: 'Sales' },
   { key: 'sales-by-category', title: 'Sales by category', group: 'Sales' },
   { key: 'popular-items', title: 'Popular items', group: 'Sales' },
@@ -40,6 +48,21 @@ export const REPORT_CATALOG = [
     title: 'Inventory valuation',
     group: 'Inventory',
   },
+  {
+    key: 'production-variance',
+    title: 'Production variance (expected vs actual)',
+    group: 'Inventory',
+  },
+  {
+    key: 'sales-variance',
+    title: 'Sales vs actual ingredient usage',
+    group: 'Inventory',
+  },
+  {
+    key: 'counts-variance',
+    title: 'Usage between stock counts (actual vs theoretical)',
+    group: 'Inventory',
+  },
 ] as const;
 
 // Reports that expose revenue / sales totals. They need the dedicated
@@ -47,6 +70,7 @@ export const REPORT_CATALOG = [
 // reports.access (e.g. to an inventory manager) never leaks sales figures.
 export const SALES_REPORT_KEYS: ReadonlySet<string> = new Set([
   'sales-daily',
+  'invoices',
   'sales-by-item',
   'sales-by-category',
   'popular-items',
@@ -59,16 +83,24 @@ export const SALES_REPORT_KEYS: ReadonlySet<string> = new Set([
   'customers',
   'retention',
   'staff-sales',
+  'table-turnover',
+  // Sales-derived ingredient usage: revenue-adjacent, needs the sales view.
+  'sales-variance',
+  // Theoretical side is sales-derived too, so the same gate applies.
+  'counts-variance',
 ]);
+
+export function reportPermission(key: string): string | undefined {
+  if (key === 'production-variance') return 'production.report';
+  if (SALES_REPORT_KEYS.has(key)) return 'dashboard.sales.view';
+}
 
 export function canViewReport(
   permissions: readonly string[],
   key: string,
 ): boolean {
-  return (
-    !SALES_REPORT_KEYS.has(key) ||
-    permissionSatisfied(permissions, 'dashboard.sales.view')
-  );
+  const permission = reportPermission(key);
+  return !permission || permissionSatisfied(permissions, permission);
 }
 
 export function assertCanViewReport(
@@ -76,11 +108,15 @@ export function assertCanViewReport(
   key: string,
 ): void {
   if (!canViewReport(permissions, key)) {
-    throw new ForbiddenException('Missing permission: dashboard.sales.view');
+    throw new ForbiddenException(
+      `Missing permission: ${reportPermission(key)}`,
+    );
   }
 }
 
-const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+/** The day book lists at most this many bills at once; narrow the dates to see more. */
+export const INVOICE_ROW_CAP = 5000;
+
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 @Injectable()
@@ -91,8 +127,208 @@ export class ReportsService {
     private readonly accounting: AccountingService,
   ) {}
 
+  /**
+   * One bill, read-only, for people who may view sales reports but cannot take orders (an accountant opening a
+   * line of the day book). Branch-scoped: a bill of another branch is "not found".
+   */
+  async bill(branchId: string, orderId: string) {
+    const o = await this.prisma.order.findFirst({
+      where: { id: orderId, branchId },
+      include: {
+        items: true,
+        payments: { orderBy: { createdAt: 'asc' } },
+        refunds: { orderBy: { createdAt: 'asc' } },
+        customer: { select: { name: true, phone: true } },
+        table: { select: { number: true, name: true } },
+        createdBy: { select: { name: true } },
+      },
+    });
+    if (!o) throw new NotFoundException('Bill not found');
+    return o;
+  }
+
   catalog(permissions: readonly string[]) {
     return REPORT_CATALOG.filter((r) => canViewReport(permissions, r.key));
+  }
+
+  /**
+   * Per-day sales. Grouped in PostgreSQL so the work is one row per day, not one row per order: a busy branch over
+   * a five-year range used to pull hundreds of thousands of orders into Node and sum them on the event loop.
+   * Every zone conversion is explicit: "billedAt" is a zone-less UTC timestamp, so neither the comparison nor the
+   * day bucketing may depend on the PostgreSQL session time zone (host-local on a deb or Windows install).
+   * Falls back to the in-process path if PostgreSQL rejects the zone name (Intl accepts a few spellings it does not).
+   */
+  private async salesDailyRows(
+    branchId: string,
+    range: { gte: Date; lt: Date },
+    tz: string,
+  ): Promise<CsvValue[][]> {
+    try {
+      const rows = await this.prisma.$queryRaw<
+        {
+          d: string;
+          n: number;
+          sales: Prisma.Decimal;
+          tax: Prisma.Decimal;
+          disc: Prisma.Decimal;
+          tips: Prisma.Decimal;
+        }[]
+      >`
+        SELECT to_char((("billedAt" AT TIME ZONE 'UTC') AT TIME ZONE ${tz})::date, 'YYYY-MM-DD') AS d,
+               count(*)::int AS n,
+               sum("totalAmount" - "tipAmount") AS sales,
+               sum("taxAmount") AS tax,
+               sum("discountAmount") AS disc,
+               sum("tipAmount") AS tips
+        FROM orders
+        WHERE "branchId" = ${branchId} AND status = 'PAID'
+          AND "billedAt" >= (${range.gte}::timestamptz AT TIME ZONE 'UTC')
+          AND "billedAt" < (${range.lt}::timestamptz AT TIME ZONE 'UTC')
+        GROUP BY 1
+        ORDER BY 1
+      `;
+      return rows.map((r) => [
+        r.d,
+        Number(r.n),
+        round2(Number(r.sales)),
+        round2(Number(r.tax)),
+        round2(Number(r.disc)),
+        round2(Number(r.tips)),
+      ]);
+    } catch (e) {
+      if (!(e instanceof Prisma.PrismaClientKnownRequestError)) throw e;
+      return this.salesDailyRowsInProcess(branchId, range, tz);
+    }
+  }
+
+  private async salesDailyRowsInProcess(
+    branchId: string,
+    range: { gte: Date; lt: Date },
+    tz: string,
+  ): Promise<CsvValue[][]> {
+    const orders = await this.prisma.order.findMany({
+      where: { branchId, status: 'PAID', billedAt: range },
+      select: {
+        billedAt: true,
+        totalAmount: true,
+        tipAmount: true,
+        taxAmount: true,
+        discountAmount: true,
+      },
+    });
+    const byDay = new Map<
+      string,
+      { n: number; sales: number; tax: number; disc: number; tips: number }
+    >();
+    for (const o of orders) {
+      const d = localDate(o.billedAt!, tz);
+      const row = byDay.get(d) ?? { n: 0, sales: 0, tax: 0, disc: 0, tips: 0 };
+      row.n++;
+      row.sales += Number(o.totalAmount) - Number(o.tipAmount);
+      row.tax += Number(o.taxAmount);
+      row.disc += Number(o.discountAmount);
+      row.tips += Number(o.tipAmount);
+      byDay.set(d, row);
+    }
+    return [...byDay.entries()]
+      .sort()
+      .map(([d, r]) => [
+        d,
+        r.n,
+        round2(r.sales),
+        round2(r.tax),
+        round2(r.disc),
+        round2(r.tips),
+      ]);
+  }
+
+  /**
+   * Theoretical ingredient usage implied by paid sales in a range, grouped
+   * by ingredient. Uses the recipe version snapshotted on each OrderItem at
+   * sale time (recipeVersion), so a later recipe edit never rewrites
+   * history; lines whose snapped version no longer matches the active
+   * recipe are excluded rather than silently producing wrong numbers.
+   * `usableLines` counts the sold lines that contributed, so callers can
+   * state how many lines lacked usable recipe history.
+   */
+  private async theoreticalFromSales(
+    branchId: string,
+    range: { gte: Date; lt: Date },
+  ) {
+    const orderItems = await this.prisma.orderItem.findMany({
+      where: {
+        order: { branchId, status: 'PAID', billedAt: range },
+        status: { not: 'CANCELLED' },
+        recipeVersion: { not: null },
+      },
+      select: {
+        quantity: true,
+        portionRatio: true,
+        recipeVersion: true,
+        menuItem: { select: { stockIngredientId: true } },
+      },
+    });
+
+    // One findMany for every stock ingredient on the sold lines (the same
+    // batching the order path uses); highest active version first wins.
+    const stockIngIds = [
+      ...new Set(
+        orderItems
+          .map((oi) => oi.menuItem.stockIngredientId)
+          .filter((id): id is string => id != null),
+      ),
+    ];
+    const recipes = stockIngIds.length
+      ? await this.prisma.productRecipe.findMany({
+          where: {
+            branchId,
+            outputIngredientId: { in: stockIngIds },
+            isActive: true,
+          },
+          include: {
+            lines: {
+              include: {
+                ingredient: { select: { id: true } },
+              },
+              orderBy: { id: 'asc' },
+            },
+          },
+          orderBy: [{ outputIngredientId: 'asc' }, { version: 'desc' }],
+        })
+      : [];
+    const recipeByStockIng = new Map<string, (typeof recipes)[number]>();
+    for (const r of recipes) {
+      if (!recipeByStockIng.has(r.outputIngredientId)) {
+        recipeByStockIng.set(r.outputIngredientId, r);
+      }
+    }
+
+    const byIngredient = new Map<
+      string,
+      { quantity: number; lineCount: number }
+    >();
+    let usableLines = 0;
+    for (const oi of orderItems) {
+      const stockIngId = oi.menuItem.stockIngredientId;
+      if (!stockIngId) continue;
+      const recipe = recipeByStockIng.get(stockIngId);
+      if (!recipe || recipe.version !== oi.recipeVersion) continue;
+      // Recipe lines are per `baseOutputQty` of the finished item.
+      const base = Number(recipe.baseOutputQty);
+      if (!(base > 0) || recipe.lines.length === 0) continue;
+      usableLines += 1;
+      const qty = (Number(oi.quantity) * Number(oi.portionRatio)) / base;
+      for (const line of recipe.lines) {
+        const existing = byIngredient.get(line.ingredientId) ?? {
+          quantity: 0,
+          lineCount: 0,
+        };
+        existing.quantity += qty * Number(line.quantity);
+        existing.lineCount += 1;
+        byIngredient.set(line.ingredientId, existing);
+      }
+    }
+    return { byIngredient, usableLines };
   }
 
   async run(
@@ -109,50 +345,29 @@ export class ReportsService {
     }
     if (to < from)
       throw new BadRequestException('"to" cannot be before "from"');
-    if (Date.parse(to) - Date.parse(from) > 366 * 86_400_000)
-      throw new BadRequestException('Choose a range of at most one year');
+    // Five years back covers every old invoice; the heavy per-bill report below is capped by rows instead.
+    if (Date.parse(to) - Date.parse(from) > 1830 * 86_400_000)
+      throw new BadRequestException('Choose a range of at most five years');
 
     const tz = await this.time.tzForBranch(branchId);
     const range = zonedRange(from, to, tz);
     const base = { key, title: entry.title };
-    const out = (columns: string[], rows: CsvValue[][]) => ({
+    const out = (
+      columns: string[],
+      rows: CsvValue[][],
+      totals?: CsvValue[],
+    ): ReportResult => ({
       ...base,
       columns,
       rows,
+      ...(totals ? { totals } : {}),
     });
+    const sumCol = (rows: CsvValue[][], i: number) =>
+      round2(rows.reduce((a, r) => a + Number(r[i] ?? 0), 0));
 
     switch (key) {
       case 'sales-daily': {
-        const orders = await this.prisma.order.findMany({
-          where: { branchId, status: 'PAID', billedAt: range },
-          select: {
-            billedAt: true,
-            totalAmount: true,
-            tipAmount: true,
-            taxAmount: true,
-            discountAmount: true,
-          },
-        });
-        const byDay = new Map<
-          string,
-          { n: number; sales: number; tax: number; disc: number; tips: number }
-        >();
-        for (const o of orders) {
-          const d = localDate(o.billedAt!, tz);
-          const row = byDay.get(d) ?? {
-            n: 0,
-            sales: 0,
-            tax: 0,
-            disc: 0,
-            tips: 0,
-          };
-          row.n++;
-          row.sales += Number(o.totalAmount) - Number(o.tipAmount);
-          row.tax += Number(o.taxAmount);
-          row.disc += Number(o.discountAmount);
-          row.tips += Number(o.tipAmount);
-          byDay.set(d, row);
-        }
+        const dailyRows = await this.salesDailyRows(branchId, range, tz);
         return out(
           [
             'Date',
@@ -162,17 +377,99 @@ export class ReportsService {
             'Discounts',
             'Tips',
           ],
-          [...byDay.entries()]
-            .sort()
-            .map(([d, r]) => [
-              d,
-              r.n,
-              round2(r.sales),
-              round2(r.tax),
-              round2(r.disc),
-              round2(r.tips),
-            ]),
+          dailyRows,
+          [
+            'Total',
+            dailyRows.reduce((a, r) => a + Number(r[1]), 0),
+            sumCol(dailyRows, 2),
+            sumCol(dailyRows, 3),
+            sumCol(dailyRows, 4),
+            sumCol(dailyRows, 5),
+          ],
         );
+      }
+
+      case 'invoices': {
+        const orders = await this.prisma.order.findMany({
+          where: { branchId, status: 'PAID', billedAt: range },
+          select: {
+            id: true,
+            orderNumber: true,
+            type: true,
+            billedAt: true,
+            subtotal: true,
+            discountAmount: true,
+            taxAmount: true,
+            tipAmount: true,
+            deliveryFee: true,
+            totalAmount: true,
+            guestName: true,
+            customer: { select: { name: true } },
+            table: { select: { number: true, name: true } },
+            createdBy: { select: { name: true } },
+            payments: { select: { method: true } },
+            refunds: { select: { amount: true } },
+          },
+          orderBy: { billedAt: 'asc' },
+          take: INVOICE_ROW_CAP + 1,
+        });
+        const truncated = orders.length > INVOICE_ROW_CAP;
+        if (truncated) orders.pop();
+        const rows: CsvValue[][] = orders.map((o) => {
+          const { minute } = localMinuteAndDay(o.billedAt!, tz);
+          const refunded = o.refunds.reduce((a, r) => a + Number(r.amount), 0);
+          return [
+            localDate(o.billedAt!, tz),
+            `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`,
+            o.orderNumber,
+            o.type.replace('_', ' ').toLowerCase(),
+            o.guestName ?? o.customer?.name ?? 'Walk-in',
+            o.table ? `T${o.table.number}` : '',
+            [...new Set(o.payments.map((p) => p.method))].join(' + '),
+            round2(Number(o.discountAmount)),
+            round2(Number(o.taxAmount)),
+            round2(Number(o.tipAmount)),
+            round2(Number(o.totalAmount)),
+            round2(refunded),
+            o.createdBy?.name ?? '',
+          ];
+        });
+        return {
+          ...out(
+            [
+              'Date',
+              'Time',
+              'Bill no.',
+              'Type',
+              'Customer',
+              'Table',
+              'Paid by',
+              'Discount',
+              'Tax included',
+              'Tips',
+              'Total',
+              'Refunded',
+              'Billed by',
+            ],
+            rows,
+            [
+              'Total',
+              '',
+              `${rows.length} bills${truncated ? ` (first ${INVOICE_ROW_CAP} only - narrow the dates)` : ''}`,
+              '',
+              '',
+              '',
+              '',
+              sumCol(rows, 7),
+              sumCol(rows, 8),
+              sumCol(rows, 9),
+              sumCol(rows, 10),
+              sumCol(rows, 11),
+              '',
+            ],
+          ),
+          rowOrderIds: orders.map((o) => o.id),
+        };
       }
 
       case 'sales-by-item':
@@ -254,14 +551,16 @@ export class ReportsService {
           _count: { _all: true },
           _sum: { amount: true },
         });
-        return out(
-          ['Method', 'Payments', 'Amount'],
-          g.map((r) => [
-            r.method,
-            r._count._all,
-            round2(Number(r._sum.amount ?? 0)),
-          ]),
-        );
+        const pmRows = g.map((r) => [
+          r.method,
+          r._count._all,
+          round2(Number(r._sum.amount ?? 0)),
+        ]);
+        return out(['Method', 'Payments', 'Amount'], pmRows, [
+          'Total',
+          pmRows.reduce((a, r) => a + Number(r[1]), 0),
+          sumCol(pmRows, 2),
+        ]);
       }
 
       case 'discounts': {
@@ -317,11 +616,13 @@ export class ReportsService {
       case 'peak-hours': {
         const orders = await this.prisma.order.findMany({
           where: { branchId, status: 'PAID', billedAt: range },
-          select: { createdAt: true, totalAmount: true },
+          select: { billedAt: true, totalAmount: true },
         });
         const cell = new Map<string, { n: number; sales: number }>();
         for (const o of orders) {
-          const { day, minute } = localMinuteAndDay(o.createdAt, tz);
+          // The range is filtered on billedAt; bucket on the same field so
+          // cross-midnight orders land in the day the report is asking about.
+          const { day, minute } = localMinuteAndDay(o.billedAt!, tz);
           const k = `${day}-${Math.floor(minute / 60)}`;
           const c = cell.get(k) ?? { n: 0, sales: 0 };
           c.n++;
@@ -528,22 +829,26 @@ export class ReportsService {
           select: {
             createdAt: true,
             billedAt: true,
+            totalAmount: true,
+            tipAmount: true,
             table: { select: { number: true, name: true } },
           },
         });
-        const by = new Map<string, { n: number; mins: number }>();
+        const by = new Map<string, { n: number; mins: number; rev: number }>();
         for (const o of orders) {
           const name = o.table?.name ?? `Table ${o.table?.number}`;
-          const r = by.get(name) ?? { n: 0, mins: 0 };
+          const r = by.get(name) ?? { n: 0, mins: 0, rev: 0 };
           r.n++;
           r.mins += (o.billedAt!.getTime() - o.createdAt.getTime()) / 60_000;
+          // Tips are staff money, not restaurant revenue (as in sales-daily).
+          r.rev += Number(o.totalAmount) - Number(o.tipAmount ?? 0);
           by.set(name, r);
         }
         return out(
-          ['Table', 'Orders', 'Avg minutes per order'],
+          ['Table', 'Orders', 'Revenue', 'Avg minutes per order'],
           [...by.entries()]
             .sort((a, b) => b[1].n - a[1].n)
-            .map(([n, r]) => [n, r.n, round2(r.mins / r.n)]),
+            .map(([n, r]) => [n, r.n, round2(r.rev), round2(r.mins / r.n)]),
         );
       }
 
@@ -619,6 +924,375 @@ export class ReportsService {
           [...by.entries()]
             .sort((a, b) => b[1].cost - a[1].cost)
             .map(([k, r]) => [k, r.n, round2(r.cost)]),
+        );
+      }
+
+      case 'production-variance': {
+        // Aggregate the complete range in PostgreSQL. Limiting source vouchers
+        // would silently turn a period report into a partial total.
+        const groups = await this.prisma.productionLine.groupBy({
+          by: ['ingredientId'],
+          where: {
+            role: 'INPUT',
+            entry: { branchId, status: 'POSTED', producedAt: range },
+          },
+          _sum: { expectedQuantity: true, quantity: true },
+          _count: { _all: true, expectedQuantity: true },
+        });
+        const ingredients = await this.prisma.ingredient.findMany({
+          where: { branchId, id: { in: groups.map((g) => g.ingredientId) } },
+          select: { id: true, name: true, unit: true },
+        });
+        const byId = new Map(ingredients.map((i) => [i.id, i]));
+        const rows = groups.map((g) => {
+          const ingredient = byId.get(g.ingredientId)!;
+          // A voucher contains at most one input line per ingredient. Count
+          // recorded expectations (including zero), not just their SQL sum.
+          const missing = g._count._all - g._count.expectedQuantity;
+          const actual = g._sum.quantity ?? new Prisma.Decimal(0);
+          const expected = missing === 0 ? g._sum.expectedQuantity : null;
+          const variance = expected === null ? null : actual.minus(expected);
+          return [
+            ingredient.name,
+            ingredient.unit,
+            expected?.toDecimalPlaces(3).toNumber() ?? null,
+            actual.toDecimalPlaces(3).toNumber(),
+            variance?.toDecimalPlaces(3).toNumber() ?? null,
+            expected?.gt(0)
+              ? variance!.div(expected).mul(100).toDecimalPlaces(2).toNumber()
+              : null,
+            g._count._all,
+            missing,
+          ];
+        });
+        rows.sort((a, b) => {
+          // Known variances first, largest absolute quantity first; stable
+          // ingredient names break ties. Unknown is never a numeric zero.
+          if (a[4] === null && b[4] !== null) return 1;
+          if (b[4] === null && a[4] !== null) return -1;
+          return (
+            Math.abs(Number(b[4])) - Math.abs(Number(a[4])) ||
+            String(a[0]).localeCompare(String(b[0]))
+          );
+        });
+        // There is no meaningful grand total across ingredients/stock units.
+        return out(
+          [
+            'Ingredient',
+            'Unit',
+            'Expected qty',
+            'Actual qty',
+            'Variance',
+            'Variance %',
+            'Vouchers',
+            'Vouchers without expected qty',
+          ],
+          rows,
+        );
+      }
+
+      case 'sales-variance': {
+        // Theoretical ingredient usage implied by paid sales vs what the stock
+        // ledger actually consumed, per ingredient over the date range.
+        // Theoretical uses the recipe version snapshotted on each OrderItem at
+        // sale time (recipeVersion), so a later recipe edit never rewrites
+        // history; lines whose snapped version no longer matches the active
+        // recipe are excluded rather than silently producing wrong numbers.
+        const [theoretical, stockMovements, ingredients] = await Promise.all([
+          this.theoreticalFromSales(branchId, range),
+          // Aggregate in PostgreSQL: only raw material used by production
+          // counts as actual usage, and a busy branch has many movements.
+          this.prisma.stockMovement.groupBy({
+            by: ['ingredientId'],
+            where: { branchId, createdAt: range, type: 'PRODUCTION_USE' },
+            _sum: { quantity: true },
+          }),
+          this.prisma.ingredient.findMany({
+            where: { branchId },
+            select: { id: true, name: true, unit: true },
+          }),
+        ]);
+        const ingById = new Map(
+          ingredients.map((i) => [i.id, { name: i.name, unit: i.unit }]),
+        );
+
+        // Theoretical: Σ(OrderItem.quantity × portionRatio × recipeLine.quantity)
+        // grouped by ingredient, at the recipe version snapped at sale time.
+        const theoreticalByIng = new Map(
+          [...theoretical.byIngredient].map(
+            ([k, v]) =>
+              [k, { theoretical: v.quantity, lineCount: v.lineCount }] as const,
+          ),
+        );
+
+        // Actual: raw material used up by production entries (net of reversals).
+        const actualByIng = new Map<string, { quantity: number }>();
+        for (const m of stockMovements) {
+          actualByIng.set(m.ingredientId, {
+            quantity: Math.abs(Number(m._sum.quantity ?? 0)),
+          });
+        }
+
+        // Union of ingredients with either theoretical or actual usage.
+        const allKeys = new Set([
+          ...theoreticalByIng.keys(),
+          ...actualByIng.keys(),
+        ]);
+        const rows = [...allKeys].map((key) => {
+          const t = theoreticalByIng.get(key);
+          const a = actualByIng.get(key);
+          const info = ingById.get(key) ?? { name: key, unit: '' };
+          const theoretical = t?.theoretical ?? 0;
+          const actual = a?.quantity ?? 0;
+          const variance = actual - theoretical;
+          return [
+            info.name,
+            info.unit,
+            round2(theoretical),
+            round2(actual),
+            round2(variance),
+            theoretical > 0 ? round2((variance / theoretical) * 100) : 0,
+            t?.lineCount ?? 0,
+          ];
+        });
+        rows.sort((a, b) => Math.abs(Number(b[4])) - Math.abs(Number(a[4])));
+
+        return out(
+          [
+            'Ingredient',
+            'Unit',
+            'Theoretical (from sales)',
+            'Actual (stock ledger)',
+            'Variance',
+            'Variance %',
+            'Order lines',
+          ],
+          rows,
+        );
+      }
+
+      case 'counts-variance': {
+        // Actual vs theoretical usage BETWEEN two physical stock counts:
+        // actual usage is what physically disappeared between the counts
+        // (opening + received - sent back - closing), theoretical is what
+        // paid sales imply at the recipes snapshotted when sold. The two
+        // are independent: the ledger's book usages (CONSUMPTION /
+        // PRODUCTION_USE) and recorded waste are shown alongside so a
+        // manager can see how much of the variance the book already
+        // explains. Stock-take correction adjustments (note "Stock
+        // take: ...") are excluded from Received — including them would
+        // double-count the counted snapshots themselves — and reported
+        // in their own column instead.
+        const countedOf = (lines: unknown): Map<string, number> => {
+          const map = new Map<string, number>();
+          if (!Array.isArray(lines)) return map;
+          for (const line of lines) {
+            if (typeof line !== 'object' || line === null) continue;
+            const l = line as { ingredientId?: unknown; counted?: unknown };
+            if (typeof l.ingredientId !== 'string') continue;
+            const counted = Number(l.counted);
+            if (Number.isFinite(counted)) map.set(l.ingredientId, counted);
+          }
+          return map;
+        };
+        const takes = await this.prisma.stockTake.findMany({
+          where: { branchId, takenAt: { lte: range.lt } },
+          orderBy: { takenAt: 'asc' },
+          select: { takenAt: true, lines: true },
+        });
+        const openingTake =
+          [...takes].reverse().find((t) => t.takenAt <= range.gte) ?? null;
+        if (!openingTake) {
+          throw new BadRequestException(
+            'No stock count on or before the start date. Take a physical count first, or start the period on a count date.',
+          );
+        }
+        const closingTake =
+          [...takes].reverse().find((t) => t.takenAt > openingTake.takenAt) ??
+          null;
+        if (!closingTake) {
+          throw new BadRequestException(
+            'No later stock count by the end date. Take a physical count, or widen the period to include the next count.',
+          );
+        }
+        const opening = countedOf(openingTake.lines);
+        const closing = countedOf(closingTake.lines);
+        const period = { gte: openingTake.takenAt, lt: closingTake.takenAt };
+        const movementRange = {
+          gt: openingTake.takenAt,
+          lte: closingTake.takenAt,
+        };
+
+        const [
+          theoretical,
+          movements,
+          takeAdjustments,
+          ingredients,
+          totalSalesLines,
+        ] = await Promise.all([
+          this.theoreticalFromSales(branchId, period),
+          this.prisma.stockMovement.groupBy({
+            by: ['ingredientId', 'type'],
+            where: {
+              branchId,
+              createdAt: movementRange,
+              type: {
+                in: [
+                  'RECEIPT',
+                  'PRODUCTION',
+                  'REVERSAL',
+                  'PURCHASE_RETURN',
+                  'CONSUMPTION',
+                  'PRODUCTION_USE',
+                  'WASTE',
+                  'ADJUSTMENT',
+                ],
+              },
+            },
+            _sum: { quantity: true },
+          }),
+          this.prisma.stockMovement.groupBy({
+            by: ['ingredientId'],
+            where: {
+              branchId,
+              createdAt: movementRange,
+              type: 'ADJUSTMENT',
+              note: { startsWith: 'Stock take:' },
+            },
+            _sum: { quantity: true },
+          }),
+          this.prisma.ingredient.findMany({
+            where: { branchId },
+            select: { id: true, name: true, unit: true },
+          }),
+          this.prisma.orderItem.count({
+            where: {
+              order: { branchId, status: 'PAID', billedAt: period },
+              status: { not: 'CANCELLED' },
+            },
+          }),
+        ]);
+        const ingById = new Map(
+          ingredients.map((i) => [i.id, { name: i.name, unit: i.unit }]),
+        );
+        const takeAdjByIng = new Map<string, number>();
+        for (const a of takeAdjustments) {
+          takeAdjByIng.set(a.ingredientId, Number(a._sum.quantity ?? 0));
+        }
+        interface Agg {
+          received: number;
+          sentBack: number;
+          bookUsage: number;
+          waste: number;
+          adjustments: number;
+        }
+        const aggByIng = new Map<string, Agg>();
+        const aggOf = (id: string): Agg => {
+          const existing = aggByIng.get(id) ?? {
+            received: 0,
+            sentBack: 0,
+            bookUsage: 0,
+            waste: 0,
+            adjustments: 0,
+          };
+          aggByIng.set(id, existing);
+          return existing;
+        };
+        for (const m of movements) {
+          const qty = Number(m._sum.quantity ?? 0);
+          const agg = aggOf(m.ingredientId);
+          if (
+            m.type === 'RECEIPT' ||
+            m.type === 'PRODUCTION' ||
+            m.type === 'REVERSAL'
+          ) {
+            agg.received += qty;
+          } else if (m.type === 'PURCHASE_RETURN') {
+            agg.sentBack += Math.abs(qty);
+          } else if (m.type === 'CONSUMPTION' || m.type === 'PRODUCTION_USE') {
+            agg.bookUsage += Math.abs(qty);
+          } else if (m.type === 'WASTE') {
+            agg.waste += Math.abs(qty);
+          } else if (m.type === 'ADJUSTMENT') {
+            agg.adjustments += qty;
+          }
+        }
+
+        const allKeys = new Set([
+          ...opening.keys(),
+          ...closing.keys(),
+          ...theoretical.byIngredient.keys(),
+          ...aggByIng.keys(),
+        ]);
+        const rows = [...allKeys].map((key) => {
+          const info = ingById.get(key) ?? { name: key, unit: '' };
+          const openQty = opening.get(key);
+          const closeQty = closing.get(key);
+          const agg = aggOf(key);
+          // Manual (non-stock-take) adjustments are real stock in/out, so
+          // they belong in Received; take corrections are reported apart.
+          const manualAdj = agg.adjustments - (takeAdjByIng.get(key) ?? 0);
+          const received = agg.received + manualAdj;
+          // Actual usage is unknown (never zero) unless the ingredient was
+          // counted at BOTH ends: an uncounted ingredient cannot be
+          // reconciled, however much theory or ledger says about it.
+          const actual =
+            openQty === undefined || closeQty === undefined
+              ? null
+              : openQty + received - agg.sentBack - closeQty;
+          const theoreticalQty =
+            theoretical.byIngredient.get(key)?.quantity ?? 0;
+          const variance = actual === null ? null : actual - theoreticalQty;
+          return [
+            info.name,
+            info.unit,
+            openQty === undefined ? null : round2(openQty),
+            round2(received),
+            round2(agg.sentBack),
+            closeQty === undefined ? null : round2(closeQty),
+            actual === null ? null : round2(actual),
+            round2(theoreticalQty),
+            round2(agg.bookUsage),
+            round2(agg.waste),
+            round2(takeAdjByIng.get(key) ?? 0),
+            variance === null ? null : round2(variance),
+            variance === null || theoreticalQty <= 0
+              ? null
+              : round2((variance / theoreticalQty) * 100),
+          ];
+        });
+        rows.sort((a, b) => {
+          if (a[11] === null && b[11] !== null) return 1;
+          if (b[11] === null && a[11] !== null) return -1;
+          return (
+            Math.abs(Number(b[11] ?? 0)) - Math.abs(Number(a[11] ?? 0)) ||
+            String(a[0]).localeCompare(String(b[0]))
+          );
+        });
+
+        return out(
+          [
+            'Ingredient',
+            'Unit',
+            'Opening counted',
+            'Received',
+            'Sent back',
+            'Closing counted',
+            'Actual usage',
+            'Theoretical (from sales)',
+            'Book usage (ledger)',
+            'Waste recorded',
+            'Count corrections',
+            'Variance',
+            'Variance %',
+          ],
+          rows,
+          [
+            'Sales lines between counts',
+            totalSalesLines,
+            'without usable recipe',
+            totalSalesLines - theoretical.usableLines,
+          ],
         );
       }
 

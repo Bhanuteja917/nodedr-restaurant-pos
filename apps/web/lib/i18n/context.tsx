@@ -1,23 +1,67 @@
 "use client";
 
-// Lightweight client-side i18n (2026-09-27) — no routing/middleware
-// involved, since this dashboard is a client-rendered SPA-style app and
-// the QR ordering page is the one page a guest actually reads in their
-// own language. A locale is just a piece of client state, persisted to
-// localStorage so it survives a refresh, with a small dictionary lookup.
-//
-// Extending this: add a namespaced key (e.g. "menu.addItem") to every file
-// in ./dictionaries, then call t("menu.addItem") wherever the English
-// literal used to be. See nav-items.ts / sidebar-nav.tsx and
-// app/order/[qrToken]/page.tsx for the two places this is wired up so far.
-
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { DEFAULT_LOCALE, isLocale, type Locale } from "./locales";
+import { DEFAULT_LOCALE, isLocale, localeDirection, type Locale } from "./locales";
+import { formatMessage, type MessageValues } from "./message";
 import en from "./dictionaries/en.json";
 import es from "./dictionaries/es.json";
 import fr from "./dictionaries/fr.json";
+import it from "./dictionaries/it.json";
+import pt from "./dictionaries/pt.json";
 
-const DICTIONARIES: Record<Locale, Record<string, string>> = { en, es, fr };
+type Dictionary = Record<string, string>;
+
+// English and the first translations ship in the main bundle. Every other language is
+// fetched the first time someone picks it, so a guest only downloads the one they read.
+const dictionaries = new Map<Locale, Dictionary>(
+  Object.entries({ en, es, fr, it, pt }) as [Locale, Dictionary][],
+);
+const loaders: Partial<Record<Locale, () => Promise<{ default: Dictionary }>>> = {
+  zh: () => import("./dictionaries/zh.json"),
+  hi: () => import("./dictionaries/hi.json"),
+  ar: () => import("./dictionaries/ar.json"),
+  bn: () => import("./dictionaries/bn.json"),
+  ru: () => import("./dictionaries/ru.json"),
+  ur: () => import("./dictionaries/ur.json"),
+  id: () => import("./dictionaries/id.json"),
+  de: () => import("./dictionaries/de.json"),
+  ja: () => import("./dictionaries/ja.json"),
+  mr: () => import("./dictionaries/mr.json"),
+  te: () => import("./dictionaries/te.json"),
+  tr: () => import("./dictionaries/tr.json"),
+  ta: () => import("./dictionaries/ta.json"),
+  vi: () => import("./dictionaries/vi.json"),
+  ko: () => import("./dictionaries/ko.json"),
+};
+const pending = new Map<Locale, Promise<void>>();
+
+function loadDictionary(locale: Locale): Promise<void> {
+  const load = loaders[locale];
+  if (dictionaries.has(locale) || !load) return Promise.resolve();
+  let request = pending.get(locale);
+  if (!request) {
+    request = load().then(
+      (module) => { dictionaries.set(locale, module.default); },
+      // A failed download (offline, flaky wifi) must be retried on the next pick.
+      () => { pending.delete(locale); },
+    );
+    pending.set(locale, request);
+  }
+  return request;
+}
+
+/** The locale's messages, or undefined while its file is still downloading. */
+function useDictionary(locale: Locale): Dictionary | undefined {
+  const [, setReady] = useState(0);
+  useEffect(() => {
+    if (dictionaries.has(locale)) return;
+    let active = true;
+    void loadDictionary(locale).then(() => { if (active) setReady((n) => n + 1); });
+    return () => { active = false; };
+  }, [locale]);
+  return dictionaries.get(locale);
+}
+
 const STORAGE_KEY = "nodedr-locale";
 
 function detectBrowserLocale(): Locale {
@@ -29,10 +73,12 @@ function detectBrowserLocale(): Locale {
   return DEFAULT_LOCALE;
 }
 
+export type Translate = (key: string, vars?: MessageValues) => string;
+
 interface I18nContextValue {
   locale: Locale;
   setLocale: (locale: Locale) => void;
-  t: (key: string, vars?: Record<string, string | number>) => string;
+  t: Translate;
 }
 
 const I18nContext = createContext<I18nContextValue | null>(null);
@@ -71,20 +117,36 @@ export function I18nProvider({
     [fixedLocale],
   );
 
-  const t = useCallback(
-    (key: string, vars?: Record<string, string | number>) => {
-      const template = DICTIONARIES[locale][key] ?? DICTIONARIES[DEFAULT_LOCALE][key] ?? key;
-      if (!vars) return template;
-      return Object.entries(vars).reduce(
-        (out, [name, value]) => out.replaceAll(`{${name}}`, String(value)),
-        template,
-      );
-    },
-    [locale],
-  );
+  return <LocaleMessages locale={locale} setLocale={setLocale}>{children}</LocaleMessages>;
+}
 
-  const value = useMemo(() => ({ locale, setLocale, t }), [locale, setLocale, t]);
-
+// A staff route can supply its larger catalog while sharing the picker and its saved preference.
+export function LocaleMessages({
+  children, locale, setLocale, messages,
+}: {
+  children: React.ReactNode;
+  locale: Locale;
+  setLocale: (locale: Locale) => void;
+  messages?: Record<string, string>;
+}) {
+  const loaded = useDictionary(locale);
+  useEffect(() => {
+    const root = document.documentElement;
+    const previous = root.dir;
+    root.dir = localeDirection(locale);
+    return () => { root.dir = previous; };
+  }, [locale]);
+  const value = useMemo<I18nContextValue>(() => {
+    const dictionary = loaded ?? {};
+    const english = dictionaries.get(DEFAULT_LOCALE)!;
+    const t = (key: string, vars?: MessageValues) => {
+      const source = messages && Object.hasOwn(messages, key) ? messages[key]
+        : Object.hasOwn(dictionary, key) ? dictionary[key]
+        : Object.hasOwn(english, key) ? english[key] : key;
+      return formatMessage(source, vars);
+    };
+    return { locale, setLocale, t };
+  }, [locale, setLocale, messages, loaded]);
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useI18n } from "@/lib/i18n/context";
+import { useEffect, useState } from "react";
 import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,9 +22,51 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { useCustomers, type Customer } from "@/hooks/use-customers";
 import { useCreateReservation } from "@/hooks/use-reservations";
 import type { RestaurantTable } from "@/hooks/use-tables";
 import { ApiError } from "@/lib/api";
+
+// Returning-guest suggestions for the booking phone field, mounted only
+// once a debounced number exists so the customers query never fires for
+// an empty search. Tap-to-pick only: partial numbers suggest, nothing
+// auto-fills. Roles without customers.manage simply get no suggestions
+// (the query errors silently) and keep typing free text.
+function PhoneSuggestions({
+  branchId,
+  debouncedDigits,
+  currentDigits,
+  onPick,
+}: {
+  branchId: string | null;
+  debouncedDigits: string;
+  currentDigits: string;
+  onPick: (customer: Customer) => void;
+}) {
+  const { data } = useCustomers(branchId, debouncedDigits);
+  const suggestions = (data ?? [])
+    .filter((c) => {
+      const stored = (c.phone ?? "").replace(/\D/g, "");
+      return stored !== "" && stored.includes(currentDigits);
+    })
+    .slice(0, 5);
+  if (suggestions.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-1" role="group" aria-live="polite">
+      {suggestions.map((c) => (
+        <button
+          key={c.id}
+          type="button"
+          className="flex w-full flex-col items-start rounded-md border border-border bg-card px-2.5 py-1.5 text-left text-xs transition-colors hover:border-primary/50 hover:bg-secondary"
+          onClick={() => onPick(c)}
+        >
+          <span className="font-medium text-foreground">{c.name ?? c.phone}</span>
+          {c.phone && <span className="text-muted-foreground">{c.phone}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function defaultDateTimeLocal() {
   const d = new Date(Date.now() + 60 * 60 * 1000);
@@ -38,6 +81,7 @@ export function AddReservationDialog({
   branchId: string | null;
   tables: RestaurantTable[];
 }) {
+  const { t: translate } = useI18n();
   const [open, setOpen] = useState(false);
   const [customerName, setCustomerName] = useState("");
   const [phone, setPhone] = useState("");
@@ -48,9 +92,23 @@ export function AddReservationDialog({
 
   const createReservation = useCreateReservation(branchId);
 
+  // Debounced phone digits for the returning-guest suggestions; the
+  // picked key hides them until the typed number changes again.
+  const phoneDigits = phone.replace(/\D/g, "");
+  const [debouncedPhone, setDebouncedPhone] = useState("");
+  const [pickedGuestKey, setPickedGuestKey] = useState("");
+  useEffect(() => {
+    const t = setTimeout(
+      () => setDebouncedPhone(phoneDigits.length >= 4 ? phoneDigits : ""),
+      200,
+    );
+    return () => clearTimeout(t);
+  }, [phoneDigits]);
+
   const reset = () => {
     setCustomerName("");
     setPhone("");
+    setPickedGuestKey("");
     setGuestCount("2");
     setReservedAt(defaultDateTimeLocal());
     setTableId("");
@@ -71,27 +129,27 @@ export function AddReservationDialog({
       },
       {
         onSuccess: () => {
-          toast.success(`Reservation added for ${customerName}`);
+          toast.success(translate("Reservation added for {customerName}", { customerName }));
           setOpen(false);
           reset();
         },
         onError: (err) =>
-          toast.error(err instanceof ApiError ? err.message : "Could not add reservation"),
+          toast.error(err instanceof ApiError ? err.message : translate("Could not add reservation")),
       },
     );
   };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button size="sm">New reservation</Button>} />
+      <DialogTrigger render={<Button size="sm">{translate("New reservation")}</Button>} />
       <DialogContent className="sm:max-w-md">
         <form onSubmit={onSubmit} className="flex flex-col gap-4">
           <DialogHeader>
-            <DialogTitle>New reservation</DialogTitle>
+            <DialogTitle>{translate("New reservation")}</DialogTitle>
           </DialogHeader>
 
           <div className="flex flex-col gap-2">
-            <Label htmlFor="r-name">Customer name</Label>
+            <Label htmlFor="r-name">{translate("Customer name")}</Label>
             <Input
               id="r-name"
               value={customerName}
@@ -103,11 +161,24 @@ export function AddReservationDialog({
 
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col gap-2">
-              <Label htmlFor="r-phone">Phone</Label>
+              <Label htmlFor="r-phone">{translate("Phone")}</Label>
               <Input id="r-phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
+              {debouncedPhone.length >= 4 &&
+                !pickedGuestKey.startsWith(`${phoneDigits}:`) && (
+                  <PhoneSuggestions
+                    branchId={branchId}
+                    debouncedDigits={debouncedPhone}
+                    currentDigits={phoneDigits}
+                    onPick={(c) => {
+                      if (c.name) setCustomerName(c.name);
+                      if (c.phone) setPhone(c.phone);
+                      setPickedGuestKey(`${phoneDigits}:${c.id}`);
+                    }}
+                  />
+                )}
             </div>
             <div className="flex flex-col gap-2">
-              <Label htmlFor="r-guests">Guests</Label>
+              <Label htmlFor="r-guests">{translate("Guests")}</Label>
               <Input
                 id="r-guests"
                 type="number"
@@ -120,7 +191,7 @@ export function AddReservationDialog({
           </div>
 
           <div className="flex flex-col gap-2">
-            <Label htmlFor="r-when">Date & time</Label>
+            <Label htmlFor="r-when">{translate("Date & time")}</Label>
             <Input
               id="r-when"
               type="datetime-local"
@@ -131,15 +202,15 @@ export function AddReservationDialog({
           </div>
 
           <div className="flex flex-col gap-2">
-            <Label>Table (optional)</Label>
+            <Label>{translate("Table (optional)")}</Label>
             <Select value={tableId} onValueChange={(v) => setTableId(v ?? "")}>
               <SelectTrigger>
-                <SelectValue placeholder="No table assigned yet" />
+                <SelectValue placeholder={translate("No table assigned yet")} />
               </SelectTrigger>
               <SelectContent>
                 {tables.map((t) => (
                   <SelectItem key={t.id} value={t.id}>
-                    {t.name ?? `Table ${t.number}`}
+                    {t.name ?? translate("Table {number}", { number: t.number })}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -147,7 +218,7 @@ export function AddReservationDialog({
           </div>
 
           <div className="flex flex-col gap-2">
-            <Label htmlFor="r-notes">Special requests</Label>
+            <Label htmlFor="r-notes">{translate("Special requests")}</Label>
             <Textarea
               id="r-notes"
               value={specialRequests}
@@ -158,7 +229,7 @@ export function AddReservationDialog({
 
           <DialogFooter>
             <Button type="submit" disabled={createReservation.isPending}>
-              {createReservation.isPending ? "Saving…" : "Save reservation"}
+              {createReservation.isPending ? translate("Saving…") : translate("Save reservation")}
             </Button>
           </DialogFooter>
         </form>

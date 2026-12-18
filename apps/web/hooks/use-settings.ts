@@ -18,6 +18,9 @@ export interface RestaurantSettings {
   timezone: string;
   upiVpa: string | null;
   upiPayeeName: string | null;
+  qrScheme: "UPI" | "PIX" | "EPC" | "QRIS" | null;
+  qrAccount: string | null;
+  qrPayeeCity: string | null;
   loyaltyPointValue: string;
   loyaltyEarnPerCurrency: number;
   referralEnabled: boolean;
@@ -42,6 +45,11 @@ export interface BranchSettings {
   taxMode: TaxMode;
   taxLabel: string | null;
   taxId: string | null;
+  serviceChargePercent: string;
+  serviceChargeFlat: string;
+  ticketMode: "KDS" | "BILL_ONLY";
+  kdsFastFlow: boolean;
+  customerOrderingPaused: boolean;
   autoConfirmOrders: boolean;
   autoConfirmReservations: boolean;
   kioskToken: string | null;
@@ -54,6 +62,10 @@ export interface BranchSettings {
   printerConnection: "USB" | "NETWORK";
   printerHost: string | null;
   printerPort: number;
+  printerName: string | null;
+  reservationEmailsEnabled: boolean;
+  reservationRemindersEnabled: boolean;
+  reservationReminderLeadHours: number;
 }
 
 export function useSettings(branchId: string | null) {
@@ -73,12 +85,12 @@ export function useSettings(branchId: string | null) {
 export type DisplayRestaurant = Pick<
   RestaurantSettings,
   | "id" | "name" | "legalName" | "logoUrl" | "currency" | "timezone"
-  | "upiVpa" | "upiPayeeName" | "loyaltyPointValue" | "loyaltyEarnPerCurrency" | "referralEnabled" | "referralSharerPoints" | "referralReferredPoints" | "referralMinPurchase" | "onlineMinOrderAmount" | "onlinePriceAdjustKind" | "onlinePriceAdjustValue"
+  | "upiVpa" | "upiPayeeName" | "qrScheme" | "qrAccount" | "qrPayeeCity" | "loyaltyPointValue" | "loyaltyEarnPerCurrency" | "referralEnabled" | "referralSharerPoints" | "referralReferredPoints" | "referralMinPurchase" | "onlineMinOrderAmount" | "onlinePriceAdjustKind" | "onlinePriceAdjustValue"
   | "maxManualDiscountPercent" | "requireDiscountReason"
 >;
 export type DisplayBranch = Pick<
   BranchSettings,
-  "id" | "name" | "address" | "phone" | "gstNumber" | "country" | "taxRegime" | "taxMode" | "taxLabel" | "taxId" | "counterMode"
+  | "id" | "name" | "address" | "phone" | "gstNumber" | "country" | "taxRegime" | "taxMode" | "taxLabel" | "taxId" | "ticketMode" | "kdsFastFlow" | "customerOrderingPaused" | "counterMode"
 >;
 
 export function useDisplaySettings(branchId: string | null) {
@@ -92,11 +104,12 @@ export function useDisplaySettings(branchId: string | null) {
   });
 }
 
-export function useUpdateRestaurantSettings(branchId: string | null) {
+export function useUpdateRestaurantSettings() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (dto: RestaurantSettingsDto) => api.patch("/settings/restaurant", dto),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["settings", branchId] }),
+    // Currency and time zone belong to the restaurant and affect every branch.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["settings"] }),
   });
 }
 

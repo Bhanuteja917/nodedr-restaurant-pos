@@ -151,10 +151,17 @@ on under "Show on website", with each item's modifier groups (the
 `modifierIds` you may send when ordering) and its optional ordering window
 (`availableFrom` / `availableTo`, `"HH:mm"`). Contains no customer data.
 
+Items can also have a temporary sales pause. If `pausedUntil` is in the future,
+disable ordering for that item and display the return time using the response's
+`timezone`. A null or elapsed deadline means the temporary pause is over.
+If a pause starts after the menu loads, submitting the item returns HTTP 409
+with code `ITEM_UNAVAILABLE`. Refresh the menu before retrying.
+
 ```json
 {
   "locationId": "...",
   "locationName": "Main Branch",
+  "timezone": "Asia/Kolkata",
   "categories": [
     {
       "id": "...", "name": "Starters",
@@ -162,7 +169,7 @@ on under "Show on website", with each item's modifier groups (the
         {
           "id": "...", "name": "Spring Rolls", "price": "199", "taxRatePercent": "5",
           "isVeg": true, "spiceLevel": "NONE", "allergens": [],
-          "availableFrom": null, "availableTo": null,
+          "availableFrom": null, "availableTo": null, "pausedUntil": null,
           "modifierGroups": [
             { "id": "...", "name": "Dip", "minSelect": 0, "maxSelect": 1, "isRequired": false,
               "modifiers": [{ "id": "...", "name": "Sweet chilli", "priceAdjustment": "20", "isDefault": false }] }
@@ -173,6 +180,35 @@ on under "Show on website", with each item's modifier groups (the
   ]
 }
 ```
+
+#### Optional allergen information
+
+When a branch enables allergen declarations, menu items and modifiers also contain `allergenInformation`:
+
+```json
+{
+  "enabled": true,
+  "complete": false,
+  "results": [
+    { "code": "milk", "name": "Milk", "state": "PRESENT" },
+    { "code": "peanuts", "name": "Peanuts", "state": "UNKNOWN" }
+  ],
+  "legacyWarnings": [],
+  "capturedAt": "2026-12-01T12:00:00.000Z",
+  "validUntil": "2026-12-08T12:00:00.000Z",
+  "includesAlternatives": false
+}
+```
+
+States are `PRESENT`, `MAY_CONTAIN`, `DECLARED_ABSENT` and `UNKNOWN`. Preserve positive warnings even when
+`complete` is false. Combine selected modifiers with the base item; never subtract warnings for removal options.
+An empty legacy `allergens` array, missing structured field or incomplete summary is not evidence of absence.
+This field is omitted when the feature is disabled. Existing `allergens` remains compatible.
+
+The response contains no supplier documents, source references, reviewer identities or staff evidence history.
+Treat `capturedAt` as a snapshot time, refresh the menu and tell guests to verify their requirements with staff.
+Never label a dish safe or allergen-free based on this field. Professional/local workflow validation remains pending;
+see [limitations and operator responsibilities](ALLERGENS.md).
 
 ### `POST /locations/:branchId/orders`
 
@@ -205,6 +241,7 @@ curl -X POST https://api.example.com/api/v1/integrations/locations/<branchId>/or
 | `scheduledFor` | optional requested time, ISO 8601, at least 10 minutes ahead |
 | `notes` | optional, up to 500 chars |
 | `items` | 1-50 lines; `quantity` 1-99; up to 20 `modifierIds`; `kitchenNote` up to 200 |
+| `items[].comboSelections` | optional; on a customer-choice combo, the picks as `[{ "componentItemId": "...", "quantity": 2 }]` — the same component may repeat, and the quantities must sum between the combo's minimum and maximum (the server validates and refuses otherwise) |
 
 **Totals are always computed by the server** from the current menu, modifier
 prices, tax settings and the location's delivery zone. Any price, total, fee
@@ -228,7 +265,7 @@ The response is the order in the shape below (without customer details):
   "status": "OPEN", "acceptance": "PENDING", "kitchenStatus": [],
   "createdAt": "...", "scheduledFor": null, "notes": null,
   "items": [{ "name": "Margherita", "quantity": 2, "unitPrice": 200, "lineTotal": 400,
-              "kitchenNote": null, "modifiers": [] }],
+              "kitchenNote": null, "modifiers": [], "comboComponents": [] }],
   "totals": { "subtotal": 400, "tax": 19.05, "discount": 0, "deliveryFee": 40, "total": 440, "paid": 0 },
   "fulfillment": { "deliveryStatus": "UNASSIGNED", "etaAt": "...", "deliveredAt": null }
 }
@@ -237,7 +274,9 @@ The response is the order in the shape below (without customer details):
 `fulfillment` is `null` for takeaway. `acceptance` is `PENDING`, `ACCEPTED` or
 `REJECTED`; `status` is `OPEN`, `BILLED`, `PAID` or `CANCELLED`;
 `deliveryStatus` is `UNASSIGNED`, `ASSIGNED`, `PICKED_UP`, `DELIVERED` or
-`FAILED`. Prices are tax-inclusive (see ARCHITECTURE.md).
+`FAILED`. Prices are tax-inclusive (see ARCHITECTURE.md). On a customer-choice
+combo line, `comboComponents` lists the picks frozen at sale time
+(`[{ "name": "...", "quantity": 2 }]` per combo unit); it is empty on other lines.
 
 ### `POST /locations/:branchId/rewards`
 
@@ -318,6 +357,10 @@ found (also: an order this key did not place), `400` invalid request body
 `413` body over 100 KB, `422` idempotency key reused with a different request, `429` rate limited (see `Retry-After`). Error bodies are
 `{ "message": "...", "error": "...", "statusCode": ... }`.
 
+For an oversized JSON request, the response contains `statusCode: 413`,
+`error: "Payload Too Large"` and `message: "request entity too large"`.
+Reduce the payload before retrying. The configured `BODY_LIMIT` applies here.
+
 ### Rate limits
 
 Each integration key is limited to **30 write requests/minute** (placing
@@ -391,6 +434,8 @@ function verify(secret, rawBody, header) {
 Campaign email is sent through your own SMTP server. Set on the backend:
 `SMTP_URL=smtp://user:pass@host:587` and `SMTP_FROM="My Cafe <hello@mycafe.com>"`.
 Without them, email campaigns refuse to send (nothing is queued silently).
+
+For a step-by-step example, see the [SendLayer SMTP setup guide](sendlayer-email.md). SendLayer sponsors OrderRestro and is one optional provider; you may use another SMTP service. SendLayer does not permit bulk promotional campaigns under its acceptable-use policy.
 
 ## Two-factor authentication
 

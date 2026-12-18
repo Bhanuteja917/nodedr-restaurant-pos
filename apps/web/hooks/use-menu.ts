@@ -1,6 +1,6 @@
 "use client";
 
-import type { MenuCategoryDto, MenuItemDto } from "@nodedr-restaurant/types";
+import type { MenuCategoryDto, MenuItemDto, MenuItemPauseDto } from "@nodedr-restaurant/types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 
@@ -23,6 +23,7 @@ export interface Modifier {
   name: string;
   priceAdjustment: string;
   isDefault: boolean;
+  sortOrder?: number;
 }
 
 export interface ModifierGroup {
@@ -32,20 +33,50 @@ export interface ModifierGroup {
   maxSelect: number;
   isRequired: boolean;
   modifiers: Modifier[];
+  /** Present on the group list: how many menu items use this group. */
+  _count?: { menuItems: number };
 }
+
+export type SpiceLevel = "NONE" | "MILD" | "MEDIUM" | "HOT" | "EXTRA_HOT";
+
+export const SPICE_LEVELS: { value: SpiceLevel; label: string }[] = [
+  { value: "NONE", label: "None" },
+  { value: "MILD", label: "Mild" },
+  { value: "MEDIUM", label: "Medium" },
+  { value: "HOT", label: "Hot" },
+  { value: "EXTRA_HOT", label: "Extra hot" },
+];
 
 export interface MenuItem {
   id: string;
   categoryId: string;
   stationId: string | null;
   name: string;
+  description: string | null;
   imageUrl: string | null;
   price: string;
   halfPrice: string | null;
+  soldByWeight: boolean;
+  weightPricePerKg: string | null;
+  defaultCourseId: string | null;
   taxRatePercent: string;
+  costPrice: string | null;
   isVeg: boolean;
+  isVegan: boolean;
+  isJain: boolean;
+  isHalal: boolean;
+  isGlutenFree: boolean;
+  prepTimeMinutes: number | null;
+  calories: number | null;
+  spiceLevel: SpiceLevel;
   isActive: boolean;
+  pausedUntil?: string | null;
   isCombo: boolean;
+  comboMinSelect: number;
+  comboMaxSelect: number;
+  barcode: string | null;
+  sku: string | null;
+  stockIngredient: { sku: string | null } | null;
   category: { id: string; name: string };
   station: { id: string; name: string } | null;
   modifierGroups: { modifierGroup: ModifierGroup }[];
@@ -107,6 +138,48 @@ export function useDeleteCategory(branchId: string | null) {
   });
 }
 
+export interface Course {
+  id: string;
+  branchId: string;
+  name: string;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export function useCourses(branchId: string | null) {
+  return useQuery({
+    queryKey: ["menu", "courses", branchId],
+    queryFn: () => api.get<Course[]>(`/menu/courses?branchId=${branchId}`),
+    enabled: !!branchId,
+  });
+}
+
+export function useCreateCourse(branchId: string | null) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (dto: { name: string; sortOrder?: number }) =>
+      api.post(`/menu/courses?branchId=${branchId}`, dto),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["menu", "courses", branchId] }),
+  });
+}
+
+export function useUpdateCourse(branchId: string | null) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, dto }: { id: string; dto: Partial<{ name: string; sortOrder: number; isActive: boolean }> }) =>
+      api.patch(`/menu/courses/${id}?branchId=${branchId}`, dto),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["menu", "courses", branchId] }),
+  });
+}
+
+export function useDeleteCourse(branchId: string | null) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.delete(`/menu/courses/${id}?branchId=${branchId}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["menu", "courses", branchId] }),
+  });
+}
+
 export function useUploadItemImage() {
   return useMutation({
     mutationFn: (file: File) => api.upload<{ url: string }>("/menu/items/upload-image", file),
@@ -127,6 +200,21 @@ export function useUpdateMenuItem(branchId: string | null) {
     mutationFn: ({ id, dto }: { id: string; dto: Partial<MenuItemDto> }) =>
       api.patch(`/menu/items/${id}?branchId=${branchId}`, dto),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["menu", "items", branchId] }),
+  });
+}
+
+export function useSetMenuItemPause(branchId: string | null) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, change }: { id: string; change: MenuItemPauseDto }) =>
+      api.patch<{ id: string; pausedUntil: string | null }>(`/menu/items/${id}/pause?branchId=${branchId}`, change),
+    onSuccess: ({ id, pausedUntil }) => {
+      const queryKey = ["menu", "items", branchId];
+      queryClient.setQueriesData<MenuItem[]>({ queryKey }, (items) =>
+        items?.map((item) => item.id === id ? { ...item, pausedUntil } : item),
+      );
+      return queryClient.invalidateQueries({ queryKey });
+    },
   });
 }
 
@@ -154,5 +242,14 @@ export function useBulkPrice(branchId: string | null) {
     onSuccess: (r) => {
       if (r.applied) void queryClient.invalidateQueries({ queryKey: ["menu", "items", branchId] });
     },
+  });
+}
+
+/** Every option group of the branch, so one group (for example "Extras") can be reused on several items. */
+export function useModifierGroups(branchId: string | null) {
+  return useQuery({
+    queryKey: ["menu", "modifier-groups", branchId],
+    queryFn: () => api.get<ModifierGroup[]>(`/menu/modifier-groups?branchId=${branchId}`),
+    enabled: !!branchId,
   });
 }

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { deliveryInfoSchema } from "./orders";
+import { comboSelectionSchema, deliveryInfoSchema } from "./orders";
 
 // Scopes an IntegrationApiKey (see schema.prisma) can hold — what an
 // external website's own backend is allowed to do once authenticated with
@@ -64,6 +64,9 @@ export const integrationOrderItemSchema = z.object({
   quantity: z.number().int().min(1).max(99),
   modifierIds: z.array(z.string().trim().min(1).max(64)).max(20).default([]),
   kitchenNote: z.string().trim().max(200).optional(),
+  // Picks on a quantity-selectable choice combo; server-validated like
+  // the staff/QR/kiosk channels.
+  comboSelections: z.array(comboSelectionSchema).max(50).optional(),
 });
 
 export const integrationOrderTypeSchema = z.enum(["TAKEAWAY", "DELIVERY"]);
@@ -134,7 +137,14 @@ export const createIntegrationReservationSchema = z.object({
   email: z.string().email().optional(),
   guestCount: z.number().int().positive(),
   reservedAt: z.coerce.date(),
-  durationMinutes: z.number().int().positive().default(90),
+  // Same ceiling as the staff reservation schema: an unbounded duration would
+  // make assertTableFree treat a booking as occupying a table for centuries.
+  durationMinutes: z.number().int().positive().max(24 * 60).default(90),
   specialRequests: z.string().optional(),
+  idempotencyKey: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9_-]{8,64}$/)
+    .optional(),
 });
 export type CreateIntegrationReservationDto = z.infer<typeof createIntegrationReservationSchema>;

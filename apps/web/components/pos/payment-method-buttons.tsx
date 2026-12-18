@@ -1,5 +1,6 @@
 "use client";
 
+import { useI18n } from "@/lib/i18n/context";
 import {
   Banknote,
   Building2,
@@ -29,13 +30,19 @@ export function PaymentMethodButtons<T extends string>({
   methods,
   value,
   onChange,
-  label = "Payment method",
+  label: providedLabel,
+  labelOverrides,
 }: {
   methods: readonly T[];
   value: T;
   onChange: (m: T) => void;
   label?: string;
+  /** Per-method display names, e.g. UPI -> "Pix" where the QR method is Pix. */
+  labelOverrides?: Partial<Record<string, string>>;
 }) {
+  const { t } = useI18n();
+
+  const label = providedLabel ?? t("Payment method");
   return (
     <div
       className={cn("grid gap-2", methods.length > 4 ? "grid-cols-3" : "grid-cols-4")}
@@ -53,14 +60,16 @@ export function PaymentMethodButtons<T extends string>({
             aria-checked={active}
             onClick={() => onChange(m)}
             className={cn(
-              "flex flex-col items-center gap-1 rounded-xl border px-2 py-2.5 text-xs font-medium transition-colors",
+              "flex min-w-0 flex-col items-center gap-1 overflow-hidden rounded-xl border px-2 py-2.5 text-xs font-medium transition-colors",
               active
                 ? "border-primary bg-primary/10 text-foreground shadow-sm"
                 : "border-border text-muted-foreground hover:bg-secondary hover:text-foreground",
             )}
           >
-            <Icon className="h-[18px] w-[18px]" />
-            {text}
+            <Icon className="h-[18px] w-[18px] shrink-0" />
+            <span className="max-w-full truncate">
+              {labelOverrides?.[m] ?? (META[m] ? t(text) : text)}
+            </span>
           </button>
         );
       })}

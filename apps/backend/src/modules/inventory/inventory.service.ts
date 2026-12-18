@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import type {
   IngredientDto,
   SupplierDto,
@@ -29,6 +29,7 @@ export class InventoryService {
   listIngredients(branchId: string) {
     return this.prisma.ingredient.findMany({
       where: { branchId },
+      take: 500,
       orderBy: { name: 'asc' },
     });
   }
@@ -48,14 +49,35 @@ export class InventoryService {
   async updateIngredient(
     branchId: string,
     id: string,
-    dto: Partial<IngredientDto>,
+    dto: Partial<IngredientDto> & { costPerUnit?: number },
   ) {
-    await this.getIngredient(branchId, id);
+    const current = await this.getIngredient(branchId, id);
+    // A name must stay unique within the branch: say so instead of a raw 500.
+    if (dto.name && dto.name !== current.name) {
+      const clash = await this.prisma.ingredient.findFirst({
+        where: { branchId, name: dto.name, NOT: { id } },
+        select: { id: true },
+      });
+      if (clash) {
+        throw new BadRequestException(
+          'Another stock item already has that name',
+        );
+      }
+    }
     return this.prisma.ingredient.update({ where: { id }, data: dto });
   }
 
   async deleteIngredient(branchId: string, id: string) {
     await this.getIngredient(branchId, id);
+    const evidence = await this.prisma.allergenSubject.findUnique({
+      where: { ingredientId: id },
+      select: { id: true },
+    });
+    if (evidence) {
+      throw new BadRequestException(
+        'Ingredient has allergen evidence on record — deactivate instead of deleting',
+      );
+    }
     const usedInRecipe = await this.prisma.recipeIngredient.count({
       where: { ingredientId: id },
     });
@@ -64,7 +86,20 @@ export class InventoryService {
         'Ingredient is used in a menu item recipe — remove it from every recipe first',
       );
     }
-    await this.prisma.ingredient.delete({ where: { id } });
+    try {
+      await this.prisma.ingredient.delete({ where: { id } });
+    } catch (err) {
+      // Stock history, purchases or production still point at this item.
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2003'
+      ) {
+        throw new BadRequestException(
+          'This item has stock history, purchases or production on record — deactivate it instead of deleting',
+        );
+      }
+      throw err;
+    }
     return { ok: true };
   }
 
@@ -80,6 +115,7 @@ export class InventoryService {
   listSuppliers(branchId: string) {
     return this.prisma.supplier.findMany({
       where: { branchId },
+      take: 500,
       orderBy: { name: 'asc' },
     });
   }
@@ -107,6 +143,15 @@ export class InventoryService {
 
   async deleteSupplier(branchId: string, id: string) {
     await this.getSupplier(branchId, id);
+    const evidence = await this.prisma.allergenSource.findFirst({
+      where: { supplierId: id },
+      select: { id: true },
+    });
+    if (evidence) {
+      throw new BadRequestException(
+        'Supplier has allergen evidence on record — deactivate instead of deleting',
+      );
+    }
     const usedInPo = await this.prisma.purchaseOrder.count({
       where: { supplierId: id },
     });
@@ -154,10 +199,33 @@ export class InventoryService {
   ) {
     await this.assertMenuItemInBranch(branchId, menuItemId);
 
-    const ingredientIds = lines.map((l) => l.ingredientId);
-    if (new Set(ingredientIds).size !== ingredientIds.length) {
-      throw new BadRequestException('Duplicate ingredient in recipe');
+    // Merge duplicate ingredients by summing their quantities rather than hard-failing
+    const mergedLinesMap = new Map<string, number>();
+    for (const l of lines) {
+      if (!l.ingredientId) continue;
+      const current = mergedLinesMap.get(l.ingredientId) ?? 0;
+      mergedLinesMap.set(l.ingredientId, current + (Number(l.quantity) || 0));
     }
+    const deduplicatedLines: RecipeLineDto[] = Array.from(
+      mergedLinesMap.entries(),
+    ).map(([ingredientId, quantity]) => ({ ingredientId, quantity }));
+
+    if (deduplicatedLines.length === 0) {
+      // Emptying the recipe of a dish that is tracked by recipe would leave it
+      // deducting nothing on sale while still claiming to be tracked. Switch
+      // its tracking off first (PATCH .../tracking) if that is what is meant.
+      const item = await this.prisma.menuItem.findFirst({
+        where: { id: menuItemId, branchId },
+        select: { inventoryTracking: true },
+      });
+      if (item?.inventoryTracking === 'RECIPE') {
+        throw new BadRequestException(
+          'This dish is tracked by recipe. Add at least one ingredient, or turn recipe tracking off first.',
+        );
+      }
+    }
+
+    const ingredientIds = deduplicatedLines.map((l) => l.ingredientId);
     if (ingredientIds.length > 0) {
       const count = await this.prisma.ingredient.count({
         where: { id: { in: ingredientIds }, branchId },
@@ -171,9 +239,9 @@ export class InventoryService {
 
     await this.prisma.$transaction(async (tx) => {
       await tx.recipeIngredient.deleteMany({ where: { menuItemId } });
-      if (lines.length > 0) {
+      if (deduplicatedLines.length > 0) {
         await tx.recipeIngredient.createMany({
-          data: lines.map((l) => ({
+          data: deduplicatedLines.map((l) => ({
             menuItemId,
             ingredientId: l.ingredientId,
             quantity: l.quantity,
@@ -188,7 +256,7 @@ export class InventoryService {
       data: { costPrice: recipe.totalCost },
     });
     // Saving recipe lines on an untracked item means "deduct these when sold".
-    if (lines.length > 0) {
+    if (deduplicatedLines.length > 0) {
       await this.prisma.menuItem.updateMany({
         where: { id: menuItemId, inventoryTracking: 'NONE' },
         data: { inventoryTracking: 'RECIPE' },
@@ -274,7 +342,16 @@ export class InventoryService {
     branchId: string,
     userId: string,
     orderId: string,
-    lines: { menuItemId: string; quantity: number }[],
+    lines: {
+      menuItemId: string;
+      quantity: number;
+      weightGrams?: number | null;
+      comboSelections?: {
+        componentItemId: string;
+        quantity: number;
+        expandedComponents?: { menuItemId: string; quantity: number }[] | null;
+      }[];
+    }[],
   ): Promise<{ skipped: StockPlan['skipped'] }> {
     if (lines.length === 0) return { skipped: [] };
     const already = await tx.stockMovement.count({
@@ -283,7 +360,9 @@ export class InventoryService {
     if (already > 0) return { skipped: [] };
 
     const plan = await this.planFor(tx, lines);
-    for (const [ingredientId, quantity] of plan.needs) {
+    for (const [ingredientId, quantity] of [...plan.needs].sort(([a], [b]) =>
+      a.localeCompare(b),
+    )) {
       if (quantity <= 0) continue;
       await this.stockService.consumeStock(
         tx,
@@ -310,11 +389,22 @@ export class InventoryService {
     branchId: string,
     userId: string,
     orderId: string,
-    lines: { menuItemId: string; quantity: number }[],
+    lines: {
+      menuItemId: string;
+      quantity: number;
+      weightGrams?: number | null;
+      comboSelections?: {
+        componentItemId: string;
+        quantity: number;
+        expandedComponents?: { menuItemId: string; quantity: number }[] | null;
+      }[];
+    }[],
   ): Promise<{ restored: number }> {
     const plan = await this.planFor(tx, lines);
     let restored = 0;
-    for (const [ingredientId, quantity] of plan.needs) {
+    for (const [ingredientId, quantity] of [...plan.needs].sort(([a], [b]) =>
+      a.localeCompare(b),
+    )) {
       restored += await this.stockService.restoreStock(
         tx,
         branchId,
@@ -328,14 +418,62 @@ export class InventoryService {
 
   private async planFor(
     tx: Tx,
-    lines: { menuItemId: string; quantity: number }[],
+    lines: {
+      menuItemId: string;
+      quantity: number;
+      weightGrams?: number | null;
+      comboSelections?: {
+        componentItemId: string;
+        quantity: number;
+        expandedComponents?: { menuItemId: string; quantity: number }[] | null;
+      }[];
+    }[],
   ): Promise<StockPlan> {
     const ids = [...new Set(lines.map((l) => l.menuItemId))];
-    const combos = await tx.comboComponent.findMany({
-      where: { comboItemId: { in: ids } },
-    });
+    // Load combo definitions for the whole reachable tree: a picked
+    // component may itself be a combo (nested combos), whose own
+    // components the planner also needs. BFS until the closure is loaded.
+    const seeded = [
+      ...ids,
+      ...lines.flatMap((l) =>
+        (l.comboSelections ?? []).map((s) => s.componentItemId),
+      ),
+    ];
+    const combos: {
+      comboItemId: string;
+      componentItemId: string;
+      quantity: number;
+    }[] = [];
+    const seenCombos = new Set<string>(seeded);
+    let frontier = [...new Set(seeded)];
+    while (frontier.length) {
+      const batch = await tx.comboComponent.findMany({
+        where: { comboItemId: { in: frontier } },
+      });
+      combos.push(
+        ...batch.map((c) => ({
+          comboItemId: c.comboItemId,
+          componentItemId: c.componentItemId,
+          quantity: Number(c.quantity),
+        })),
+      );
+      frontier = [
+        ...new Set(
+          batch
+            .map((c) => c.componentItemId)
+            .filter((id) => !seenCombos.has(id)),
+        ),
+      ];
+      frontier.forEach((id) => seenCombos.add(id));
+    }
     const allIds = [
-      ...new Set([...ids, ...combos.map((c) => c.componentItemId)]),
+      ...new Set([
+        ...ids,
+        ...combos.map((c) => c.componentItemId),
+        ...lines.flatMap((l) =>
+          (l.comboSelections ?? []).map((s) => s.componentItemId),
+        ),
+      ]),
     ];
     const rows = await tx.menuItem.findMany({
       where: { id: { in: allIds } },
@@ -348,6 +486,8 @@ export class InventoryService {
           id: m.id,
           name: m.name,
           isCombo: m.isCombo,
+          soldByWeight: m.soldByWeight,
+          comboMaxSelect: m.comboMaxSelect,
           tracking: m.inventoryTracking,
           stockIngredientId: m.stockIngredientId,
           stockQuantityPerSale: Number(m.stockQuantityPerSale),

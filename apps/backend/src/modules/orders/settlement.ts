@@ -24,6 +24,9 @@ export interface BillInput {
   loyaltyDiscountRequested?: number;
   tip?: number;
   deliveryFee?: number;
+  /** Branch service charge snapshotted on the order (percent + flat). */
+  serviceChargePercent?: number;
+  serviceChargeFlat?: number;
 }
 
 export interface Bill {
@@ -37,7 +40,9 @@ export interface Bill {
   loyaltyDiscountAmount: number;
   tipAmount: number;
   deliveryFee: number;
-  /** What the guest owes: subtotal - discounts - loyalty + tip + delivery. */
+  /** Service charge on the discounted subtotal (inside totalAmount). */
+  serviceChargeAmount: number;
+  /** What the guest owes: subtotal - discounts + service charge - loyalty + tip + delivery. */
   totalDue: number;
 }
 
@@ -46,6 +51,8 @@ export function computeBill(input: BillInput): Bill {
     input.lines,
     input.discountPercent ?? 0,
     (input.discountFlat ?? 0) + (input.autoDiscount ?? 0),
+    input.serviceChargePercent ?? 0,
+    input.serviceChargeFlat ?? 0,
   );
   const loyaltyDiscountAmount = round2(
     Math.min(
@@ -70,10 +77,29 @@ export function computeBill(input: BillInput): Bill {
     loyaltyDiscountAmount,
     tipAmount,
     deliveryFee,
+    serviceChargeAmount: totals.serviceChargeAmount,
     totalDue: round2(
       totals.totalAmount - loyaltyDiscountAmount + tipAmount + deliveryFee,
     ),
   };
+}
+
+/**
+ * How many points a bill of `amount` can actually absorb at `pointValue` per
+ * point. computeBill caps the currency discount, but the point *count* is what
+ * gets debited from the customer — cap that too or a small bill can burn a
+ * large balance for no extra discount.
+ */
+export function affordableLoyaltyPoints(
+  amount: number,
+  pointValue: number,
+  requested: number,
+): number {
+  if (!(amount > 0) || !(pointValue > 0)) return 0;
+  return Math.max(
+    0,
+    Math.min(Math.floor(requested), Math.floor(amount / pointValue)),
+  );
 }
 
 /** The percentage equivalent of a currency discount, to 2 decimals. */

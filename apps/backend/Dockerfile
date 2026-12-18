@@ -2,7 +2,7 @@
 # because this app depends on the workspace package @nodedr-restaurant/types.
 # Do not try to `docker build` this file with apps/backend as context.
 
-FROM node:22-alpine AS base
+FROM node:22-alpine3.22 AS base
 RUN corepack enable
 WORKDIR /repo
 
@@ -68,7 +68,7 @@ RUN apk add --no-cache curl \
 # node_modules/.pnpm store, and flattening the tree breaks them silently
 # (npx then can't find the local `prisma` binary and falls back to fetching
 # an arbitrary "latest" version from the registry at container start).
-FROM node:22-alpine AS runtime
+FROM node:22-alpine3.22 AS runtime
 # eudev-libs (libudev.so, used by `usb`'s libusb backend for device
 # enumeration) and libstdc++ (the addon is a C++ build) are the only
 # runtime-side additions for direct-USB printing — libusb itself is
@@ -91,6 +91,7 @@ COPY --from=builder /repo/node_modules ./node_modules
 COPY --from=builder /repo/apps/backend/node_modules ./apps/backend/node_modules
 COPY --from=builder /repo/apps/backend/dist ./apps/backend/dist
 COPY --from=builder /repo/apps/backend/prisma ./apps/backend/prisma
+COPY --from=builder /repo/apps/backend/prisma.config.ts ./apps/backend/prisma.config.ts
 COPY --from=builder /repo/apps/backend/package.json ./apps/backend/package.json
 COPY --from=builder /repo/packages/types/dist ./packages/types/dist
 COPY --from=builder /repo/packages/types/package.json ./packages/types/package.json

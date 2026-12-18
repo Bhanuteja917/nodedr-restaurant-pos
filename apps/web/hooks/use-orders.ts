@@ -8,13 +8,19 @@ import type {
   RefundDto,
   UpdateOrderDto,
 } from "@nodedr-restaurant/types";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import type { Customer } from "@/hooks/use-customers";
 import { api } from "@/lib/api";
 
 export interface CreatedOrder {
   id: string;
   orderNumber: string;
+  customerId?: string | null;
   subtotal: string;
   taxAmount: string;
   discountAmount: string;
@@ -70,6 +76,7 @@ export interface BillPreview {
   loyaltyDiscountAmount: number;
   tipAmount: number;
   deliveryFee: number;
+  serviceChargeAmount: number;
   totalDue: number;
   amountPaid: number;
   balanceDue: number;
@@ -94,6 +101,21 @@ export function useBillPreview(branchId: string | null, orderId: string, adj: Bi
   });
 }
 
+export interface BillShareLink {
+  token: string;
+  expiresInSeconds: number;
+}
+
+export type BillShareAdjustments = Omit<BillAdjustments, "customerId">;
+
+/** Mints a fresh, time-limited QR/link for one bill; see bill-share-dialog.tsx. */
+export function useCreateBillShare(branchId: string | null) {
+  return useMutation({
+    mutationFn: ({ orderId, adjustments }: { orderId: string; adjustments: BillShareAdjustments }) =>
+      api.post<BillShareLink>(`/orders/${orderId}/bill-share?branchId=${branchId}`, adjustments),
+  });
+}
+
 export function useCheckoutOrder(branchId: string | null) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -101,6 +123,7 @@ export function useCheckoutOrder(branchId: string | null) {
       api.post<CheckoutResult>(`/orders/${orderId}/checkout?branchId=${branchId}`, dto),
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["orders"] });
+      queryClient.invalidateQueries({ queryKey: ["dues"] });
       queryClient.invalidateQueries({ queryKey: ["floors", branchId] });
       queryClient.invalidateQueries({ queryKey: ["dashboard", "summary", branchId] });
     },
@@ -111,6 +134,7 @@ export interface OpenOrder {
   id: string;
   orderNumber: string;
   type: string;
+  channel: OrderChannel;
   tableId: string | null;
   subtotal: string;
   taxAmount: string;
@@ -134,15 +158,20 @@ export interface OrderDetail {
   status: string;
   channel: OrderChannel;
   acceptance: AcceptanceStatus;
+  payIntent?: "CASH" | "ONLINE" | null;
+  heldForPayment?: boolean;
   kitchenHeldUntilPaid: boolean;
   tableId: string | null;
   guestName: string | null;
+  guestPhone?: string | null;
   guestCount: number | null;
   deliveryAddress?: string | null;
   deliveryPincode?: string | null;
   deliveryLat?: number | null;
   deliveryLng?: number | null;
   deliveryPlace?: string | null;
+  deliveryStatus?: "UNASSIGNED" | "ASSIGNED" | "PICKED_UP" | "DELIVERED" | "FAILED" | null;
+  driverId?: string | null;
   notes: string | null;
   cancelReason: string | null;
   subtotal: string;
@@ -162,7 +191,15 @@ export interface OrderDetail {
     unitPriceSnapshot: string;
     lineTotal: string;
     kitchenNote: string | null;
-    modifiers: { id: string; nameSnapshot: string; priceAdjSnapshot: string }[];
+    portion?: string | null;
+    weightGrams?: number | null;
+    grossWeightGrams?: number | null;
+    tareWeightGrams?: number | null;
+    courseId?: string | null;
+    seatNumber?: number | null;
+    allergyNote?: string | null;
+    modifiers: { id: string; modifierId?: string; nameSnapshot: string; priceAdjSnapshot: string }[];
+    comboComponents?: { componentItemId: string; nameSnapshot: string; quantity: number }[];
   }[];
   kots: {
     id: string;
@@ -202,7 +239,10 @@ export interface ManagedOrder {
   status: string;
   channel: OrderChannel;
   acceptance: AcceptanceStatus;
+  payIntent?: "CASH" | "ONLINE" | null;
+  heldForPayment?: boolean;
   guestName: string | null;
+  guestPhone?: string | null;
   deliveryAddress?: string | null;
   deliveryPincode?: string | null;
   deliveryLat?: number | null;
@@ -222,13 +262,21 @@ export function useManagedOrders(
   tab: OrderTab,
   channel?: OrderChannel,
   type?: string,
+  history?: { from: string; to: string; q: string },
 ) {
   return useQuery({
-    queryKey: ["orders", "manage", branchId, tab, channel ?? "", type ?? ""],
+    queryKey: ["orders", "manage", branchId, tab, channel ?? "", type ?? "", history?.from ?? "", history?.to ?? "", history?.q ?? ""],
     queryFn: () => {
       const q = new URLSearchParams({ branchId: branchId ?? "", tab });
       if (channel) q.set("channel", channel);
       if (type) q.set("type", type);
+      if (tab === "history" && history) {
+        if (history.from && history.to) {
+          q.set("from", history.from);
+          q.set("to", history.to);
+        }
+        if (history.q.trim()) q.set("q", history.q.trim());
+      }
       return api.get<ManagedOrder[]>(`/orders/manage?${q.toString()}`);
     },
     enabled: !!branchId,
@@ -282,6 +330,23 @@ export function useOpenOrders(branchId: string | null) {
   });
 }
 
+export function useTableOrderHistory(
+  branchId: string | null,
+  tableId: string | null,
+) {
+  return useInfiniteQuery({
+    queryKey: ["orders", "manage", branchId, "all", "", "", "", "", "", tableId ?? ""],
+    queryFn: ({ pageParam }) =>
+      api.get<ManagedOrder[]>(
+        `/orders/manage?branchId=${branchId}&tab=all&tableId=${tableId}&skip=${pageParam}`,
+      ),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, pages) =>
+      lastPage.length >= 500 ? pages.length * 500 : undefined,
+    enabled: !!branchId && !!tableId,
+  });
+}
+
 export function useOpenOrdersForTable(branchId: string | null, tableId: string | null) {
   return useQuery({
     queryKey: ["orders", "open", branchId, "table", tableId],
@@ -298,10 +363,7 @@ export function useAddOrderItems(branchId: string | null) {
   return useMutation({
     mutationFn: ({ orderId, dto }: { orderId: string; dto: AddOrderItemsDto }) =>
       api.post<CreatedOrder>(`/orders/${orderId}/items?branchId=${branchId}`, dto),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
-      queryClient.invalidateQueries({ queryKey: ["floors", branchId] });
-    },
+    onSuccess: () => invalidateBillViews(queryClient, branchId),
   });
 }
 
@@ -390,5 +452,14 @@ export function useDeleteOrders(branchId: string | null) {
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["reports"] });
     },
+  });
+}
+
+/** Table self-order waiting for an online payment: send it to the kitchen anyway (staff decision, audited). */
+export function useReleaseOrder(branchId: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (orderId: string) => api.post<{ released: boolean }>(`/orders/${orderId}/release?branchId=${branchId}`),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["orders"] }); void qc.invalidateQueries({ queryKey: ["managed-orders"] }); },
   });
 }

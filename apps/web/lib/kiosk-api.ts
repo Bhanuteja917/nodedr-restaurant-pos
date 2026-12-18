@@ -3,9 +3,11 @@
 // "the server said no", and needs a hard timeout so a stalled network can't
 // leave a customer staring at a spinner forever.
 
-import type { KioskServiceType } from "@nodedr-restaurant/types";
+import type { AllergenSummary, KioskServiceType } from "@nodedr-restaurant/types";
+import type { ReportedPause } from "./menu-pauses";
 
 export interface KioskModifier {
+  allergenInformation?: AllergenSummary;
   id: string;
   name: string;
   priceAdjustment: string;
@@ -20,11 +22,18 @@ export interface KioskModifierGroup {
   modifiers: KioskModifier[];
 }
 export interface KioskMenuItem {
+  allergenInformation?: AllergenSummary;
   id: string;
+  pausedUntil: string | null;
   name: string;
   description: string | null;
   imageUrl: string | null;
   price: string;
+  soldByWeight?: boolean;
+  weightPricePerKg?: string | null;
+  comboMinSelect?: number;
+  comboMaxSelect?: number;
+  comboComponents?: { componentItemId: string; componentItem: { name: string; isVeg: boolean } }[];
   taxRatePercent: string;
   isVeg: boolean;
   modifierGroups: { modifierGroup: KioskModifierGroup }[];
@@ -36,11 +45,14 @@ export interface KioskMenuCategory {
 }
 export interface KioskMenu {
   restaurantName: string;
+  timezone: string;
   branchName: string;
   logoUrl: string | null;
   currency: string;
   country: string;
   taxMode: "INCLUSIVE" | "EXCLUSIVE";
+  serviceChargePercent?: string;
+  serviceChargeFlat?: string;
   taxLabel: string;
   services: { dineIn: boolean; takeaway: boolean };
   categories: KioskMenuCategory[];
@@ -49,11 +61,19 @@ export interface KioskOrderResult {
   orderNumber: string;
   createdAt: string;
   currency: string;
-  items: { name: string; quantity: number; lineTotal: string }[];
+  items: {
+    name: string;
+    quantity: number;
+    lineTotal: string;
+    comboComponents?: { name: string; quantity: number }[];
+  }[];
   subtotal: string;
   taxAmount: string;
   totalAmount: string;
   paid: false;
+  acceptance?: string;
+  /** Signed link to this order's status page (counter QR on a phone). */
+  statusToken?: string;
 }
 
 export type KioskErrorKind = "network" | "server" | "rate" | "notFound" | "unavailable" | "rejected";
@@ -63,6 +83,7 @@ export class KioskApiError extends Error {
     public kind: KioskErrorKind,
     message: string,
     public unavailableItemIds: string[] = [],
+    public pausedItems: ReportedPause[] = [],
   ) {
     super(message);
   }
@@ -95,12 +116,13 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
     message?: string;
     code?: string;
     unavailableItemIds?: string[];
+    pausedItems?: ReportedPause[];
   };
   const message = typeof body.message === "string" ? body.message : "Request failed";
   if (res.status === 404) throw new KioskApiError("notFound", message);
   if (res.status === 429) throw new KioskApiError("rate", message);
   if (res.status === 409 && body.code === "ITEM_UNAVAILABLE") {
-    throw new KioskApiError("unavailable", message, body.unavailableItemIds ?? []);
+    throw new KioskApiError("unavailable", message, body.unavailableItemIds ?? [], body.pausedItems);
   }
   if (res.status >= 500 || res.status === 502 || res.status === 503 || res.status === 504) {
     throw new KioskApiError("server", message);
@@ -115,7 +137,13 @@ export const kioskApi = {
     body: {
       requestId: string;
       serviceType: KioskServiceType;
-      items: { menuItemId: string; quantity: number; modifierIds: string[] }[];
+      source?: "kiosk" | "phone";
+      items: {
+        menuItemId: string;
+        quantity: number;
+        modifierIds: string[];
+        comboSelections?: { componentItemId: string; quantity: number }[];
+      }[];
     },
   ) => call<KioskOrderResult>(`${token}/order`, { method: "POST", body: JSON.stringify(body) }),
 };

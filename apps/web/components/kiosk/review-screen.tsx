@@ -3,6 +3,7 @@
 import { ArrowLeft, CheckCircle2, Printer, RefreshCw, WifiOff } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useRef, useState } from "react";
+import { formatCurrency } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/context";
 import type { KioskMenu } from "@/lib/kiosk-api";
 import { basketCount, basketTotal, type BasketLine } from "@/lib/kiosk-basket";
@@ -14,6 +15,8 @@ import { printTicket } from "./kiosk-print";
 
 export function ReviewScreen({
   menu,
+  pauseLabels,
+  blockedByPause,
   basket,
   submit,
   locked,
@@ -27,6 +30,8 @@ export function ReviewScreen({
   onStartOver,
 }: {
   menu: KioskMenu;
+  pauseLabels: ReadonlyMap<string, string>;
+  blockedByPause: boolean;
   basket: BasketLine[];
   submit: SubmitState;
   locked: boolean;
@@ -47,6 +52,15 @@ export function ReviewScreen({
     menu.taxMode === "INCLUSIVE"
       ? t("kiosk.review.taxIncluded", { tax: menu.taxLabel })
       : t("kiosk.review.taxAdded", { tax: menu.taxLabel });
+  // Mirror the server's quote (percent of basket + flat) so the total the
+  // customer confirms is the total the saved bill carries.
+  const subtotal = basketTotal(basket);
+  const round2 = (v: number) => Math.round((v + Number.EPSILON) * 100) / 100;
+  const serviceCharge =
+    subtotal > 0
+      ? round2((subtotal * Number(menu.serviceChargePercent ?? 0)) / 100) +
+        round2(Number(menu.serviceChargeFlat ?? 0))
+      : 0;
 
   return (
     <div className="flex h-full flex-col">
@@ -58,15 +72,21 @@ export function ReviewScreen({
             <span className="rounded-full bg-secondary px-4 py-1 text-[1.1rem] font-semibold">{serviceLabel}</span>
           </h1>
           <div className="min-h-0 flex-1 overflow-y-auto px-5">
-            <BasketLines lines={basket} fmt={fmt} locked={locked} onChange={onChange} />
+            <BasketLines lines={basket} pauseLabels={pauseLabels} fmt={fmt} locked={locked} onChange={onChange} />
           </div>
         </section>
 
         <section className="flex shrink-0 flex-col justify-between gap-4 rounded-3xl border-2 border-border bg-card p-5 lg:w-[26rem]">
           <div className="space-y-2">
+            {serviceCharge > 0 && (
+              <div className="flex items-baseline justify-between text-[1.25rem] text-muted-foreground">
+                <span>{t("order.serviceCharge")}</span>
+                <span className="tabular-nums">{fmt(serviceCharge)}</span>
+              </div>
+            )}
             <div className="flex items-baseline justify-between text-[2rem] font-bold">
               <span>{t("kiosk.basket.total")}</span>
-              <span className="tabular-nums">{fmt(basketTotal(basket))}</span>
+              <span className="tabular-nums">{fmt(subtotal + serviceCharge)}</span>
             </div>
             <p className="text-[1rem] text-muted-foreground">
               {basketCount(basket) === 1 ? t("kiosk.basket.item") : t("kiosk.basket.items", { count: basketCount(basket) })}
@@ -77,6 +97,7 @@ export function ReviewScreen({
           </div>
 
           <div className="space-y-3">
+            {blockedByPause && <Banner tone="warning" title={t("menu.removePaused")} />}
             {!online && (
               <Banner tone="error" title={t("kiosk.offline.title")}>
                 {t("kiosk.offline.body")}
@@ -94,7 +115,7 @@ export function ReviewScreen({
               large
               className="w-full"
               loading={pending}
-              disabled={!online || basket.length === 0}
+              disabled={!online || blockedByPause || basket.length === 0}
               onClick={onConfirm}
             >
               {pending ? (
@@ -129,7 +150,6 @@ export function DoneScreen({
   menu,
   confirmation,
   secondsLeft,
-  fmt,
   localeTag,
   online,
   onNewOrder,
@@ -137,7 +157,6 @@ export function DoneScreen({
   menu: KioskMenu;
   confirmation: KioskConfirmation;
   secondsLeft: number;
-  fmt: (n: number | string) => string;
   localeTag: string;
   online: boolean;
   onNewOrder: () => void;
@@ -161,6 +180,7 @@ export function DoneScreen({
       taxLabel: menu.taxLabel,
       taxMode: menu.taxMode,
       locale: localeTag,
+      timeZone: menu.timezone,
       currency: confirmation.currency,
       qrSvg: qrRef.current?.innerHTML,
       labels: {
@@ -186,8 +206,13 @@ export function DoneScreen({
         <p className="mt-1 text-[1rem] text-muted-foreground tabular-nums">{confirmation.orderNumber}</p>
       </div>
       <p className="text-[1.5rem] font-semibold">{t("kiosk.done.pay")}</p>
+      {confirmation.acceptance === "PENDING" && (
+        <p className="text-[1.25rem] text-muted-foreground" role="status">
+          {t("order.awaitingConfirmation")}
+        </p>
+      )}
       <p className="text-[1.25rem] tabular-nums">
-        {t("kiosk.basket.total")}: <strong>{fmt(confirmation.totalAmount)}</strong>
+        {t("kiosk.basket.total")}: <strong>{formatCurrency(confirmation.totalAmount, confirmation.currency, localeTag)}</strong>
       </p>
 
       {printState === "unavailable" && (

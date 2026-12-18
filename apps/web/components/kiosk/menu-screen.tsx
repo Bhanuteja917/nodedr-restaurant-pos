@@ -1,6 +1,9 @@
 "use client";
 
+import { combineAllergenSummaries } from "@nodedr-restaurant/types";
+import { AllergenSummary } from "@/components/allergens/allergen-summary";
 import { UploadImage } from "@/components/ui/upload-image";
+import { PauseBadge } from "@/components/menu/pause-badge";
 import { Plus, Search, ShoppingBag, X } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 import { useI18n } from "@/lib/i18n/context";
@@ -13,6 +16,7 @@ import { ModifierSheet, type ModifierChoice } from "./modifier-sheet";
 
 export function MenuScreen({
   menu,
+  pauseLabels,
   basket,
   unavailableNames,
   fmt,
@@ -22,6 +26,7 @@ export function MenuScreen({
   header,
 }: {
   menu: KioskMenu;
+  pauseLabels: ReadonlyMap<string, string>;
   basket: BasketLine[];
   unavailableNames: string[];
   fmt: (n: number) => string;
@@ -36,8 +41,14 @@ export function MenuScreen({
   const deferredQuery = useDeferredValue(query.trim().toLowerCase());
   const [picking, setPicking] = useState<KioskMenuItem | null>(null);
 
-  const unit = (item: KioskMenuItem, extra = 0) =>
-    toInclusiveUnitPrice(Number(item.price) + extra, Number(item.taxRatePercent), menu.taxMode);
+  const unit = (item: KioskMenuItem, extra = 0, weightGrams?: number) =>
+    toInclusiveUnitPrice(
+      (weightGrams
+        ? Math.round((Number(item.weightPricePerKg ?? 0) * weightGrams) / 1000 * 100) / 100
+        : Number(item.price)) + extra,
+      Number(item.taxRatePercent),
+      menu.taxMode,
+    );
 
   const visible = useMemo(() => {
     if (deferredQuery) {
@@ -56,20 +67,28 @@ export function MenuScreen({
     basket.filter((l) => l.menuItemId === itemId).reduce((s, l) => s + l.quantity, 0);
 
   const add = (item: KioskMenuItem) => {
-    if (item.modifierGroups.length > 0) setPicking(item);
-    else onAdd({ menuItemId: item.id, name: item.name, modifierIds: [], modifierLabel: "", unitPrice: unit(item) });
+    if (item.soldByWeight || item.modifierGroups.length > 0 || (item.comboMaxSelect ?? 0) > 0) setPicking(item);
+    else onAdd({ allergenInformation: item.allergenInformation, menuItemId: item.id, name: item.name, modifierIds: [], modifierLabel: "", unitPrice: unit(item) });
   };
   const addWithChoice = (item: KioskMenuItem, c: ModifierChoice) => {
     onAdd({
+      allergenInformation: combineAllergenSummaries([item.allergenInformation, ...item.modifierGroups.flatMap(g => g.modifierGroup.modifiers).filter(m => c.modifierIds.includes(m.id)).map(m => m.allergenInformation)]),
       menuItemId: item.id,
       name: item.name,
       modifierIds: c.modifierIds,
-      modifierLabel: c.label,
-      unitPrice: unit(item, c.extra),
+      modifierLabel: c.weightGrams
+        ? [c.label, `${c.weightGrams} g`].filter(Boolean).join(" · ")
+        : c.label,
+      unitPrice: unit(item, c.extra, c.weightGrams),
+      weightGrams: c.weightGrams,
+      grossWeightGrams: c.grossWeightGrams,
+      tareWeightGrams: c.tareWeightGrams,
+      ...(c.comboSelections?.length ? { comboSelections: c.comboSelections } : {}),
     });
     setPicking(null);
   };
 
+  const currentPicking = menu.categories.flatMap(c => c.items).find(i => i.id === picking?.id);
   const count = basketCount(basket);
   const total = basketTotal(basket);
 
@@ -158,12 +177,18 @@ export function MenuScreen({
                       )}
                       <div className="flex flex-1 flex-col gap-1 p-4">
                         <h3 className="text-[1.3rem] font-bold leading-tight">{item.name}</h3>
+                        <PauseBadge label={pauseLabels.get(item.id)} />
+                        <AllergenSummary information={item.allergenInformation} compact />
                         {item.description && (
                           <p className="line-clamp-2 text-[0.95rem] leading-snug text-muted-foreground">{item.description}</p>
                         )}
                         <div className="mt-auto flex items-center justify-between gap-3 pt-3">
-                          <span className="text-[1.35rem] font-bold tabular-nums">{fmt(unit(item))}</span>
-                          <KButton onClick={() => add(item)} aria-label={`${t("kiosk.menu.add")} ${item.name}`}>
+                          <span className="text-[1.35rem] font-bold tabular-nums">
+                            {item.soldByWeight
+                              ? `${fmt(toInclusiveUnitPrice(Number(item.weightPricePerKg ?? 0), Number(item.taxRatePercent), menu.taxMode))} / kg`
+                              : fmt(unit(item))}
+                          </span>
+                          <KButton disabled={pauseLabels.has(item.id)} onClick={() => add(item)} aria-label={`${t("kiosk.menu.add")} ${item.name}`}>
                             <Plus className="h-5 w-5" aria-hidden />
                             {t("kiosk.menu.add")}
                             {qty > 0 && (
@@ -190,7 +215,7 @@ export function MenuScreen({
             {basket.length === 0 ? (
               <p className="py-12 text-center text-[1.15rem] text-muted-foreground">{t("kiosk.basket.empty")}</p>
             ) : (
-              <BasketLines lines={basket} fmt={fmt} locked={false} onChange={onChange} />
+              <BasketLines lines={basket} pauseLabels={pauseLabels} fmt={fmt} locked={false} onChange={onChange} />
             )}
           </div>
           <div className="space-y-3 border-t border-border p-4">
@@ -218,13 +243,14 @@ export function MenuScreen({
         </KButton>
       </div>
 
-      {picking && (
+      {currentPicking && (
         <ModifierSheet
-          key={picking.id}
-          item={picking}
+          key={currentPicking.id}
+          item={currentPicking}
+          pauseLabel={pauseLabels.get(currentPicking.id)}
           priceText={fmt}
           onCancel={() => setPicking(null)}
-          onConfirm={(c) => addWithChoice(picking, c)}
+          onConfirm={(c) => addWithChoice(currentPicking, c)}
         />
       )}
     </div>

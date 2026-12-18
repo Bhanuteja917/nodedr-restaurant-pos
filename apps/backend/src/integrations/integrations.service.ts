@@ -1,6 +1,10 @@
+import { AllergensService } from '../modules/allergens/allergens.service';
+import { projectMenuAllergens } from '../modules/allergens/allergen-projection';
 import {
+  BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
@@ -12,6 +16,7 @@ import type {
   IntegrationRewardsLookupDto,
 } from '@nodedr-restaurant/types';
 import { adjustOnlinePrice, onlinePriceAdjustOf } from '../common/online-price';
+import { normalisePhone, phoneKey } from '../common/phone';
 import { PrismaService } from '../prisma/prisma.service';
 import { DeliveryService } from '../modules/delivery/delivery.service';
 import { OrdersService } from '../modules/orders/orders.service';
@@ -22,7 +27,10 @@ import { ReservationsService } from '../modules/reservations/reservations.servic
 export const PERSONAL_DATA_SCOPE = 'orders:read_customer';
 
 const OWN_ORDER_INCLUDE = {
-  items: { include: { modifiers: true }, orderBy: { id: 'asc' } },
+  items: {
+    include: { modifiers: true, comboComponents: true },
+    orderBy: { id: 'asc' },
+  },
   customer: { select: { name: true, phone: true, email: true } },
   kots: { select: { status: true } },
   payments: { select: { amount: true } },
@@ -48,12 +56,15 @@ export interface IntegrationKeyContext {
  */
 @Injectable()
 export class IntegrationsService {
+  private readonly logger = new Logger(IntegrationsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly orders: OrdersService,
     private readonly delivery: DeliveryService,
     private readonly reservations: ReservationsService,
     private readonly referrals: ReferralsService,
+    private readonly allergens: AllergensService,
   ) {}
 
   private async assertBranch(ctx: IntegrationKeyContext, branchId: string) {
@@ -106,6 +117,28 @@ export class IntegrationsService {
             // "HH:mm" window the item can be ordered in, if the owner set one.
             availableFrom: true,
             availableTo: true,
+            pausedUntil: true,
+            soldByWeight: true,
+            weightPricePerKg: true,
+            comboMinSelect: true,
+            comboMaxSelect: true,
+            comboComponents: {
+              // Only currently-available components are pickable here;
+              // the server re-validates at order time regardless.
+              where: {
+                componentItem: {
+                  isActive: true,
+                  OR: [
+                    { pausedUntil: null },
+                    { pausedUntil: { lte: new Date() } },
+                  ],
+                },
+              },
+              select: {
+                componentItemId: true,
+                componentItem: { select: { name: true, isVeg: true } },
+              },
+            },
             modifierGroups: {
               orderBy: { sortOrder: 'asc' },
               select: {
@@ -117,6 +150,7 @@ export class IntegrationsService {
                     maxSelect: true,
                     isRequired: true,
                     modifiers: {
+                      where: { isActive: true },
                       orderBy: { sortOrder: 'asc' },
                       select: {
                         id: true,
@@ -133,26 +167,33 @@ export class IntegrationsService {
         },
       },
     });
-    const adjust = onlinePriceAdjustOf(
-      await this.prisma.restaurant.findUniqueOrThrow({
-        where: { id: ctx.restaurantId },
-        select: { onlinePriceAdjustKind: true, onlinePriceAdjustValue: true },
-      }),
-    );
+    const settings = await this.prisma.restaurant.findUniqueOrThrow({
+      where: { id: ctx.restaurantId },
+      select: {
+        onlinePriceAdjustKind: true,
+        onlinePriceAdjustValue: true,
+        timezone: true,
+      },
+    });
+    const summaries = await this.allergens.publicSummaries(branchId);
+    const adjust = onlinePriceAdjustOf(settings);
     return {
+      timezone: settings.timezone,
       locationId: branch.id,
       locationName: branch.name,
       categories: categories.map((category) => ({
         ...category,
-        items: category.items.map(({ modifierGroups, ...item }) => ({
-          ...item,
-          // The price a website customer pays: the Settings price change is already applied.
-          price:
-            adjust && item.price != null
-              ? adjustOnlinePrice(Number(item.price), adjust)
-              : item.price,
-          modifierGroups: modifierGroups.map((g) => g.modifierGroup),
-        })),
+        items: projectMenuAllergens(category.items, summaries).map(
+          ({ modifierGroups, ...item }) => ({
+            ...item,
+            // The price a website customer pays: the Settings price change is already applied.
+            price:
+              adjust && item.price != null
+                ? adjustOnlinePrice(Number(item.price), adjust)
+                : item.price,
+            modifierGroups: modifierGroups.map((g) => g.modifierGroup),
+          }),
+        ),
       })),
     };
   }
@@ -164,6 +205,20 @@ export class IntegrationsService {
     idempotencyKey?: string,
   ) {
     await this.assertBranch(ctx, branchId);
+
+    // The Settings → Pause customer ordering emergency stop applies to
+    // website orders too, same as the QR and kiosk channels; staff POS
+    // ordering is unaffected. Checked before the idempotency replay so a
+    // paused branch never takes a new order, even a retried one.
+    const branch = await this.prisma.branch.findUnique({
+      where: { id: branchId },
+      select: { customerOrderingPaused: true },
+    });
+    if (branch?.customerOrderingPaused) {
+      throw new BadRequestException(
+        'Online ordering is temporarily paused. Please order at the counter.',
+      );
+    }
 
     // Scoped to the key so two websites can never collide on (or probe) each
     // other's idempotency keys.
@@ -254,6 +309,9 @@ export class IntegrationsService {
               quantity: item.quantity,
               modifierIds: item.modifierIds,
               kitchenNote: item.kitchenNote,
+              ...(item.comboSelections?.length
+                ? { comboSelections: item.comboSelections }
+                : {}),
             })),
           },
           {
@@ -309,8 +367,11 @@ export class IntegrationsService {
     phone: string,
     email?: string,
   ) {
+    const raw = phone;
+    phone = normalisePhone(raw);
+    // Canonical-or-raw so rows saved before canonical storage still match.
     const existing = await this.prisma.customer.findFirst({
-      where: { branchId, phone },
+      where: { branchId, phone: phone === raw ? phone : { in: [phone, raw] } },
     });
     return existing
       ? this.prisma.customer.update({
@@ -321,7 +382,7 @@ export class IntegrationsService {
           },
         })
       : this.prisma.customer.create({
-          data: { branchId, name, phone, email },
+          data: { branchId, name, phone, phoneKey: phoneKey(phone), email },
         });
   }
 
@@ -361,38 +422,47 @@ export class IntegrationsService {
       }
     }
     if (dto.redeemPoints) {
-      const [cust, rest, order] = await Promise.all([
-        this.prisma.customer.findUniqueOrThrow({
-          where: { id: customerId },
-          select: { loyaltyPoints: true },
-        }),
-        this.prisma.restaurant.findUniqueOrThrow({
-          where: { id: ctx.restaurantId },
-          select: { loyaltyPointValue: true },
-        }),
-        this.prisma.order.findUniqueOrThrow({
-          where: { id: orderId },
-          select: { subtotal: true },
-        }),
-      ]);
-      const value = Number(rest.loyaltyPointValue);
-      if (value > 0) {
-        // Never more than the balance, never more than the bill is worth.
-        const cap = Math.floor(Number(order.subtotal) / value);
-        const points = Math.max(
-          0,
-          Math.min(dto.redeemPoints, cust.loyaltyPoints, cap),
-        );
-        if (points > 0) {
-          await this.prisma.order.update({
+      // This runs AFTER the order is committed. A transient DB error here must
+      // not turn a successfully placed order into a 500 for the caller.
+      try {
+        const [cust, rest, order] = await Promise.all([
+          this.prisma.customer.findUniqueOrThrow({
+            where: { id: customerId },
+            select: { loyaltyPoints: true },
+          }),
+          this.prisma.restaurant.findUniqueOrThrow({
+            where: { id: ctx.restaurantId },
+            select: { loyaltyPointValue: true },
+          }),
+          this.prisma.order.findUniqueOrThrow({
             where: { id: orderId },
-            data: { requestedRedeemPoints: points },
-          });
-          out.redeem = {
-            points,
-            discount: Math.round(points * value * 100) / 100,
-          };
+            select: { subtotal: true },
+          }),
+        ]);
+        const value = Number(rest.loyaltyPointValue);
+        if (value > 0) {
+          // Never more than the balance, never more than the bill is worth.
+          const cap = Math.floor(Number(order.subtotal) / value);
+          const points = Math.max(
+            0,
+            Math.min(dto.redeemPoints, cust.loyaltyPoints, cap),
+          );
+          if (points > 0) {
+            await this.prisma.order.update({
+              where: { id: orderId },
+              data: { requestedRedeemPoints: points },
+            });
+            out.redeem = {
+              points,
+              discount: Math.round(points * value * 100) / 100,
+            };
+          }
         }
+      } catch (e) {
+        this.logger.warn(
+          `Order ${orderId} was placed but points redemption failed: ${(e as Error).message}`,
+        );
+        out.redeem = { points: 0, discount: 0 };
       }
     }
     return out;
@@ -472,6 +542,7 @@ export class IntegrationsService {
     const discount =
       num(order.discountAmount) + num(order.loyaltyDiscountAmount);
     const deliveryFee = num(order.deliveryFee);
+    const serviceCharge = num(order.serviceChargeAmount);
     const wantsCustomer =
       includeCustomer && ctx.scopes.includes(PERSONAL_DATA_SCOPE);
     return {
@@ -495,13 +566,21 @@ export class IntegrationsService {
           name: m.nameSnapshot,
           priceAdjustment: Number(m.priceAdjSnapshot),
         })),
+        comboComponents: (item.comboComponents ?? []).map((c) => ({
+          name: c.nameSnapshot,
+          quantity: c.quantity,
+        })),
       })),
       totals: {
         subtotal,
         tax: num(order.taxAmount),
         discount,
         deliveryFee,
-        total: Math.round((subtotal - discount + deliveryFee) * 100) / 100,
+        serviceCharge,
+        total:
+          Math.round(
+            (subtotal - discount + deliveryFee + serviceCharge) * 100,
+          ) / 100,
         paid: order.payments.reduce((sum, p) => sum + Number(p.amount), 0),
       },
       fulfillment:
@@ -550,8 +629,20 @@ export class IntegrationsService {
     reservationId: string,
   ) {
     await this.assertBranch(ctx, branchId);
+    // A website key may look up a booking's status, as its scope says. Only online bookings, and only what a
+    // status page needs: walk-in and staff-made bookings, and contact details, deposits and table assignments of
+    // any booking, are not a website key's to read.
     const reservation = await this.prisma.reservation.findFirst({
-      where: { id: reservationId, branchId },
+      where: { id: reservationId, branchId, channel: 'ONLINE' },
+      select: {
+        id: true,
+        status: true,
+        reservedAt: true,
+        durationMinutes: true,
+        guestCount: true,
+        customerName: true,
+        createdAt: true,
+      },
     });
     if (!reservation) throw new NotFoundException('Reservation not found');
     return reservation;

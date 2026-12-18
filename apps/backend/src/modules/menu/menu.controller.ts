@@ -15,10 +15,17 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags } from '@nestjs/swagger';
 import {
+  courseSchema,
   menuCategorySchema,
   menuItemSchema,
+  menuItemPauseSchema,
+  type MenuItemPauseDto,
   modifierGroupSchema,
   setComboComponentsSchema,
+  stationSchema,
+  updateMenuCategorySchema,
+  updateMenuItemSchema,
+  updateCourseSchema,
   type SessionUser,
 } from '@nodedr-restaurant/types';
 import { Auth } from '../../common/decorators/auth.decorator';
@@ -73,6 +80,7 @@ export class MenuController {
 
   @Auth('menu.manage')
   @Patch('categories/:id')
+  @UsePipes(new ZodValidationPipe(updateMenuCategorySchema))
   async updateCategory(
     @CurrentUser() user: SessionUser,
     @Query('branchId') branchId: string,
@@ -108,6 +116,7 @@ export class MenuController {
 
   @Auth('menu.manage')
   @Post('stations')
+  @UsePipes(new ZodValidationPipe(stationSchema))
   async createStation(
     @CurrentUser() user: SessionUser,
     @Query('branchId') branchId: string,
@@ -119,6 +128,56 @@ export class MenuController {
       body.name,
       body.printerName,
     );
+  }
+
+  // --- Courses (course pacing, #199) ---------------------------------------
+  // Listed with menu.view (the POS needs them to assign lines); managed
+  // with menu.manage like stations.
+
+  @Auth('menu.view')
+  @Get('courses')
+  async listCourses(
+    @CurrentUser() user: SessionUser,
+    @Query('branchId') branchId: string,
+  ) {
+    await this.branchAccess.assertAccess(user.restaurantId, branchId);
+    return this.menuService.listCourses(branchId);
+  }
+
+  @Auth('menu.manage')
+  @Post('courses')
+  @UsePipes(new ZodValidationPipe(courseSchema))
+  async createCourse(
+    @CurrentUser() user: SessionUser,
+    @Query('branchId') branchId: string,
+    @Body() body: unknown,
+  ) {
+    await this.branchAccess.assertAccess(user.restaurantId, branchId);
+    return this.menuService.createCourse(branchId, body as never);
+  }
+
+  @Auth('menu.manage')
+  @Patch('courses/:id')
+  @UsePipes(new ZodValidationPipe(updateCourseSchema))
+  async updateCourse(
+    @CurrentUser() user: SessionUser,
+    @Query('branchId') branchId: string,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    await this.branchAccess.assertAccess(user.restaurantId, branchId);
+    return this.menuService.updateCourse(branchId, id, body as never);
+  }
+
+  @Auth('menu.manage')
+  @Delete('courses/:id')
+  async deleteCourse(
+    @CurrentUser() user: SessionUser,
+    @Query('branchId') branchId: string,
+    @Param('id') id: string,
+  ) {
+    await this.branchAccess.assertAccess(user.restaurantId, branchId);
+    return this.menuService.deleteCourse(branchId, id);
   }
 
   // --- Menu items -----------------------------------------------------------
@@ -166,7 +225,11 @@ export class MenuController {
     @Body() body: unknown,
   ) {
     await this.branchAccess.assertAccess(user.restaurantId, branchId);
-    return this.menuService.bulkPriceChange(branchId, user.id, body as z.infer<typeof bulkPriceSchema>);
+    return this.menuService.bulkPriceChange(
+      branchId,
+      user.id,
+      body as z.infer<typeof bulkPriceSchema>,
+    );
   }
 
   @Auth('menu.manage')
@@ -186,6 +249,7 @@ export class MenuController {
 
   @Auth('menu.manage')
   @Patch('items/:id')
+  @UsePipes(new ZodValidationPipe(updateMenuItemSchema))
   async updateItem(
     @CurrentUser() user: SessionUser,
     @Query('branchId') branchId: string,
@@ -194,6 +258,21 @@ export class MenuController {
   ) {
     await this.branchAccess.assertAccess(user.restaurantId, branchId);
     return this.menuService.updateItem(branchId, id, user.id, body as never);
+  }
+
+  @Auth('menu.manage')
+  @Patch('items/:id/pause')
+  @UsePipes(new ZodValidationPipe(menuItemPauseSchema))
+  async setItemPause(
+    @CurrentUser() user: SessionUser,
+    @Query('branchId') branchId: string,
+    @Param('id') id: string,
+    @Body() body: MenuItemPauseDto,
+  ) {
+    if (typeof branchId !== 'string' || !branchId)
+      throw new BadRequestException('branchId is required');
+    await this.branchAccess.assertAccess(user.restaurantId, branchId);
+    return this.menuService.setItemPause(branchId, id, user.id, body);
   }
 
   @Auth('menu.manage')
@@ -277,9 +356,14 @@ export class MenuController {
     @Body() body: unknown,
   ) {
     await this.branchAccess.assertAccess(user.restaurantId, branchId);
-    const { components } = body as {
+    const { components, minSelect, maxSelect } = body as {
       components: { componentItemId: string; quantity: number }[];
+      minSelect?: number;
+      maxSelect?: number;
     };
-    return this.menuService.setComboComponents(branchId, id, components);
+    return this.menuService.setComboComponents(branchId, id, components, {
+      minSelect,
+      maxSelect,
+    });
   }
 }

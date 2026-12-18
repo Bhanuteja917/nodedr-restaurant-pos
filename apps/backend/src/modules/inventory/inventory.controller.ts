@@ -13,6 +13,7 @@ import { ApiTags } from '@nestjs/swagger';
 import {
   goodsReceiptSchema,
   ingredientSchema,
+  ingredientUpdateSchema,
   purchaseOrderSchema,
   purchaseRequestSchema,
   setRecipeSchema,
@@ -23,6 +24,7 @@ import {
   supplierPaymentSchema,
   supplierQuotationSchema,
   supplierSchema,
+  updateSupplierSchema,
   wasteLogSchema,
   type PurchaseOrderStatus,
   type PurchaseRequestStatus,
@@ -38,9 +40,15 @@ import { InventoryService } from './inventory.service';
 import { PurchaseOrdersService } from './purchase-orders.service';
 import { PurchaseRequestsService } from './purchase-requests.service';
 import { StockService } from './stock.service';
+import { parseInvoiceText, MAX_INVOICE_TEXT } from './invoice-text';
+import { z } from 'zod';
 import { SupplierInvoicesService } from './supplier-invoices.service';
 import { SupplierQuotationsService } from './supplier-quotations.service';
 import { WasteService } from './waste.service';
+
+const parseInvoiceTextSchema = z.object({
+  text: z.string().trim().min(1).max(MAX_INVOICE_TEXT),
+});
 
 @ApiTags('inventory')
 @Controller('v1/inventory')
@@ -108,7 +116,7 @@ export class InventoryController {
     @CurrentUser() user: SessionUser,
     @Query('branchId') branchId: string,
     @Param('id') id: string,
-    @Body() body: unknown,
+    @Body(new ZodValidationPipe(ingredientUpdateSchema)) body: unknown,
   ) {
     await this.branchAccess.assertAccess(user.restaurantId, branchId);
     return this.inventoryService.updateIngredient(branchId, id, body as never);
@@ -266,6 +274,7 @@ export class InventoryController {
 
   @Auth('inventory.manage')
   @Patch('suppliers/:id')
+  @UsePipes(new ZodValidationPipe(updateSupplierSchema))
   async updateSupplier(
     @CurrentUser() user: SessionUser,
     @Query('branchId') branchId: string,
@@ -533,6 +542,14 @@ export class InventoryController {
   }
 
   // --- Supplier invoices & payments -------------------------------------------------
+
+  // Pre-fill the invoice form from pasted invoice text. Nothing is saved.
+  @Auth('inventory.manage')
+  @Post('supplier-invoices/parse-text')
+  @UsePipes(new ZodValidationPipe(parseInvoiceTextSchema))
+  parseInvoiceText(@Body() body: unknown) {
+    return parseInvoiceText((body as { text: string }).text);
+  }
 
   @Auth('inventory.manage')
   @Get('supplier-invoices')

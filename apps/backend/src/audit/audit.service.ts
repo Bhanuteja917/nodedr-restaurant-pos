@@ -5,6 +5,8 @@ import { PrismaService } from '../prisma/prisma.service';
 
 export interface RecordAuditLogInput {
   userId?: string | null;
+  /** Restaurant the entry belongs to. Resolved from `userId` when omitted. */
+  restaurantId?: string | null;
   action: string;
   entity: string;
   entityId?: string | null;
@@ -29,21 +31,36 @@ export interface RecordAuditLogInput {
 // `AuditService` into its service, and call `.record()` once the mutation
 // has actually committed.
 //
-// Known limitation: `AuditLog.userId` is nullable (`onDelete: SetNull` on
-// the `User` relation), and restaurant-scoping for `list()`/`listEntities()`
-// below is derived via the `user.restaurantId` join (AuditLog itself has no
-// `restaurantId` column). An entry whose actor user has since been deleted
-// becomes unscoped and will no longer surface in any restaurant's audit log
-// view. Acceptable for this first pass; revisit if that becomes a real
-// problem (e.g. by denormalizing `restaurantId` onto `AuditLog` directly).
+// restaurantId is stamped onto every row (see the AuditLog model): the list
+// queries filter on it directly, so a deleted user's history stays visible
+// to its restaurant instead of vanishing with the SetNull userId.
 @Injectable()
 export class AuditService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async record(input: RecordAuditLogInput): Promise<void> {
-    await this.prisma.auditLog.create({
+  /**
+   * Pass the surrounding transaction's client as `client` when recording from inside `$transaction(async (tx) => ...)`.
+   * The default client would borrow a SECOND pool connection while the transaction holds one, and under concurrent
+   * requests every connection can end up held by a transaction waiting for another: a pool deadlock.
+   */
+  async record(
+    input: RecordAuditLogInput,
+    client: Pick<PrismaService, 'auditLog'> = this.prisma,
+  ): Promise<void> {
+    // Scope stamp: explicit input wins; otherwise resolve from the actor.
+    // (One indexed users lookup; system rows with no actor stay null.)
+    let restaurantId = input.restaurantId ?? null;
+    if (!restaurantId && input.userId) {
+      const actor = await this.prisma.user.findUnique({
+        where: { id: input.userId },
+        select: { restaurantId: true },
+      });
+      restaurantId = actor?.restaurantId ?? null;
+    }
+    await client.auditLog.create({
       data: {
         userId: input.userId ?? null,
+        restaurantId,
         action: input.action,
         entity: input.entity,
         entityId: input.entityId ?? null,
@@ -55,14 +72,23 @@ export class AuditService {
   async list(restaurantId: string, query: AuditLogListQueryDto) {
     const { entity, action, userId, from, to, page, pageSize } = query;
     const where: Prisma.AuditLogWhereInput = {
-      user: { restaurantId, ...(userId ? { id: userId } : {}) },
+      restaurantId,
+      ...(userId ? { userId } : {}),
       ...(entity ? { entity } : {}),
       ...(action ? { action } : {}),
       ...(from || to
         ? {
             createdAt: {
               ...(from ? { gte: from } : {}),
-              ...(to ? { lte: to } : {}),
+              // A date-only "to" parses as that day's midnight; the whole day must count.
+              ...(to
+                ? {
+                    lt: new Date(
+                      to.getTime() +
+                        (to.getTime() % 86_400_000 === 0 ? 86_400_000 : 1),
+                    ),
+                  }
+                : {}),
             },
           }
         : {}),
@@ -88,6 +114,27 @@ export class AuditService {
     };
   }
 
+  /** Every entry matching the filters (newest first), capped, for export. Read-only like everything else here. */
+  async listForExport(restaurantId: string, query: AuditLogListQueryDto) {
+    const first = await this.list(restaurantId, {
+      ...query,
+      page: 1,
+      pageSize: 100,
+    });
+    const rows = [...first.data];
+    for (
+      let page = 2;
+      page <= first.totalPages && rows.length < 20_000;
+      page++
+    ) {
+      rows.push(
+        ...(await this.list(restaurantId, { ...query, page, pageSize: 100 }))
+          .data,
+      );
+    }
+    return rows;
+  }
+
   // Distinct entity types actually present for this restaurant — the
   // frontend derives its filter chips from this rather than a hardcoded
   // list, so a new `entity` string used at a future call site shows up
@@ -95,7 +142,7 @@ export class AuditService {
   // pattern).
   async listEntities(restaurantId: string): Promise<string[]> {
     const rows = await this.prisma.auditLog.findMany({
-      where: { user: { restaurantId } },
+      where: { restaurantId },
       distinct: ['entity'],
       select: { entity: true },
       orderBy: { entity: 'asc' },

@@ -5,6 +5,14 @@ export const customerSchema = z.object({
   phone: z.string().optional(),
   email: z.string().email().optional(),
   address: z.string().optional(),
+  // Same rule as saved delivery addresses (3-10 letters, digits, space or dash), so every supported country works.
+  // An empty string clears it.
+  pincode: z
+    .string()
+    .trim()
+    .regex(/^([A-Za-z0-9 -]{3,10})?$/, "Enter a valid PIN / postal code")
+    .optional(),
+  status: z.enum(["ACTIVE", "INACTIVE"]).optional(),
   birthday: z.coerce.date().optional(),
   anniversary: z.coerce.date().optional(),
   allergies: z.string().optional(),
@@ -12,6 +20,17 @@ export const customerSchema = z.object({
   marketingOptOut: z.boolean().optional(),
 });
 export type CustomerDto = z.infer<typeof customerSchema>;
+
+// Merge a duplicate profile into a surviving one (same person created
+// twice, e.g. phone typed in different formats). The duplicate is
+// retired inactive; its history moves to the survivor in one transaction.
+export const mergeCustomersSchema = z
+  .object({
+    survivorId: z.string().min(1),
+    duplicateId: z.string().min(1),
+  })
+  .refine((v) => v.survivorId !== v.duplicateId, "Choose two different profiles");
+export type MergeCustomersDto = z.infer<typeof mergeCustomersSchema>;
 
 export const customerAddressSchema = z.object({
   label: z.string().trim().max(40).optional(),

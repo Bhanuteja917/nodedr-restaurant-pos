@@ -1,13 +1,20 @@
 "use client";
 
-import { KOT_NEXT_STATUS, type KotStatusDto } from "@nodedr-restaurant/types";
+import { useI18n } from "@/lib/i18n/context";
+import { useStaffFormat } from "@/hooks/use-staff-format";
+import { KOT_HOLD_STATUS, KOT_NEXT_STATUS, type KotStatusDto } from "@nodedr-restaurant/types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo, useSyncExternalStore } from "react";
 import { api } from "@/lib/api";
+import { isNativeApp } from "@/lib/native";
+import { isQueueableError, outbox } from "@/lib/outbox";
 
 export interface KotTicket {
   id: string;
   orderId: string;
   stationId: string | null;
+  courseId: string | null;
+  courseNameSnapshot: string | null;
   ticketNumber: string;
   status: KotStatusDto;
   isPriority: boolean;
@@ -30,9 +37,14 @@ export interface KotTicket {
       nameSnapshot: string;
       quantity: number;
       kitchenNote: string | null;
+      seatNumber: number | null;
+      allergyNote: string | null;
       modifiers: { nameSnapshot: string }[];
+      comboComponents?: { nameSnapshot: string; quantity: number }[];
     };
   }[];
+  /** A change made on this phone is waiting to be sent (set on the phone only). */
+  savedOnPhone?: boolean;
 }
 
 export function useKdsStations(branchId: string | null) {
@@ -57,11 +69,52 @@ export function useKdsTickets(branchId: string | null, stationId = "", enabled =
   });
 }
 
+const noPending: never[] = [];
+/**
+ * The tickets with the changes saved on this phone (not yet sent) laid over
+ * them, so the board shows what the cook just did even with no connection -
+ * and keeps showing it if a refresh lands before the changes are sent.
+ */
+export function useKdsTicketsWithPending(tickets: KotTicket[] | undefined) {
+  const version = useSyncExternalStore(outbox.subscribe, () => outbox.all().length + ":" + outbox.all().map((i) => i.key).join(), () => "");
+  return useMemo(() => {
+    const pending = new Map<string, { status?: KotStatusDto; isPriority?: boolean }>();
+    for (const i of version ? outbox.all() : noPending) {
+      if (i.meta?.kind === "kot-status") pending.set(i.meta.id, { ...pending.get(i.meta.id), status: i.meta.status as KotStatusDto });
+      if (i.meta?.kind === "kot-priority") pending.set(i.meta.id, { ...pending.get(i.meta.id), isPriority: i.meta.isPriority });
+    }
+    const list = (tickets ?? []).map((t) => {
+      const p = pending.get(t.id);
+      return p ? { ...t, ...(p.status ? { status: p.status } : {}), ...(p.isPriority !== undefined ? { isPriority: p.isPriority } : {}), savedOnPhone: true } : { ...t, savedOnPhone: false };
+    });
+    // A ticket served offline is done: it leaves the board like it would online.
+    return list.filter((t) => t.status !== "SERVED");
+  }, [tickets, version]);
+}
+
 export function useUpdateKotStatus(branchId: string | null) {
+  const { t } = useI18n();
+  const fmt = useStaffFormat();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, status }: { id: string; status: KotStatusDto }) =>
-      api.patch(`/kds/tickets/${id}/status?branchId=${branchId}`, { status }),
+    mutationFn: async ({ id, status }: { id: string; status: KotStatusDto }) => {
+      const path = `/kds/tickets/${id}/status?branchId=${branchId}`;
+      try {
+        return await api.patch(path, { status }, { signal: AbortSignal.timeout(15_000) });
+      } catch (e) {
+        // No connection: keep the step on the phone and send it, in order, when the server is back.
+        if (!isNativeApp() || !isQueueableError(e)) throw e;
+        const saved = outbox.add({
+          method: "PATCH",
+          path,
+          body: { status },
+          label: t("Ticket {value}", { value: fmt.code(status) }),
+          meta: { kind: "kot-status", id, status },
+        });
+        if (!saved) throw new Error(t("This phone could not save the update (storage full). Free some space and try again."));
+        return null;
+      }
+    },
     // Also on error: a 409 means the ticket moved on another screen, and the
     // board must show where it really is rather than the stale step.
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["kds"] }),
@@ -69,6 +122,8 @@ export function useUpdateKotStatus(branchId: string | null) {
 }
 
 export const NEXT_STATUS = KOT_NEXT_STATUS;
+/** The explicit hold action (never the default advance step). */
+export const HOLD_STATUS = KOT_HOLD_STATUS;
 
 /** The kitchen declining a ticket; `confirmStarted` once cooking has begun. */
 export function useRejectKot(branchId: string | null) {
@@ -101,6 +156,7 @@ export interface IncomingOrder {
     quantity: number;
     kitchenNote: string | null;
     modifiers: { nameSnapshot: string }[];
+    comboComponents?: { nameSnapshot: string; quantity: number }[];
   }[];
 }
 
@@ -162,10 +218,27 @@ export function useKdsProgress(branchId: string | null) {
 }
 
 export function useSetKotPriority(branchId: string | null) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, isPriority }: { id: string; isPriority: boolean }) =>
-      api.patch(`/kds/tickets/${id}/priority?branchId=${branchId}`, { isPriority }),
+    mutationFn: async ({ id, isPriority }: { id: string; isPriority: boolean }) => {
+      const path = `/kds/tickets/${id}/priority?branchId=${branchId}`;
+      try {
+        return await api.patch(path, { isPriority }, { signal: AbortSignal.timeout(15_000) });
+      } catch (e) {
+        if (!isNativeApp() || !isQueueableError(e)) throw e;
+        const saved = outbox.add({
+          method: "PATCH",
+          path,
+          body: { isPriority },
+          label: isPriority ? t("Ticket starred") : t("Ticket unstarred"),
+          group: `kot-priority:${id}`,
+          meta: { kind: "kot-priority", id, isPriority },
+        });
+        if (!saved) throw new Error(t("This phone could not save the update (storage full). Free some space and try again."));
+        return null;
+      }
+    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["kds", "tickets", branchId] }),
   });
 }

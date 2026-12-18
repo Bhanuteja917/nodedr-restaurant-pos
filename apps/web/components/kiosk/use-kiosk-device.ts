@@ -56,15 +56,15 @@ export function useScreenAwake() {
 }
 
 /** Registers the kiosk service worker (static shell only; see sw route). */
-export function useKioskServiceWorker() {
+export function useKioskServiceWorker(enabled = true) {
   useEffect(() => {
-    if (!("serviceWorker" in navigator)) return;
+    if (!enabled || !("serviceWorker" in navigator)) return;
     navigator.serviceWorker
       .register("/kiosk/sw.js", { scope: "/kiosk/" })
       .catch(() => {
         // Insecure origin or blocked: the kiosk works the same, just no offline shell.
       });
-  }, []);
+  }, [enabled]);
 }
 
 /** Calls onIdle after `limitMs` without any touch/key/pointer activity while active. */

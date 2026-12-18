@@ -3,15 +3,35 @@ import {
   Body,
   Controller,
   Get,
+  Param,
   Post,
   Put,
   Query,
   UseGuards,
+  UsePipes,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { Auth } from '../common/decorators/auth.decorator';
+import {
+  syncConflictsQuerySchema,
+  syncConnectionSchema,
+  syncPullQuerySchema,
+  syncPushSchema,
+  syncResolveSchema,
+  syncSettingsSchema,
+  type SessionUser,
+  type SyncConflictsQueryDto,
+  type SyncConnectionDto,
+  type SyncPullQueryDto,
+  type SyncPushDto,
+  type SyncResolveDto,
+  type SyncSettingsDto,
+} from '@nodedr-restaurant/types';
+import { AuditService } from '../audit/audit.service';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { InstanceAuth } from '../common/decorators/instance-auth.decorator';
+import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import { SyncKeyGuard } from './sync-key.guard';
-import { SyncChange, SyncService } from './sync.service';
+import { SyncService } from './sync.service';
 
 /** Called by other installs (key-authenticated). */
 @ApiTags('sync')
@@ -30,16 +50,14 @@ export class SyncPeerController {
   }
 
   @Get('pull')
-  pull(@Query('since') since = '0', @Query('device') device = '') {
-    if (!/^\d+$/.test(since) || !device)
-      throw new BadRequestException('since and device are required');
-    return this.sync.pull(BigInt(since), device);
+  @UsePipes(new ZodValidationPipe(syncPullQuerySchema))
+  pull(@Query() q: SyncPullQueryDto) {
+    return this.sync.pull(BigInt(q.since), q.device);
   }
 
   @Post('push')
-  push(@Body() body: { device?: string; changes?: SyncChange[] }) {
-    if (!body?.device || !Array.isArray(body.changes))
-      throw new BadRequestException('device and changes are required');
+  @UsePipes(new ZodValidationPipe(syncPushSchema))
+  push(@Body() body: SyncPushDto) {
     return this.sync.push(body.device, body.changes);
   }
 }
@@ -48,19 +66,100 @@ export class SyncPeerController {
 @ApiTags('sync')
 @Controller('v1/sync')
 export class SyncController {
-  constructor(private readonly sync: SyncService) {}
+  constructor(
+    private readonly sync: SyncService,
+    private readonly audit: AuditService,
+  ) {}
 
-  @Auth('settings.manage')
+  /** Versions that lost a concurrent edit, and flagged anomalies, for manager review. */
+  @InstanceAuth('settings.manage')
+  @Get('conflicts')
+  @UsePipes(new ZodValidationPipe(syncConflictsQuerySchema))
+  conflicts(@Query() q: SyncConflictsQueryDto) {
+    return this.sync.listConflicts(q.status);
+  }
+
+  @InstanceAuth('settings.manage')
+  @Post('conflicts/:id/resolve')
+  @UsePipes(new ZodValidationPipe(syncResolveSchema))
+  async resolve(
+    @Param('id') id: string,
+    @Body() body: SyncResolveDto,
+    @CurrentUser() user: SessionUser,
+  ) {
+    const done = await this.sync.resolveConflict(
+      id,
+      body.action,
+      body.reason,
+      user.id,
+    );
+    await this.audit.record({
+      userId: user.id,
+      action: 'SYNC_CONFLICT_RESOLVED',
+      entity: 'sync_conflict',
+      entityId: id,
+      metadata: {
+        resolution: done.action,
+        kind: done.kind,
+        table: done.tbl,
+        record: done.pkKey,
+        reason: body.reason.trim(),
+      },
+    });
+    return done;
+  }
+
+  /** Devices that have synced with this server (server role only). */
+  @InstanceAuth('settings.manage')
+  @Get('peers')
+  peers() {
+    return this.sync.listPeers();
+  }
+
+  @InstanceAuth('settings.manage')
+  @Post('peers/:device/revoke')
+  async revoke(
+    @Param('device') device: string,
+    @CurrentUser() user: SessionUser,
+  ) {
+    await this.sync.setPeerRevoked(device, true);
+    await this.audit.record({
+      userId: user.id,
+      action: 'SYNC_PEER_REVOKED',
+      entity: 'sync_peer',
+      entityId: device,
+    });
+    return { ok: true };
+  }
+
+  @InstanceAuth('settings.manage')
+  @Post('peers/:device/restore')
+  async restore(
+    @Param('device') device: string,
+    @CurrentUser() user: SessionUser,
+  ) {
+    await this.sync.setPeerRevoked(device, false);
+    await this.audit.record({
+      userId: user.id,
+      action: 'SYNC_PEER_RESTORED',
+      entity: 'sync_peer',
+      entityId: device,
+    });
+    return { ok: true };
+  }
+
+  @InstanceAuth('settings.manage')
   @Get('status')
   status() {
     return this.sync.publicStatus();
   }
 
-  @Auth('settings.manage')
+  @InstanceAuth('settings.manage')
   @Post('test')
-  async test(@Body() body: { serverUrl?: string; apiKey?: string }) {
+  @UsePipes(new ZodValidationPipe(syncConnectionSchema))
+  async test(@Body() body: SyncConnectionDto) {
     try {
-      return await this.sync.testConnection(this.url(body), this.key(body));
+      return await this.sync.testConnection(body.serverUrl, body.apiKey);
     } catch (e) {
       throw new BadRequestException(
         e instanceof Error ? e.message : 'Connection failed',
@@ -68,15 +167,12 @@ export class SyncController {
     }
   }
 
-  @Auth('settings.manage')
+  @InstanceAuth('settings.manage')
   @Put('settings')
-  async enable(
-    @Body() body: { serverUrl?: string; apiKey?: string; mode?: string },
-  ) {
-    if (body.mode !== 'adopt' && body.mode !== 'merge')
-      throw new BadRequestException('mode must be adopt or merge');
+  @UsePipes(new ZodValidationPipe(syncSettingsSchema))
+  async enable(@Body() body: SyncSettingsDto) {
     try {
-      await this.sync.enable(this.url(body), this.key(body), body.mode);
+      await this.sync.enable(body.serverUrl, body.apiKey, body.mode);
     } catch (e) {
       throw new BadRequestException(
         e instanceof Error ? e.message : 'Sync failed',
@@ -85,7 +181,7 @@ export class SyncController {
     return this.sync.publicStatus();
   }
 
-  @Auth('settings.manage')
+  @InstanceAuth('settings.manage')
   @Post('run')
   async run() {
     try {
@@ -98,26 +194,10 @@ export class SyncController {
     }
   }
 
-  @Auth('settings.manage')
+  @InstanceAuth('settings.manage')
   @Post('disable')
   async disable() {
     await this.sync.disable();
     return this.sync.publicStatus();
-  }
-
-  private url(b: { serverUrl?: string }) {
-    const u = (b.serverUrl ?? '').trim();
-    if (!/^https?:\/\/[^\s]+$/i.test(u))
-      throw new BadRequestException(
-        'Enter the server address, e.g. https://orders.example.com',
-      );
-    return u;
-  }
-
-  private key(b: { apiKey?: string }) {
-    const k = (b.apiKey ?? '').trim();
-    if (k.length < 16)
-      throw new BadRequestException('Sync key must be at least 16 characters');
-    return k;
   }
 }

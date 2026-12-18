@@ -13,6 +13,13 @@ color/typography stakes → `react-best-practices` / `composition-patterns`
 while writing components → `web-design-guidelines` + `accesslint` audit
 before calling anything done.
 
+> **2026-11-05: the Product Design System & UI/UX Handbook v1.0 now governs this app.**
+> Tokens in `apps/web/app/globals.css` follow it (warm-neutral surfaces, violet `#6D4AFF` /
+> `#A18AFF` action colour, 1px-border cards, flat primary buttons, focus ring `#3C82F6`/`#80B4FF`,
+> 12px base radius, 120-180ms motion with a reduced-motion safety net). Full contract: the
+> `product-design-system` skill. Where the colour tables below still show the previous
+> wine/burgundy palette, the handbook tokens win.
+
 ## Color tokens (light)
 
 ```
@@ -78,6 +85,11 @@ cosmetic — `nodedr-pos` shipped a fixed-256px sidebar that ate 66% of a
 phone viewport before it was caught and fixed; do not repeat that here,
 verify at ~375px/~768px/desktop with real screenshots before calling any
 layout done).
+
+The desktop sidebar never opens by itself: not on hover and not on keyboard
+focus. In the compact rail every icon is a normal link (its name is the
+tooltip and accessible label). Only the toggle in the top bar changes the
+browser's saved expanded/compact preference.
 
 Dashboard uses a bento-grid layout where it fits (mixed card sizes, not a
 uniform 3-column grid of identical boxes).

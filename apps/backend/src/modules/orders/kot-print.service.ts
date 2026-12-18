@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RealtimeGateway } from '../../realtime/realtime.gateway';
+import { storedTimeZone } from '../../common/time';
 import { buildKotEscPosJob, resolveProfile } from './escpos-receipt';
 import { PrinterNotFoundError } from './escpos-usb';
 import { sendToBranchPrinter } from './printer-transport';
@@ -14,6 +15,8 @@ export interface KotPrintResult {
   ok: true;
   printed: { id: string; ticketNumber: string; reprint: number }[];
   unsupportedChars: string[];
+  /** Base64 ESC/POS data, only when the phone/tablet does the printing. */
+  escpos?: string[];
 }
 
 // Prints kitchen tickets (KOTs) on the branch's thermal printer.
@@ -44,12 +47,16 @@ export class KotPrintService {
           include: {
             table: true,
             customer: true,
-            branch: true,
+            branch: { include: { restaurant: { select: { timezone: true } } } },
           },
         },
         items: {
           where: { status: { not: 'CANCELLED' } },
-          include: { orderItem: { include: { modifiers: true } } },
+          include: {
+            orderItem: {
+              include: { modifiers: true, comboComponents: true },
+            },
+          },
         },
       },
       orderBy: { createdAt: 'asc' },
@@ -62,7 +69,12 @@ export class KotPrintService {
     return this.run(branchId, kots, reprint);
   }
 
-  async printOrder(branchId: string, orderId: string, reprint: boolean) {
+  async printOrder(
+    branchId: string,
+    orderId: string,
+    reprint: boolean,
+    toDevice = false,
+  ) {
     const order = await this.prisma.order.findFirst({
       where: { id: orderId, branchId },
       select: { id: true },
@@ -75,13 +87,14 @@ export class KotPrintService {
         message: 'This order has no kitchen tickets to print',
       });
     }
-    return this.run(branchId, kots, reprint);
+    return this.run(branchId, kots, reprint, toDevice);
   }
 
   private async run(
     branchId: string,
     kots: Awaited<ReturnType<KotPrintService['load']>>,
     reprint: boolean,
+    toDevice = false,
   ): Promise<KotPrintResult> {
     const todo = reprint ? kots : kots.filter((k) => k.printedCount === 0);
     if (todo.length === 0) {
@@ -96,6 +109,7 @@ export class KotPrintService {
       ok: true,
       printed: [],
       unsupportedChars: [],
+      ...(toDevice ? { escpos: [] as string[] } : {}),
     };
     for (const kot of todo) {
       if (!reprint) {
@@ -110,6 +124,7 @@ export class KotPrintService {
       const copy = reprint ? kot.printedCount : 0; // REPRINT #n on paper
       const job = buildKotEscPosJob({
         branchName: branch.name,
+        timeZone: storedTimeZone(branch.restaurant.timezone),
         profile: resolveProfile({
           paperWidthMm: branch.printerPaperWidthMm,
           codepage: branch.printerCodepage,
@@ -118,6 +133,7 @@ export class KotPrintService {
         ticket: {
           number: kot.ticketNumber,
           station: kot.station?.name ?? null,
+          course: kot.courseNameSnapshot ?? null,
           reprint: copy,
         },
         order: {
@@ -139,15 +155,31 @@ export class KotPrintService {
             nameSnapshot: orderItem.nameSnapshot,
             quantity: orderItem.quantity,
             kitchenNote: orderItem.kitchenNote,
+            seatNumber: orderItem.seatNumber,
+            allergyNote: orderItem.allergyNote,
+            grossWeightGrams: orderItem.grossWeightGrams,
+            tareWeightGrams: orderItem.tareWeightGrams,
             modifiers: orderItem.modifiers.map((m) => ({
               nameSnapshot: m.nameSnapshot,
+            })),
+            // Snapshot quantities are per combo unit; tickets show the
+            // line total the kitchen has to prepare.
+            comboComponents: orderItem.comboComponents.map((c) => ({
+              nameSnapshot: c.nameSnapshot,
+              quantity: c.quantity * orderItem.quantity,
             })),
           })),
         },
       });
 
       try {
-        await sendToBranchPrinter(branch, job.buffer);
+        if (toDevice) {
+          // The phone/tablet prints it (Bluetooth or system print), so the
+          // server only hands over the bytes and records the ticket as printed.
+          result.escpos?.push(job.buffer.toString('base64'));
+        } else {
+          await sendToBranchPrinter(branch, job.buffer);
+        }
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Printing failed';
         await this.prisma.kot.update({

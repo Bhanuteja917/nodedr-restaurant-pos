@@ -3,6 +3,7 @@
 // Prisma fake, so what is asserted is what actually gets written to / read
 // from the order row — not what a mocked OrdersService was told.
 import {
+  BadRequestException,
   ForbiddenException,
   NotFoundException,
   UnprocessableEntityException,
@@ -25,7 +26,9 @@ const KEY: IntegrationKeyContext = {
   scopes: ['orders:write', 'orders:read', 'orders:read_customer', 'menu:read'],
 };
 
-function build(opts: { zones?: boolean } = {}) {
+function build(
+  opts: { zones?: boolean; pausedUntil?: Date; orderingPaused?: boolean } = {},
+) {
   const orders: any[] = [];
   const menuItem = {
     id: 'm1',
@@ -35,11 +38,17 @@ function build(opts: { zones?: boolean } = {}) {
     halfPrice: null,
     taxRatePercent: dec(5),
     isActive: true,
+    pausedUntil: opts.pausedUntil ?? null,
   };
   const customers: any[] = [];
 
   const tx = {
+    // The real service takes a per-branch advisory lock when numbering an order; the fake has nothing to lock.
+    $executeRaw: jest.fn(async () => 0),
+    $queryRaw: jest.fn(async () => [menuItem]),
     order: {
+      // Numbering looks up the latest order number inside the transaction: none yet in this fake.
+      findFirst: jest.fn(async () => null),
       create: jest.fn(async ({ data }: any) => {
         const row = {
           id: `o${orders.length + 1}`,
@@ -74,6 +83,11 @@ function build(opts: { zones?: boolean } = {}) {
       }),
     },
     table: { update: jest.fn() },
+    branchCourse: { findMany: jest.fn(async () => []) },
+    customerAddress: {
+      findMany: jest.fn(async () => []),
+      create: jest.fn(async ({ data }: any) => ({ id: 'addr-1', ...data })),
+    },
   };
 
   const prisma: any = {
@@ -88,6 +102,8 @@ function build(opts: { zones?: boolean } = {}) {
       ),
       findUnique: jest.fn(async () => ({
         autoConfirmOrders: false,
+        customerOrderingPaused: opts.orderingPaused ?? false,
+        restaurant: { currency: 'BRL', timezone: 'America/Sao_Paulo' },
         taxMode: 'INCLUSIVE',
       })),
     },
@@ -97,6 +113,15 @@ function build(opts: { zones?: boolean } = {}) {
           customers.find((c) =>
             where.id ? c.id === where.id : c.phone === where.phone,
           ) ?? null,
+      ),
+      findMany: jest.fn(async ({ where, take }: any) =>
+        customers
+          .filter(
+            (c) =>
+              c.branchId === where.branchId &&
+              (c.phone ?? '').includes(where.phone?.contains ?? ''),
+          )
+          .slice(0, take),
       ),
       create: jest.fn(async ({ data }: any) => {
         const c = { id: `c${customers.length + 1}`, ...data };
@@ -117,6 +142,7 @@ function build(opts: { zones?: boolean } = {}) {
       ),
     },
     modifier: { findMany: jest.fn(async () => []) },
+    branchCourse: { findMany: jest.fn(async () => []) },
     menuItemModifierGroup: { findMany: jest.fn(async () => []) },
     deliveryZone: {
       count: jest.fn(async () => (opts.zones ? 1 : 0)),
@@ -148,17 +174,28 @@ function build(opts: { zones?: boolean } = {}) {
     $transaction: jest.fn(async (fn: any) => fn(tx)),
   };
 
+  const notifyByPermission = jest.fn();
+  const resolveForOrder = jest.fn(
+    async (
+      _tx: unknown,
+      _branchId: string,
+      input: { customerId?: string | null },
+    ) => input.customerId ?? null,
+  );
   const ordersService = new OrdersService(
     prisma,
     { emitToBranch: jest.fn() } as never,
     {} as never,
     {} as never,
     {} as never,
-    { notifyByPermission: jest.fn() } as never,
+    { notifyByPermission } as never,
     {} as never,
     { emitForBranch: jest.fn() } as never,
     {} as never,
     {} as never,
+    // Explicit customerId (set by the integrations flow itself) always wins;
+    // phone resolution is covered by the customers service specs.
+    { resolveForOrder } as never,
   );
   const service = new IntegrationsService(
     prisma,
@@ -166,8 +203,18 @@ function build(opts: { zones?: boolean } = {}) {
     {} as never,
     {} as never,
     {} as never,
+    { publicSummaries: jest.fn().mockResolvedValue({}) } as never,
   );
-  return { service, prisma, orders, customers, tx };
+  return {
+    service,
+    ordersService,
+    resolveForOrder,
+    prisma,
+    orders,
+    customers,
+    tx,
+    notifyByPermission,
+  };
 }
 
 const body = (over: Record<string, unknown> = {}) =>
@@ -182,6 +229,49 @@ const body = (over: Record<string, unknown> = {}) =>
   });
 
 describe('Integration API order flow', () => {
+  it('uses the restaurant currency in minimums and pending-order notifications', async () => {
+    const { service, prisma, notifyByPermission } = build({ zones: true });
+    prisma.restaurant.findUniqueOrThrow.mockResolvedValueOnce({
+      onlineMinOrderAmount: 500,
+    });
+    await expect(service.createOrder(KEY, BRANCH, body())).rejects.toThrow(
+      /R\$500.00.*R\$400.00/,
+    );
+    prisma.deliveryZone.findFirst.mockResolvedValueOnce({
+      name: 'Central',
+      minOrderAmount: 450,
+    });
+    await expect(service.createOrder(KEY, BRANCH, body())).rejects.toThrow(
+      /Central.*R\$450.00/,
+    );
+
+    await service.createOrder(KEY, BRANCH, body());
+    expect(notifyByPermission).toHaveBeenCalledWith(
+      BRANCH,
+      'orders.accept',
+      expect.objectContaining({ body: expect.stringContaining('R$400.00') }),
+    );
+  });
+
+  it('refuses a currently paused dish before writing an order, and accepts an expired pause', async () => {
+    const until = new Date(Date.now() + 60_000);
+    const paused = build({ pausedUntil: until });
+    await expect(
+      paused.service.createOrder(KEY, BRANCH, body()),
+    ).rejects.toMatchObject({
+      response: {
+        code: 'ITEM_UNAVAILABLE',
+        unavailableItemIds: ['m1'],
+        pausedItems: [{ id: 'm1', pausedUntil: until.toISOString() }],
+      },
+    });
+    expect(paused.orders).toHaveLength(0);
+
+    const expired = build({ pausedUntil: new Date(Date.now() - 1) });
+    await expired.service.createOrder(KEY, BRANCH, body());
+    expect(expired.orders).toHaveLength(1);
+  });
+
   it('persists the delivery address and phone, and the customer email', async () => {
     const { service, orders, customers } = build();
     await service.createOrder(KEY, BRANCH, body());
@@ -192,11 +282,12 @@ describe('Integration API order flow', () => {
       deliveryAddress: '12 MG Road, Flat 4B',
       deliveryPincode: '700001',
       // delivery.phone omitted -> falls back to the customer's mobile
-      deliveryPhone: '+91 98765 43210',
+      // (stored canonical: input '+91 98765 43210' -> '+919876543210')
+      deliveryPhone: '+919876543210',
       integrationKeyId: 'key-1',
     });
     expect(customers[0]).toMatchObject({
-      phone: '+91 98765 43210',
+      phone: '+919876543210',
       email: 'jane@example.com',
     });
   });
@@ -213,13 +304,13 @@ describe('Integration API order flow', () => {
     const got: any = await service.getOrder(KEY, BRANCH, placed.id, true);
     expect(got.customer).toEqual({
       name: 'Jane Doe',
-      phone: '+91 98765 43210',
+      phone: '+919876543210',
       email: 'jane@example.com',
     });
     expect(got.delivery).toEqual({
       address: '12 MG Road, Flat 4B',
       pincode: '700001',
-      phone: '+91 98765 43210',
+      phone: '+919876543210',
     });
     expect(got).toMatchObject({
       status: 'OPEN',
@@ -383,6 +474,52 @@ describe('Integration API order flow', () => {
     );
     spy.mockRestore();
     expect(again.id).toBe(first.id);
+    expect(orders).toHaveLength(1);
+  });
+
+  it('keeps an order unlinked when the cashier removed the phone customer', async () => {
+    const { ordersService, orders, resolveForOrder } = build();
+    const dto = {
+      type: 'TAKEAWAY' as const,
+      guestName: 'Jane Doe',
+      guestPhone: '+91 98765 43210',
+      items: [{ menuItemId: 'm1', quantity: 1, modifierIds: [] }],
+      // >25min out: deferred, so this fake needs no KOT generation.
+      scheduledFor: new Date(Date.now() + 60 * 60_000).toISOString(),
+    };
+    await ordersService.createOrder(BRANCH, 'staff-1', dto, {
+      channel: 'STAFF',
+    });
+    expect(resolveForOrder).toHaveBeenCalledTimes(1);
+    await ordersService.createOrder(
+      BRANCH,
+      'staff-1',
+      { ...dto, skipCustomerResolution: true },
+      { channel: 'STAFF' },
+    );
+    // Explicit removal: resolution never runs, contact details are kept
+    // as guest fields, and no customer is attached.
+    expect(resolveForOrder).toHaveBeenCalledTimes(1);
+    expect(orders[1]).toMatchObject({
+      customerId: null,
+      guestName: 'Jane Doe',
+      guestPhone: '+919876543210',
+    });
+  });
+});
+
+describe('IntegrationsService.createOrder customer-ordering pause', () => {
+  it('refuses website orders while the branch pause is on, creating nothing', async () => {
+    const { service, orders } = build({ orderingPaused: true });
+    await expect(
+      service.createOrder(KEY, BRANCH, body()),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(orders).toHaveLength(0);
+  });
+
+  it('still takes website orders when the pause is off', async () => {
+    const { service, orders } = build({ orderingPaused: false });
+    await service.createOrder(KEY, BRANCH, body());
     expect(orders).toHaveLength(1);
   });
 });

@@ -62,8 +62,9 @@ remain deliberately deferred — see "Explicitly deferred" for what and why.
       README — both images built and run for real via `docker compose up`,
       not just written and assumed to work (see Session log for the two
       pnpm-monorepo packaging bugs this caught).
-- [ ] Base CI (lint+typecheck+build on push) — `.github/workflows` — not done
-      this session, next up.
+- [x] Base CI — `.github/workflows/ci.yml` runs dependency audit, typecheck,
+      lint, backend unit + e2e tests, web tests and build, and the mobile and
+      updater tests on every PR and on pushes to `master`.
 
 **Permission list (seed data, granular, matches spec):** view_sales,
 create_orders, edit_orders, cancel_orders, apply_discounts, process_refunds,
@@ -332,8 +333,13 @@ containers, not just "it compiles."
       accounting, SMS/WhatsApp and delivery-platform tools via any automation
       service.
 - [x] SMTP email (campaigns).
-- [ ] Not built: native payment-gateway checkout (automatic UPI confirmation
-      needs one), direct accounting-software and delivery-platform connectors,
+- [x] Payment-gateway checkout (1.21.0, [docs](./docs/PAYMENT-GATEWAYS.md)):
+      country-filtered setup, encrypted Test/Live credentials, hosted
+      checkout with server-side confirmation. Razorpay, Stripe and Cashfree have
+      adapters (not yet run against a live provider sandbox); other providers
+      are catalog-only. Razorpay and Stripe refunds are sent from OrderRestro;
+      Cashfree refunds are still made in the provider dashboard.
+- [ ] Not built: direct accounting-software and delivery-platform connectors,
       weighing scale, label printers, barcode scanner, GraphQL API.
 - [ ] Not built: SQLite deployment variant (the schema relies on Postgres
       arrays/enums/decimals), Windows/Linux native installers beyond the
@@ -362,6 +368,12 @@ reach it (tax code masters, delivery-platform rate cards, etc.).
   something to bolt on ad hoc here.
 
 ## Session log
+
+- **2026-11-27 — Staff dashboard languages.** The top-bar language choice now applies
+  across the staff dashboard, including dialogs, forms and reports, in English, Spanish,
+  French and Brazilian Portuguese. The selected language controls display formatting.
+  Restaurant data keeps its original wording and monetary amounts keep their currency.
+  See the staff translation guidelines in [CONTRIBUTING.md](./CONTRIBUTING.md#staff-interface-translations).
 
 - **2026-09-27: Multi-region tax + English/Spanish/French i18n.** Two
   independent features.

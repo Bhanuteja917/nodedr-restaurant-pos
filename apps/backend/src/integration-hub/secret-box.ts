@@ -7,6 +7,7 @@
 // Each value is bound to a context string (restaurant + provider) as GCM
 // additional authenticated data, so a ciphertext copied into another tenant's
 // row, or another provider's, fails to decrypt instead of leaking.
+import { readFileSync } from 'fs';
 import {
   createCipheriv,
   createDecipheriv,
@@ -16,9 +17,24 @@ import {
 
 const VERSION = 'v1';
 
+// INTEGRATION_SECRET_KEY_FILE lets Docker/Kubernetes secrets or a root-only
+// file on Windows/Linux supply the key without it appearing in `docker inspect`
+// or the process environment.
+function dedicatedKey(): string {
+  const file = process.env.INTEGRATION_SECRET_KEY_FILE;
+  if (file) {
+    try {
+      return readFileSync(file, 'utf8').trim();
+    } catch {
+      throw new Error('INTEGRATION_SECRET_KEY_FILE is set but cannot be read');
+    }
+  }
+  return process.env.INTEGRATION_SECRET_KEY ?? '';
+}
+
 function key(): Buffer {
-  const material =
-    process.env.INTEGRATION_SECRET_KEY || process.env.JWT_SECRET || '';
+  const dedicated = dedicatedKey();
+  const material = dedicated || process.env.JWT_SECRET || '';
   if (material.length < 16) {
     throw new Error(
       'Set INTEGRATION_SECRET_KEY (or a JWT_SECRET of 16+ characters) before storing integration credentials',
@@ -29,7 +45,7 @@ function key(): Buffer {
       'sha256',
       material,
       'orderrestro-integration-secrets',
-      process.env.INTEGRATION_SECRET_KEY ? 'dedicated-key' : 'jwt-derived-key',
+      dedicated ? 'dedicated-key' : 'jwt-derived-key',
       32,
     ),
   );
@@ -65,4 +81,27 @@ export function decryptSecret(stored: string, context: string): string {
     decipher.update(Buffer.from(ct, 'base64')),
     decipher.final(),
   ]).toString('utf8');
+}
+
+/**
+ * Seal a value stored in a plain String column. Pair with openStored(), which
+ * also accepts values written before sealing existed, so no data migration is
+ * needed: legacy plaintext keeps working and is re-sealed on the next write.
+ */
+export function sealStored(plain: string, context: string): string {
+  return encryptSecret(plain, context);
+}
+
+export function openStored(stored: string, context: string): string {
+  if (!stored.startsWith(`${VERSION}.`)) return stored;
+  try {
+    return decryptSecret(stored, context);
+  } catch {
+    // Not one of ours (a legacy plaintext that happens to start with "v1.").
+    return stored;
+  }
+}
+
+export function isSealed(stored: string): boolean {
+  return stored.startsWith(`${VERSION}.`) && stored.split('.').length === 4;
 }

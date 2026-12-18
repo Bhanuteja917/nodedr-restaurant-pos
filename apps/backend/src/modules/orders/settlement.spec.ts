@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { priceLine } from './pricing';
 import {
+  affordableLoyaltyPoints,
   assertManualDiscountAllowed,
   computeBill,
   discountPercentOf,
@@ -10,6 +11,15 @@ import {
 
 const line = (price: number, qty = 1, tax = 0) =>
   priceLine({ quantity: qty, unitPriceInclusive: price, taxRatePercent: tax });
+
+describe('affordableLoyaltyPoints', () => {
+  it('caps the debited points to the value the bill can absorb', () => {
+    expect(affordableLoyaltyPoints(100, 1, 1000)).toBe(100);
+    expect(affordableLoyaltyPoints(100, 2, 100)).toBe(50);
+    expect(affordableLoyaltyPoints(100, 0, 100)).toBe(0);
+    expect(affordableLoyaltyPoints(100, 1, 40)).toBe(40);
+  });
+});
 
 describe('computeBill', () => {
   it('has no discount, tax-inclusive total equals subtotal', () => {
@@ -381,5 +391,38 @@ describe('assertManualDiscountAllowed', () => {
       }),
     ).not.toThrow();
     expect(() => assertManualDiscountAllowed({ ...req })).not.toThrow();
+  });
+});
+
+describe('service charge', () => {
+  it('adds percent + flat on the discounted subtotal, untaxed', () => {
+    const b = computeBill({
+      lines: [line(118, 1, 18)],
+      discountFlat: 18,
+      serviceChargePercent: 10,
+      serviceChargeFlat: 5,
+    });
+    // subtotal 118, discount 18 -> base 100; charge 10% (10) + 5 = 15,
+    // and the tax breakup stays the lines' scaled tax (18 * 100/118 = 15.25).
+    expect(b.serviceChargeAmount).toBe(15);
+    expect(b.taxAmount).toBe(15.25);
+    expect(b.totalDue).toBe(115);
+  });
+
+  it('charges nothing when no percent/flat is configured', () => {
+    const b = computeBill({ lines: [line(200)] });
+    expect(b.serviceChargeAmount).toBe(0);
+    expect(b.totalDue).toBe(200);
+  });
+
+  it('never charges on a fully discounted bill', () => {
+    const b = computeBill({
+      lines: [line(100)],
+      discountFlat: 100,
+      serviceChargePercent: 10,
+      serviceChargeFlat: 20,
+    });
+    expect(b.serviceChargeAmount).toBe(0);
+    expect(b.totalDue).toBe(0);
   });
 });

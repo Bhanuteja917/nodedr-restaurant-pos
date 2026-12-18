@@ -49,6 +49,7 @@ test("cents survive float arithmetic", () => {
 
 test("discount shows percentage and amount together", () => {
   const f = (n: number) => `Rs ${n.toFixed(2)}`;
+  assert.equal(discountSummary(12.5, 25, f, (n) => n.toLocaleString("pt-BR") + "%"), "12,5% (Rs 25.00)");
   assert.equal(discountSummary(10, 20, f), "10% (Rs 20.00)");
   assert.equal(discountSummary(12.5, 25, f), "12.50% (Rs 25.00)");
 });
@@ -58,6 +59,15 @@ test("money input parsing", () => {
   assert.equal(parseMoney("  "), null);
   assert.equal(parseMoney("12.345"), 12.35);
   assert.ok(Number.isNaN(parseMoney("abc")));
+});
+
+test("cash above the bill is change to return: $20 on a $12 bill, 500 on a 300 bill", () => {
+  const usd = planPayment({ remaining: 12, entered: 20, method: "CASH" });
+  assert.equal(usd.change, 8);
+  assert.equal(usd.balanceAfter, 0);
+  const inr = planPayment({ remaining: 300, entered: 500, method: "CASH" });
+  assert.equal(inr.change, 200);
+  assert.equal(inr.tendered, 500);
 });
 
 test("quick cash offers the next round notes above the bill", () => {

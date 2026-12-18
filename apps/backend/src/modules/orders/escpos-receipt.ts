@@ -16,6 +16,7 @@ import {
   type TaxMode,
   type TaxRegime,
 } from '@nodedr-restaurant/types';
+import { moneyFormatter } from '../../common/money';
 import {
   CMD,
   EscposWriter,
@@ -24,23 +25,6 @@ import {
 } from './escpos/encoder';
 
 export { resolveProfile, type PrinterProfile } from './escpos/encoder';
-
-// Preferred symbol first; used only when the selected code page can print it,
-// otherwise the ISO-style code after it (never a '?').
-const CURRENCY_SYMBOLS: Record<string, [string, string]> = {
-  INR: ['Rs.', 'Rs.'],
-  USD: ['$', 'USD '],
-  EUR: ['\u20ac', 'EUR '],
-  GBP: ['\u00a3', 'GBP '],
-};
-
-function currencySymbol(w: EscposWriter, currency: string): string {
-  const [preferred, fallback] = CURRENCY_SYMBOLS[currency] ?? [
-    `${currency} `,
-    `${currency} `,
-  ];
-  return [...preferred].every((c) => w.has(c)) ? preferred : fallback;
-}
 
 export interface PrintResult {
   buffer: Buffer;
@@ -57,6 +41,14 @@ export interface ReceiptVerifactu {
 }
 
 export interface EscposReceiptOrder {
+  /** "Scan to pay" UPI QR, printed on a bill that is not paid yet. */
+  upi?: {
+    uri: string;
+    amountText: string;
+    payee: string | null;
+    /** Payment system name, e.g. "Pix"; "UPI" when absent. */
+    label?: string;
+  } | null;
   /** Spain VERI*FACTU invoice QR, printed on a paid receipt. */
   verifactu?: ReceiptVerifactu | null;
   orderNumber: string;
@@ -64,10 +56,17 @@ export interface EscposReceiptOrder {
   createdAt: Date;
   table: { label: string } | null;
   customer: { name: string; phone: string | null } | null;
+  /** Delivery destination snapshot; printed on DELIVERY bills. */
+  deliveryAddress?: string | null;
+  deliveryPincode?: string | null;
   subtotal: number;
   discountAmount: number;
   taxAmount: number;
   tipAmount: number;
+  /** Included in totalAmount; older callers may not supply it. */
+  deliveryFee?: number;
+  /** Branch service charge snapshot; included in totalAmount, not taxed. */
+  serviceChargeAmount?: number;
   loyaltyPointsRedeemed: number;
   loyaltyDiscountAmount: number;
   totalAmount: number;
@@ -84,7 +83,12 @@ export interface EscposReceiptOrder {
     unitPriceSnapshot: number;
     lineTotal: number;
     taxRateSnapshot: number;
+    weightGrams?: number | null;
+    weightPricePerKgSnapshot?: number | null;
+    grossWeightGrams?: number | null;
+    tareWeightGrams?: number | null;
     modifiers: { nameSnapshot: string; priceAdjSnapshot: number }[];
+    comboComponents?: { nameSnapshot: string; quantity: number }[];
   }[];
   payments: {
     method: string;
@@ -136,8 +140,18 @@ export function buildReceiptEscPosJob({
   openDrawer?: boolean;
 } & JobFormat): PrintResult {
   const w = new EscposWriter(profile);
-  const sym = currencySymbol(w, currency);
-  const money = (n: number) => `${sym}${Number(n).toFixed(2)}`;
+  const formatter = moneyFormatter(currency, locale);
+  const money = (amount: number) =>
+    formatter
+      .formatToParts(amount)
+      .map((part) => {
+        if (part.type !== 'currency') return part.value.replace(/\u00a0/g, ' ');
+        if (currency.toUpperCase() === 'INR') return 'Rs.';
+        return [...part.value].every((c) => w.has(c))
+          ? part.value
+          : `${currency} `;
+      })
+      .join('');
   const taxLabel = resolveTaxLabel(branch.taxRegime, branch.taxLabel);
   const taxIdValue =
     branch.taxId ||
@@ -160,16 +174,29 @@ export function buildReceiptEscPosJob({
       `Guest: ${order.customer.name}${order.customer.phone ? ` - ${order.customer.phone}` : ''}`,
     );
   }
+  if (order.deliveryAddress) {
+    w.text(`Deliver to: ${order.deliveryAddress}`);
+    if (order.deliveryPincode) w.text(`Pincode: ${order.deliveryPincode}`);
+  }
   w.rule();
 
   for (const item of order.items) {
     w.text(item.nameSnapshot, { bold: true });
     for (const mod of item.modifiers) w.text(`  + ${mod.nameSnapshot}`);
+    for (const c of item.comboComponents ?? [])
+      w.text(`  ${c.quantity}x ${c.nameSnapshot}`);
     w.row(
       `${item.quantity} x ${money(item.unitPriceSnapshot)}`,
       money(item.lineTotal),
       { indent: 2 },
     );
+    if (item.weightGrams != null) {
+      w.text(
+        item.grossWeightGrams != null
+          ? `  Gross ${item.grossWeightGrams} g · Tare ${item.tareWeightGrams ?? 0} g · Net ${item.weightGrams} g @ ${money(item.weightPricePerKgSnapshot ?? 0)}/kg`
+          : `  ${item.weightGrams} g @ ${money(item.weightPricePerKgSnapshot ?? 0)}/kg`,
+      );
+    }
     if (Number(item.taxRateSnapshot) > 0) {
       w.text(`  ${taxLabel} @ ${item.taxRateSnapshot}%`);
     }
@@ -212,6 +239,12 @@ export function buildReceiptEscPosJob({
       `-${money(order.loyaltyDiscountAmount)}`,
     );
   }
+  if ((order.deliveryFee ?? 0) > 0) {
+    w.row('Delivery', money(order.deliveryFee ?? 0));
+  }
+  if ((order.serviceChargeAmount ?? 0) > 0) {
+    w.row('Service charge', money(order.serviceChargeAmount ?? 0));
+  }
   if (order.tipAmount > 0) w.row('Tip', money(order.tipAmount));
   w.rule();
   w.row(order.isProvisional ? 'TOTAL DUE' : 'TOTAL', money(order.totalAmount), {
@@ -247,6 +280,17 @@ export function buildReceiptEscPosJob({
     w.text(order.verifactu.short, { align: 'center', bold: true });
   }
 
+  if (order.upi && order.isProvisional) {
+    w.rule();
+    w.text(`Scan to pay by ${order.upi.label ?? 'UPI'}`, {
+      align: 'center',
+      bold: true,
+    });
+    w.qr(order.upi.uri);
+    w.text(`Amount: ${order.upi.amountText}`, { align: 'center', bold: true });
+    if (order.upi.payee) w.text(order.upi.payee, { align: 'center' });
+  }
+
   w.rule();
   w.text(
     order.isProvisional
@@ -272,7 +316,12 @@ export interface EscposKotOrder {
     nameSnapshot: string;
     quantity: number;
     kitchenNote: string | null;
+    seatNumber?: number | null;
+    allergyNote?: string | null;
+    grossWeightGrams?: number | null;
+    tareWeightGrams?: number | null;
     modifiers: { nameSnapshot: string }[];
+    comboComponents?: { nameSnapshot: string; quantity: number }[];
   }[];
 }
 
@@ -280,6 +329,7 @@ export interface EscposKotOrder {
 export interface KotTicketInfo {
   number: string;
   station?: string | null;
+  course?: string | null;
   reprint?: number;
 }
 
@@ -308,7 +358,7 @@ export function buildKotEscPosJob({
   w.text(branchName, { align: 'center' });
   if (ticket) {
     w.text(
-      `Ticket ${ticket.number}${ticket.station ? ` - ${ticket.station}` : ''}`,
+      `Ticket ${ticket.number}${ticket.station ? ` - ${ticket.station}` : ''}${ticket.course ? ` - ${ticket.course}` : ''}`,
       { align: 'center' },
     );
   }
@@ -326,11 +376,28 @@ export function buildKotEscPosJob({
   let units = 0;
   for (const item of order.items) {
     units += item.quantity;
+    // Per-diner allergy (#203): kitchen-only, and worded as a prompt to
+    // verify with the server — never as a guarantee about the dish.
+    if (item.allergyNote) {
+      w.text(
+        `ALLERGY${item.seatNumber != null ? ` — Seat ${item.seatNumber}` : ''}: ${item.allergyNote} — please confirm with server`,
+        { bold: true, size: 'tall' },
+      );
+    } else if (item.seatNumber != null) {
+      w.text(`Seat ${item.seatNumber}`, { bold: true });
+    }
     w.text(`${item.quantity} x ${item.nameSnapshot}`, {
       bold: true,
       size: 'tall',
     });
     for (const mod of item.modifiers) w.text(`    + ${mod.nameSnapshot}`);
+    for (const c of item.comboComponents ?? [])
+      w.text(`    ${c.quantity}x ${c.nameSnapshot}`);
+    if (item.grossWeightGrams != null) {
+      w.text(
+        `    GROSS ${item.grossWeightGrams} g · TARE ${item.tareWeightGrams ?? 0} g`,
+      );
+    }
     if (item.kitchenNote) {
       w.text(`    NOTE: ${item.kitchenNote}`, { bold: true });
     }

@@ -22,27 +22,39 @@ interface KotOrder {
   createdAt: Date;
   table: { label: string } | null;
   customer: { name: string } | null;
+  /** Order-level note ("allergy: nuts"), printed above the items. */
+  notes?: string | null;
   items: {
     nameSnapshot: string;
     quantity: number;
     kitchenNote: string | null;
     modifiers: { nameSnapshot: string }[];
+    comboComponents?: { nameSnapshot: string; quantity: number }[];
   }[];
 }
 
 export function buildKotHtml({
   branchName,
+  timeZone,
   order,
 }: {
   branchName: string;
+  timeZone?: string;
   order: KotOrder;
 }): string {
-  const dateStr = new Date(order.createdAt).toLocaleString();
+  const dateStr = new Date(order.createdAt).toLocaleString(undefined, {
+    timeZone,
+  });
 
   const itemRows = order.items
     .map((item) => {
       const modifierLines = item.modifiers
         .map((m) => `<div class="sub">+ ${esc(m.nameSnapshot)}</div>`)
+        .join('');
+      const comboLines = (item.comboComponents ?? [])
+        .map(
+          (c) => `<div class="sub">${c.quantity}x ${esc(c.nameSnapshot)}</div>`,
+        )
         .join('');
       const noteLine = item.kitchenNote
         ? `<div class="note">Note: ${esc(item.kitchenNote)}</div>`
@@ -50,10 +62,14 @@ export function buildKotHtml({
       return `
         <tr>
           <td class="qty">${item.quantity}×</td>
-          <td>${esc(item.nameSnapshot)}${modifierLines}${noteLine}</td>
+          <td>${esc(item.nameSnapshot)}${modifierLines}${comboLines}${noteLine}</td>
         </tr>`;
     })
     .join('');
+
+  const orderNote = order.notes?.trim()
+    ? `<p class="order-note">ORDER NOTE: ${esc(order.notes)}</p>`
+    : '';
 
   return `<!doctype html>
 <html>
@@ -74,6 +90,7 @@ export function buildKotHtml({
   td { padding: 4px 0; vertical-align: top; word-break: break-word; }
   .qty { font-weight: 700; white-space: nowrap; padding-right: 8px; width: 1%; }
   .sub { font-size: 13px; color: #444; padding-left: 4px; }
+  .order-note { font-size: 15px; font-weight: 700; border: 2px solid #111; padding: 4px 6px; margin: 4px 0; word-break: break-word; }
   .note { font-size: 13px; font-weight: 600; color: #111; padding-left: 4px; }
   @page { size: 80mm auto; margin: 0; }
   @media print {
@@ -97,6 +114,7 @@ export function buildKotHtml({
       ${order.customer ? `<br>Guest: ${esc(order.customer.name)}` : ''}
     </p>
     <hr class="rule">
+    ${orderNote}
     <table>
       <tbody>${itemRows}</tbody>
     </table>

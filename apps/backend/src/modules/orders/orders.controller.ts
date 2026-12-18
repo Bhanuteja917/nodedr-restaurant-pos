@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   ForbiddenException,
@@ -21,9 +22,13 @@ import {
   cancelOrderSchema,
   deleteOrdersSchema,
   mergeOrdersSchema,
+  splitOrderSchema,
+  type SplitOrderDto,
   refundSchema,
   rejectOrderSchema,
   removeOrderItemSchema,
+  transferOrderItemsSchema,
+  type TransferOrderItemsDto,
   updateOrderItemSchema,
   updateOrderSchema,
   type BillPreviewDto,
@@ -33,10 +38,15 @@ import {
   type UpdateOrderItemDto,
   type SessionUser,
 } from '@nodedr-restaurant/types';
+import { AuditAction } from '../../audit/audit-action';
 import { Auth } from '../../common/decorators/auth.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { BranchAccessService } from '../../common/services/branch-access.service';
+import {
+  BILL_SHARE_TTL_SECONDS,
+  BillShareService,
+} from '../bill-share/bill-share.service';
 import {
   buildKotTestSlip,
   buildOpenDrawer,
@@ -48,22 +58,35 @@ import {
   type PrintResult,
 } from './escpos-receipt';
 import { probeNetworkPrinter } from './escpos-network';
+import { listWindowsPrinters, resolveWindowsPrinter } from './escpos-windows';
 import {
   PrinterNotFoundError,
   findPrinterDescriptor,
   probeCharDevices,
 } from './escpos-usb';
 import { KotPrintService } from './kot-print.service';
+import { storedTimeZone } from '../../common/time';
+import { qrForBill } from './upi';
 import {
   sendToBranchPrinter,
   type BranchPrinterTarget,
 } from './printer-transport';
 import { OrdersService } from './orders.service';
+import { OrdersDuesService, type DuesStatus } from './orders-dues.service';
 import { buildKotHtml } from './kot.html';
 import { buildReceiptHtml } from './receipt.html';
 import { VerifactuService } from '../verifactu/verifactu.service';
 
 type ReceiptData = Awaited<ReturnType<OrdersService['getReceiptData']>>;
+
+function receiptLocale(value?: string): string | undefined {
+  if (!value) return undefined;
+  try {
+    return Intl.getCanonicalLocales(value)[0];
+  } catch {
+    return undefined;
+  }
+}
 
 function branchPrinterProfile(branch: {
   printerPaperWidthMm: number;
@@ -85,12 +108,22 @@ function toKotOrder(order: ReceiptData): EscposKotOrder {
     table: order.table
       ? { label: order.table.name ?? `#${order.table.number}` }
       : null,
-    customer: order.customer ? { name: order.customer.name ?? 'Guest' } : null,
+    customer: order.customer
+      ? { name: order.customer.name ?? 'Guest' }
+      : order.guestName
+        ? { name: order.guestName }
+        : null,
+    notes: order.notes,
     items: order.items.map((item) => ({
       nameSnapshot: item.nameSnapshot,
       quantity: item.quantity,
       kitchenNote: item.kitchenNote,
       modifiers: item.modifiers.map((m) => ({ nameSnapshot: m.nameSnapshot })),
+      // Snapshot quantities are per combo unit; tickets show the line total.
+      comboComponents: item.comboComponents.map((c) => ({
+        nameSnapshot: c.nameSnapshot,
+        quantity: c.quantity * item.quantity,
+      })),
     })),
   };
 }
@@ -103,6 +136,7 @@ type BillOverrides = {
   discountPercent: number;
   taxAmount: number;
   tipAmount: number;
+  deliveryFee: number;
   loyaltyPointsRedeemed: number;
   loyaltyDiscountAmount: number;
   totalAmount: number;
@@ -124,11 +158,16 @@ function toEscposOrder(
       : null,
     customer: order.customer
       ? { name: order.customer.name ?? 'Guest', phone: order.customer.phone }
-      : null,
+      : order.guestName
+        ? { name: order.guestName, phone: order.guestPhone ?? null }
+        : null,
+    deliveryAddress: order.deliveryAddress ?? null,
+    deliveryPincode: order.deliveryPincode ?? null,
     subtotal: Number(order.subtotal),
     discountAmount: Number(order.discountAmount),
     taxAmount: Number(order.taxAmount),
     tipAmount: Number(order.tipAmount),
+    deliveryFee: Number(order.deliveryFee ?? 0),
     loyaltyPointsRedeemed: order.loyaltyPointsRedeemed,
     loyaltyDiscountAmount: Number(order.loyaltyDiscountAmount),
     totalAmount: Number(order.totalAmount),
@@ -139,9 +178,20 @@ function toEscposOrder(
       unitPriceSnapshot: Number(item.unitPriceSnapshot),
       lineTotal: Number(item.lineTotal),
       taxRateSnapshot: Number(item.taxRateSnapshot),
+      weightGrams: item.weightGrams ?? null,
+      weightPricePerKgSnapshot: item.weightPricePerKgSnapshot
+        ? Number(item.weightPricePerKgSnapshot)
+        : null,
+      grossWeightGrams: item.grossWeightGrams ?? null,
+      tareWeightGrams: item.tareWeightGrams ?? null,
       modifiers: item.modifiers.map((m) => ({
         nameSnapshot: m.nameSnapshot,
         priceAdjSnapshot: Number(m.priceAdjSnapshot),
+      })),
+      // Snapshot quantities are per combo unit; bills show the line total.
+      comboComponents: item.comboComponents.map((c) => ({
+        nameSnapshot: c.nameSnapshot,
+        quantity: c.quantity * item.quantity,
       })),
     })),
     payments: order.payments.map((p) => ({
@@ -151,6 +201,17 @@ function toEscposOrder(
       changeGiven: p.changeGiven ? Number(p.changeGiven) : null,
     })),
   };
+}
+
+// "Scan to pay" QR (UPI, Pix, SEPA, QRIS: whichever the restaurant set up in
+// Settings) for a bill that is not settled yet. Null otherwise.
+function upiFor(order: ReceiptData, overrides: BillOverrides) {
+  return qrForBill({
+    restaurant: order.branch.restaurant,
+    orderNumber: order.orderNumber,
+    balanceDue: overrides.balanceDue,
+    isProvisional: overrides.isProvisional,
+  });
 }
 
 // Typing a discount or coupon onto a bill needs discounts.apply, whether it is
@@ -186,6 +247,8 @@ export class OrdersController {
     private readonly branchAccess: BranchAccessService,
     private readonly kotPrint: KotPrintService,
     private readonly verifactu: VerifactuService,
+    private readonly billShare: BillShareService,
+    private readonly dues: OrdersDuesService,
   ) {}
 
   @Auth('orders.create')
@@ -204,15 +267,60 @@ export class OrdersController {
   async listForManagement(
     @CurrentUser() user: SessionUser,
     @Query('branchId') branchId: string,
-    @Query('tab') tab?: 'pending' | 'active' | 'history',
+    @Query('tab') tab?: 'pending' | 'active' | 'history' | 'all',
     @Query('channel') channel?: 'STAFF' | 'ONLINE',
     @Query('type') type?: string,
+    @Query('tableId') tableId?: string,
+    @Query('skip') skip?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('q') q?: string,
   ) {
     await this.branchAccess.assertAccess(user.restaurantId, branchId);
     return this.ordersService.listForManagement(branchId, {
       tab,
       channel,
       type,
+      tableId,
+      skip: skip ? Number(skip) : undefined,
+      from,
+      to,
+      q,
+    });
+  }
+
+  // Customers who owe money on open bills (unpaid or part-paid), with each bill's payment history. Declared
+  // before ':id' so "dues" is not read as an order id.
+  @Auth('customers.manage')
+  @Get('dues')
+  async listDues(
+    @CurrentUser() user: SessionUser,
+    @Query('branchId') branchId: string,
+    @Query('status') status?: string,
+    @Query('customerId') customerId?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
+    await this.branchAccess.assertAccess(user.restaurantId, branchId);
+    const when = (v?: string) => {
+      if (!v) return undefined;
+      const d = new Date(v);
+      if (Number.isNaN(d.getTime())) {
+        throw new BadRequestException('Invalid date');
+      }
+      return d;
+    };
+    const allowed = ['UNPAID', 'PARTIAL', 'PAID', 'OUTSTANDING'];
+    if (status && !allowed.includes(status)) {
+      throw new BadRequestException(
+        `status must be one of ${allowed.join(', ')}`,
+      );
+    }
+    return this.dues.list(branchId, {
+      status: status as DuesStatus | undefined,
+      customerId: customerId || undefined,
+      from: when(from),
+      to: when(to),
     });
   }
 
@@ -251,6 +359,21 @@ export class OrdersController {
     await this.branchAccess.assertAccess(user.restaurantId, branchId);
     const { items } = body as { items: never };
     return this.ordersService.addItems(branchId, id, items);
+  }
+
+  // Staff decide to send a table order to the kitchen without waiting for the online payment (the guest is
+  // paying at the register, or staff take the risk). Audited.
+  @Auth('orders.edit')
+  @Post(':id/release')
+  async release(
+    @CurrentUser() user: SessionUser,
+    @Query('branchId') branchId: string,
+    @Param('id') id: string,
+  ) {
+    await this.branchAccess.assertAccess(user.restaurantId, branchId);
+    return {
+      released: await this.ordersService.releaseHeldOrder(branchId, id),
+    };
   }
 
   @Auth('orders.accept')
@@ -370,6 +493,26 @@ export class OrdersController {
     );
   }
 
+  // Move selected lines from one open bill to another existing open bill
+  // in the same branch (split-a-table flow when the receiving bill exists).
+  @Auth('orders.edit')
+  @Post(':id/transfer-items')
+  @UsePipes(new ZodValidationPipe(transferOrderItemsSchema))
+  async transferItems(
+    @CurrentUser() user: SessionUser,
+    @Query('branchId') branchId: string,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    await this.branchAccess.assertAccess(user.restaurantId, branchId);
+    return this.ordersService.transferOrderItems(
+      branchId,
+      id,
+      user.id,
+      body as TransferOrderItemsDto,
+    );
+  }
+
   // What discount checkout would apply right now (happy hour and/or a
   // coupon), so the bill screen shows the real amount due before paying.
   @Auth('bills.print')
@@ -469,6 +612,8 @@ export class OrdersController {
     const html = buildReceiptHtml({
       restaurantName: order.branch.restaurant.name,
       currency: order.branch.restaurant.currency,
+      locale: receiptLocale(query.locale),
+      timeZone: storedTimeZone(order.branch.restaurant.timezone),
       branch: {
         name: order.branch.name,
         address: order.branch.address,
@@ -484,9 +629,43 @@ export class OrdersController {
         verifactu: overrides.isProvisional
           ? null
           : await this.verifactu.qrForOrder(order.id),
+        upi: upiFor(order, overrides),
       },
     });
     res.type('html').send(html);
+  }
+
+  // A guest-shareable QR/link for this one bill (see PublicBillController).
+  // Body = the cashier's on-screen adjustments, authorized here and signed
+  // into the token so the guest sees the same figures.
+  @Auth('bills.print')
+  @Post(':id/bill-share')
+  @UsePipes(new ZodValidationPipe(billPreviewSchema))
+  async createBillShare(
+    @CurrentUser() user: SessionUser,
+    @Query('branchId') branchId: string,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    await this.branchAccess.assertAccess(user.restaurantId, branchId);
+    const adj = body as BillPreviewDto;
+    assertMayAdjust(user, adj);
+    // 404s for an order outside this branch here, not on the public route.
+    const { overrides } = await this.ordersService.getBillForPrint(
+      branchId,
+      id,
+      adj,
+    );
+    if (overrides.isProvisional) {
+      await this.ordersService.recordBillPrinted(
+        branchId,
+        id,
+        user.id,
+        'QR_SHARE',
+      );
+    }
+    const token = this.billShare.issueToken(id, branchId, adj);
+    return { token, expiresInSeconds: BILL_SHARE_TTL_SECONDS };
   }
 
   @Auth('orders.create')
@@ -501,6 +680,7 @@ export class OrdersController {
     const order = await this.ordersService.getReceiptData(branchId, id);
     const html = buildKotHtml({
       branchName: order.branch.name,
+      timeZone: storedTimeZone(order.branch.restaurant.timezone),
       order: toKotOrder(order),
     });
     res.type('html').send(html);
@@ -521,6 +701,8 @@ export class OrdersController {
   ) {
     const lpDevices = await probeCharDevices();
     const libusbPrinter = findPrinterDescriptor();
+    const windowsPrinters =
+      process.platform === 'win32' ? await listWindowsPrinters() : [];
     let network: {
       host: string;
       port: number;
@@ -528,10 +710,14 @@ export class OrdersController {
       error: string | null;
     } | null = null;
     let connection = 'USB';
+    let windowsPrinter: string | null = null;
     if (branchId) {
       await this.branchAccess.assertAccess(user.restaurantId, branchId);
       const target = await this.ordersService.printerTarget(branchId);
       connection = target.printerConnection;
+      if (connection !== 'NETWORK' && process.platform === 'win32') {
+        windowsPrinter = await resolveWindowsPrinter(target.printerName);
+      }
       if (connection === 'NETWORK' && target.printerHost) {
         network = {
           host: target.printerHost,
@@ -546,11 +732,15 @@ export class OrdersController {
     const canPrint =
       connection === 'NETWORK'
         ? network?.reachable === true
-        : lpDevices.length > 0 || libusbPrinter !== null;
+        : process.platform === 'win32'
+          ? windowsPrinters.length > 0
+          : lpDevices.length > 0 || libusbPrinter !== null;
     return {
       connection,
       lpDevices,
       libusbPrinter,
+      windowsPrinters,
+      windowsPrinter,
       network,
       canPrint,
       notes: canPrint
@@ -561,9 +751,13 @@ export class OrdersController {
                 ? `Cannot reach ${network.host}:${network.port} from the server${network.error ? ` (${network.error})` : ''}.`
                 : 'Network printing is selected but no printer address is set.',
             ]
-          : [
-              'No printer detected. On the till, check `lsusb` lists it and `ls -l /dev/usb/lp0` exists; the backend container needs the USB passthrough from docker-compose.yml (Linux host only). A server in the cloud cannot reach a USB or LAN printer - use a network printer the server can reach, or the browser print buttons.',
-            ],
+          : process.platform === 'win32'
+            ? [
+                'No Windows printer found. Check the thermal printer is installed (Windows Settings > Bluetooth & devices > Printers & scanners) and switched on, then refresh.',
+              ]
+            : [
+                'No printer detected. On the till, check `lsusb` lists it and `ls -l /dev/usb/lp0` exists; the backend container needs the USB passthrough from docker-compose.yml (Linux host only). A server in the cloud cannot reach a USB or LAN printer - use a network printer the server can reach, or the browser print buttons.',
+              ],
     };
   }
 
@@ -575,12 +769,14 @@ export class OrdersController {
     @CurrentUser() user: SessionUser,
     @Query('branchId') branchId?: string,
     @Query('kind') kind?: string,
+    @Query('via') via?: string,
   ) {
     let profile = resolveProfile();
     let target: BranchPrinterTarget = {
       printerConnection: 'USB',
       printerHost: null,
       printerPort: 9100,
+      printerName: null,
     };
     if (branchId) {
       await this.branchAccess.assertAccess(user.restaurantId, branchId);
@@ -591,6 +787,9 @@ export class OrdersController {
       kind === 'kot'
         ? buildKotTestSlip(profile).buffer
         : buildTestSlip(profile);
+    if (via === 'device') {
+      return { ok: true, profile, escpos: [buffer.toString('base64')] };
+    }
     await this.deliver(target, buffer);
     return { ok: true, profile };
   }
@@ -601,15 +800,20 @@ export class OrdersController {
   async openDrawer(
     @CurrentUser() user: SessionUser,
     @Query('branchId') branchId?: string,
+    @Query('via') via?: string,
   ) {
     let target: BranchPrinterTarget = {
       printerConnection: 'USB',
       printerHost: null,
       printerPort: 9100,
+      printerName: null,
     };
     if (branchId) {
       await this.branchAccess.assertAccess(user.restaurantId, branchId);
       target = await this.ordersService.printerTarget(branchId);
+    }
+    if (via === 'device') {
+      return { ok: true, escpos: [buildOpenDrawer().toString('base64')] };
     }
     await this.deliver(target, buildOpenDrawer());
     return { ok: true };
@@ -625,6 +829,7 @@ export class OrdersController {
     @Param('id') id: string,
     @Query('width') width?: string,
     @Query('drawer') drawer?: string,
+    @Query('via') via?: string,
     @Query() query: Record<string, string> = {},
   ) {
     await this.branchAccess.assertAccess(user.restaurantId, branchId);
@@ -649,6 +854,8 @@ export class OrdersController {
     const job = buildReceiptEscPosJob({
       restaurantName: order.branch.restaurant.name,
       currency: order.branch.restaurant.currency,
+      locale: receiptLocale(query.locale),
+      timeZone: storedTimeZone(order.branch.restaurant.timezone),
       branch: {
         name: order.branch.name,
         address: order.branch.address,
@@ -664,11 +871,15 @@ export class OrdersController {
         verifactu: overrides.isProvisional
           ? null
           : await this.verifactu.qrForOrder(order.id),
+        upi: upiFor(order, overrides),
       },
       profile,
       // A bill handed over before payment never pops the till.
       openDrawer: drawer === 'true' && !overrides.isProvisional,
     });
+    // via=device: hand the print data to the phone/tablet instead of printing
+    // on the server's own printer (Bluetooth printers, phones, tablets).
+    if (via === 'device') return this.deviceJob(job);
     return this.sendJob(job, order.branch);
   }
 
@@ -683,9 +894,15 @@ export class OrdersController {
     @Query('branchId') branchId: string,
     @Param('id') id: string,
     @Query('reprint') reprint?: string,
+    @Query('via') via?: string,
   ) {
     await this.branchAccess.assertAccess(user.restaurantId, branchId);
-    return this.kotPrint.printOrder(branchId, id, reprint === 'true');
+    return this.kotPrint.printOrder(
+      branchId,
+      id,
+      reprint === 'true',
+      via === 'device',
+    );
   }
 
   // Kept for older clients; same behaviour as POST :id/print/kot.
@@ -709,6 +926,14 @@ export class OrdersController {
       }
       throw err;
     }
+  }
+
+  private deviceJob(job: PrintResult) {
+    return {
+      ok: true,
+      unsupportedChars: job.unsupportedChars,
+      escpos: [job.buffer.toString('base64')],
+    };
   }
 
   private async sendJob(job: PrintResult, target: BranchPrinterTarget) {
@@ -753,6 +978,20 @@ export class OrdersController {
       orderIds,
       password,
     );
+  }
+
+  @Auth('orders.edit')
+  @AuditAction('order.split', 'Order')
+  @Post(':id/split')
+  @UsePipes(new ZodValidationPipe(splitOrderSchema))
+  async split(
+    @CurrentUser() user: SessionUser,
+    @Query('branchId') branchId: string,
+    @Param('id') id: string,
+    @Body() body: SplitOrderDto,
+  ) {
+    await this.branchAccess.assertAccess(user.restaurantId, branchId);
+    return this.ordersService.splitOrder(branchId, id, user.id, body);
   }
 
   @Auth('orders.edit')
