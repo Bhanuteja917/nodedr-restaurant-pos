@@ -2,8 +2,13 @@ BEGIN;
 
 -- Only live or financially significant attempts need their order. Terminal
 -- attempts may already outlive it, including rows restored from older backups.
+-- Managed Postgres (e.g. Neon) refuses a function-level `SET app.*` from a
+-- non-superuser, so the sync marker is set and restored at run time instead.
 CREATE OR REPLACE FUNCTION require_gateway_order() RETURNS trigger
-LANGUAGE plpgsql SET app.sync_origin = '__skip' AS $$
+LANGUAGE plpgsql AS $$
+DECLARE
+  prev_origin text := current_setting('app.sync_origin', true);
+  parent_found boolean;
 BEGIN
   IF NOT (NEW.status::text = ANY(TG_ARGV)) THEN RETURN NULL; END IF;
   IF TG_OP = 'UPDATE' AND OLD."orderId" = NEW."orderId"
@@ -13,8 +18,11 @@ BEGIN
   -- older REPEATABLE READ snapshot must retry, even if the child committed
   -- before the DELETE began. No business field changes. The function-local
   -- sync setting suppresses only this synthetic update, not the gateway row.
+  PERFORM set_config('app.sync_origin', '__skip', true);
   UPDATE orders SET "updatedAt" = "updatedAt" WHERE id = NEW."orderId";
-  IF NOT FOUND THEN
+  parent_found := FOUND;  -- before PERFORM, which resets FOUND
+  PERFORM set_config('app.sync_origin', coalesce(prev_origin, ''), true);
+  IF NOT parent_found THEN
     RAISE foreign_key_violation USING CONSTRAINT = 'gateway_order_history',
       MESSAGE = format('insert or update on table "%s" violates foreign key constraint "gateway_order_history"', TG_TABLE_NAME),
       DETAIL = 'Protected gateway activity requires an existing order.';
