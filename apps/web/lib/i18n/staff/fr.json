@@ -4073,5 +4073,17 @@
   "Counter QR: customers pay by UPI first": "QR du comptoir : le client paie d'abord par UPI",
   "On: a customer ordering from the counter QR pays your UPI id and taps I've paid; the kitchen gets the order when the cashier takes the payment as UPI. Needs a UPI id in Payments. Off: they can pay any time.": "Activé : le client qui commande via le QR du comptoir paie votre identifiant UPI et appuie sur « J'ai payé » ; la cuisine reçoit la commande quand la caisse encaisse le paiement en UPI. Nécessite un identifiant UPI dans Paiements. Désactivé : il peut payer quand il veut.",
   "QR pay-first on": "Paiement préalable QR activé",
-  "QR pay-first off": "Paiement préalable QR désactivé"
+  "QR pay-first off": "Paiement préalable QR désactivé",
+  "Customer QR ordering": "Commandes des clients par QR",
+  "One shop QR": "Un QR pour la boutique",
+  "Table QRs": "QR par table",
+  "Both": "Les deux",
+  "One QR for the whole shop. Table cards also open the menu, but orders have no table number.": "Un seul QR pour toute la boutique. Les cartes de table ouvrent aussi le menu, mais les commandes n'ont pas de numéro de table.",
+  "Each table has its own QR and orders show the table number. The shop QR asks customers to scan the QR on their table.": "Chaque table a son propre QR et les commandes indiquent le numéro de table. Le QR de la boutique demande aux clients de scanner le QR de leur table.",
+  "Table cards show the table number on the order. The shop QR takes orders without a table.": "Les cartes de table indiquent le numéro de table sur la commande. Le QR de la boutique prend les commandes sans table.",
+  "QR ordering: {mode}": "Commandes par QR : {mode}",
+  "Table QR cards": "Cartes QR de table",
+  "One QR per table. Print them from Table cards and put each on its table.": "Un QR par table. Imprimez-les depuis Cartes de table et posez chacun sur sa table.",
+  "Print table QR cards": "Imprimer les cartes QR de table",
+  "With Table QRs on, this QR does not take orders: it asks customers to scan the QR on their table.": "Avec les QR par table, ce QR ne prend pas de commandes : il demande aux clients de scanner le QR de leur table."
 }

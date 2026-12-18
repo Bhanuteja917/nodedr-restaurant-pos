@@ -4073,5 +4073,17 @@
   "Counter QR: customers pay by UPI first": "QR al banco: il cliente paga prima con UPI",
   "On: a customer ordering from the counter QR pays your UPI id and taps I've paid; the kitchen gets the order when the cashier takes the payment as UPI. Needs a UPI id in Payments. Off: they can pay any time.": "Attivo: chi ordina dal QR al banco paga il tuo ID UPI e tocca «Ho pagato»; la cucina riceve l'ordine quando la cassa registra il pagamento come UPI. Serve un ID UPI in Pagamenti. Disattivo: può pagare quando vuole.",
   "QR pay-first on": "Pagamento anticipato QR attivo",
-  "QR pay-first off": "Pagamento anticipato QR disattivo"
+  "QR pay-first off": "Pagamento anticipato QR disattivo",
+  "Customer QR ordering": "Ordini dei clienti tramite QR",
+  "One shop QR": "Un QR per il locale",
+  "Table QRs": "QR per tavolo",
+  "Both": "Entrambi",
+  "One QR for the whole shop. Table cards also open the menu, but orders have no table number.": "Un solo QR per tutto il locale. Anche le card dei tavoli aprono il menu, ma gli ordini non hanno numero di tavolo.",
+  "Each table has its own QR and orders show the table number. The shop QR asks customers to scan the QR on their table.": "Ogni tavolo ha il suo QR e gli ordini mostrano il numero del tavolo. Il QR del locale chiede ai clienti di scansionare il QR del loro tavolo.",
+  "Table cards show the table number on the order. The shop QR takes orders without a table.": "Le card dei tavoli mettono il numero del tavolo sull'ordine. Il QR del locale accetta ordini senza tavolo.",
+  "QR ordering: {mode}": "Ordini tramite QR: {mode}",
+  "Table QR cards": "Card QR dei tavoli",
+  "One QR per table. Print them from Table cards and put each on its table.": "Un QR per tavolo. Stampali da Card dei tavoli e mettine uno su ogni tavolo.",
+  "Print table QR cards": "Stampa le card QR dei tavoli",
+  "With Table QRs on, this QR does not take orders: it asks customers to scan the QR on their table.": "Con i QR per tavolo attivi, questo QR non accetta ordini: chiede ai clienti di scansionare il QR del loro tavolo."
 }

@@ -48,6 +48,9 @@ function build(branchOver: Record<string, unknown> = {}) {
     userBranch: {
       findFirst: jest.fn().mockResolvedValue({ userId: 'staff-1' }),
     },
+    table: {
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
   };
   const ordersService = {
     createOrder: jest.fn().mockResolvedValue(storedOrder),
@@ -312,6 +315,84 @@ describe('PublicKioskService', () => {
         services: { dineIn: true, takeaway: true },
       });
       expect(menu.categories.map((c: { id: string }) => c.id)).toEqual(['c2']);
+    });
+  });
+
+  describe('QR ordering mode', () => {
+    const CARD = 'b'.repeat(32);
+    const restaurant = { name: 'Bar', logoUrl: null, currency: 'INR' };
+    const table = { id: 't5', number: '5' };
+
+    it('shop-wide QR only: a table card is ignored and the order is untabled', async () => {
+      const { service, prisma, ordersService } = build({
+        qrOrderingMode: 'SHOP',
+        restaurant,
+      });
+      prisma.table.findFirst.mockResolvedValue(table);
+      const menu = await service.getMenu(TOKEN, CARD);
+      expect(menu.table).toBeNull();
+      expect(menu.tableRequired).toBe(false);
+      await service.createOrder(
+        TOKEN,
+        dto({ source: 'phone', serviceType: 'DINE_IN', tableToken: CARD }),
+      );
+      expect(prisma.table.findFirst).not.toHaveBeenCalled();
+      const [, , order] = ordersService.createOrder.mock.calls[0];
+      expect(order.tableId).toBeUndefined();
+      expect(order.notes).toBe('Counter QR · Dine-in');
+    });
+
+    it('table QRs only: the shop-wide QR asks the phone to scan its table', async () => {
+      const { service, ordersService } = build({
+        qrOrderingMode: 'TABLE',
+        restaurant,
+      });
+      const menu = await service.getMenu(TOKEN);
+      expect(menu.tableRequired).toBe(true);
+      await expect(
+        service.createOrder(TOKEN, dto({ source: 'phone' })),
+      ).rejects.toThrow(/scan the QR code on your table/);
+      await expect(
+        service.createOrder(
+          TOKEN,
+          dto({ source: 'phone', tableToken: 'c'.repeat(32) }),
+        ),
+      ).rejects.toThrow(/scan the QR code on your table/);
+      expect(ordersService.createOrder).not.toHaveBeenCalled();
+    });
+
+    it('table QRs only: a table card orders, and the kiosk touchscreen still works', async () => {
+      const { service, prisma, ordersService } = build({
+        qrOrderingMode: 'TABLE',
+        restaurant,
+      });
+      prisma.table.findFirst.mockResolvedValue(table);
+      const menu = await service.getMenu(TOKEN, CARD);
+      expect(menu).toMatchObject({ table: { number: '5' }, tableRequired: false });
+      await service.createOrder(
+        TOKEN,
+        dto({ source: 'phone', serviceType: 'DINE_IN', tableToken: CARD }),
+      );
+      await service.createOrder(TOKEN, dto());
+      const [[, , seated], [, , kiosk]] = ordersService.createOrder.mock.calls;
+      expect(seated).toMatchObject({
+        tableId: 't5',
+        notes: 'Table QR · Table 5 · Dine-in',
+      });
+      expect(kiosk.notes).toBe('Kiosk · Takeaway');
+    });
+
+    it('both: either QR orders, and only the table card is seated', async () => {
+      const { service, prisma, ordersService } = build({
+        qrOrderingMode: 'BOTH',
+        restaurant,
+      });
+      prisma.table.findFirst.mockResolvedValue(table);
+      expect((await service.getMenu(TOKEN)).tableRequired).toBe(false);
+      await service.createOrder(TOKEN, dto({ source: 'phone' }));
+      expect(ordersService.createOrder.mock.calls[0][2].notes).toBe(
+        'Counter QR · Takeaway',
+      );
     });
   });
 });

@@ -1,11 +1,12 @@
 "use client";
 
 import { useI18n } from "@/lib/i18n/context";
-import { Copy, ExternalLink, KeyRound, Printer } from "lucide-react";
+import { Copy, ExternalLink, KeyRound, Printer, QrCode } from "lucide-react";
+import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import { useRef, useState } from "react";
 import { toast } from "@/lib/toast";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -14,6 +15,7 @@ import {
   useUpdateBranchSettings,
   type BranchSettings,
 } from "@/hooks/use-settings";
+import { QrModePicker } from "./qr-mode-picker";
 
 // Settings > Customer kiosk. The URL's token is the only credential the public
 // kiosk screen has: it can read the menu and place orders, nothing else.
@@ -136,6 +138,22 @@ export function KioskCard({
             )}
           </div>
 
+          <QrModePicker branchId={branchId} branch={branch} />
+
+          {branch.qrOrderingMode !== "SHOP" && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-4">
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <Label>{t("Table QR cards")}</Label>
+                <p className="text-xs text-muted-foreground">
+                  {t("One QR per table. Print them from Table cards and put each on its table.")}
+                </p>
+              </div>
+              <Link href="/tables/cards" className={buttonVariants({ variant: "outline", size: "sm" })}>
+                <QrCode className="h-4 w-4" /> {t("Print table QR cards")}
+              </Link>
+            </div>
+          )}
+
           <div className="flex flex-col gap-2 rounded-lg border border-border p-4 sm:flex-row sm:items-start">
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <Label htmlFor="counter-url">{t("Counter QR (customers order on their own phone)")}</Label>
@@ -166,7 +184,9 @@ export function KioskCard({
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">
-                {t("Print this and put it on the counter. Each customer who scans it gets their own order, token number and bill, and can pay by UPI from the bill. Uses the same options and address as the kiosk.")}
+                {branch.qrOrderingMode === "TABLE"
+                  ? t("With Table QRs on, this QR does not take orders: it asks customers to scan the QR on their table.")
+                  : t("Print this and put it on the counter. Each customer who scans it gets their own order, token number and bill, and can pay by UPI from the bill. Uses the same options and address as the kiosk.")}
               </p>
             </div>
             {counterUrl && (

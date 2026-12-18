@@ -61,14 +61,30 @@ export class PublicKioskService {
     });
   }
 
+  /**
+   * The table a phone order comes from under the branch's QR ordering mode:
+   * "SHOP" ignores table cards (one shop-wide QR, orders untabled); "TABLE"
+   * and "BOTH" honour them. A missing setting reads as "BOTH".
+   */
+  private tableForMode(
+    branch: { id: string; qrOrderingMode?: string | null },
+    tableToken?: string,
+  ) {
+    return branch.qrOrderingMode === 'SHOP'
+      ? Promise.resolve(null)
+      : this.resolveTable(branch.id, tableToken);
+  }
+
   async getMenu(kioskToken: string, tableToken?: string) {
     const branch = await this.resolveBranch(kioskToken);
     const categories = await this.publicMenu.menuCategoriesForBranch(branch.id);
-    const table = branch.kioskDineInEnabled
-      ? await this.resolveTable(branch.id, tableToken)
-      : null;
+    const table = await this.tableForMode(branch, tableToken);
     return {
       table: table ? { number: table.number } : null,
+      // Table QRs only: a phone that opened the shop-wide QR (or a stale
+      // card) is asked to scan the card on its table. The kiosk touchscreen
+      // ignores this.
+      tableRequired: branch.qrOrderingMode === 'TABLE' && !table,
       restaurantName: branch.restaurant.name,
       branchName: branch.name,
       logoUrl: branch.restaurant.logoUrl ?? null,
@@ -110,6 +126,19 @@ export class PublicKioskService {
     const existing = await this.findByRequestId(branch.id, dto.requestId);
     if (existing) return this.present(existing, branch);
 
+    // Table QRs only (Settings > Customer kiosk): a phone order must come
+    // from a table card of this branch. The kiosk touchscreen is unaffected.
+    const fromTable = await this.tableForMode(branch, dto.tableToken);
+    if (
+      dto.source === 'phone' &&
+      branch.qrOrderingMode === 'TABLE' &&
+      !fromTable
+    ) {
+      throw new BadRequestException(
+        'Please scan the QR code on your table to order.',
+      );
+    }
+
     await this.assertAvailable(branch.id, dto.items);
 
     if (dto.appendTo) {
@@ -118,10 +147,7 @@ export class PublicKioskService {
     }
 
     const createdById = await this.resolveActor(branch.id);
-    const table =
-      dto.serviceType === 'DINE_IN'
-        ? await this.resolveTable(branch.id, dto.tableToken)
-        : null;
+    const table = dto.serviceType === 'DINE_IN' ? fromTable : null;
     // Pay-first phone order: no acceptance step (nothing reaches the kitchen
     // until staff take the payment, so a leaked link cannot fire tickets).
     const payFirst =

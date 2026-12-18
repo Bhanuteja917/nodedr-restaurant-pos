@@ -4073,5 +4073,17 @@
   "Counter QR: customers pay by UPI first": "QR del mostrador: el cliente paga primero por UPI",
   "On: a customer ordering from the counter QR pays your UPI id and taps I've paid; the kitchen gets the order when the cashier takes the payment as UPI. Needs a UPI id in Payments. Off: they can pay any time.": "Activado: quien pide con el QR del mostrador paga a tu ID de UPI y pulsa «Ya he pagado»; la cocina recibe el pedido cuando caja cobra el pago como UPI. Requiere un ID de UPI en Pagos. Desactivado: pueden pagar cuando quieran.",
   "QR pay-first on": "Pago previo por QR activado",
-  "QR pay-first off": "Pago previo por QR desactivado"
+  "QR pay-first off": "Pago previo por QR desactivado",
+  "Customer QR ordering": "Pedidos por QR de clientes",
+  "One shop QR": "Un QR para el local",
+  "Table QRs": "QR por mesa",
+  "Both": "Ambos",
+  "One QR for the whole shop. Table cards also open the menu, but orders have no table number.": "Un solo QR para todo el local. Los QR de mesa también abren la carta, pero los pedidos no llevan número de mesa.",
+  "Each table has its own QR and orders show the table number. The shop QR asks customers to scan the QR on their table.": "Cada mesa tiene su propio QR y los pedidos muestran el número de mesa. El QR del local pide a los clientes que escaneen el QR de su mesa.",
+  "Table cards show the table number on the order. The shop QR takes orders without a table.": "Los QR de mesa ponen el número de mesa en el pedido. El QR del local acepta pedidos sin mesa.",
+  "QR ordering: {mode}": "Pedidos por QR: {mode}",
+  "Table QR cards": "Tarjetas QR de mesa",
+  "One QR per table. Print them from Table cards and put each on its table.": "Un QR por mesa. Imprímelos desde Tarjetas de mesa y pon cada uno en su mesa.",
+  "Print table QR cards": "Imprimir tarjetas QR de mesa",
+  "With Table QRs on, this QR does not take orders: it asks customers to scan the QR on their table.": "Con QR por mesa activado, este QR no acepta pedidos: pide a los clientes que escaneen el QR de su mesa."
 }

@@ -482,5 +482,8 @@
   "counter.upiId": "UPI ID",
   "counter.copy": "کاپی کریں",
   "counter.copied": "کاپی ہو گیا",
-  "counter.table": "میز {number}"
+  "counter.table": "میز {number}",
+  "counter.scanTable.title": "اپنی میز پر لگا QR کوڈ اسکین کریں",
+  "counter.scanTable.body": "یہ ریستوران ہر میز کے QR کوڈ سے فون پر آرڈر لیتا ہے، تاکہ آپ کا آرڈر صحیح میز تک پہنچے۔",
+  "counter.scanTable.myOrder": "میرا آرڈر"
 }

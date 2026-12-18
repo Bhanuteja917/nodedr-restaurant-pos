@@ -81,6 +81,8 @@ export const branchSettingsSchema = z.object({
   // Counter QR on a guest's phone: pay by UPI first; the kitchen gets the
   // order once staff take the payment.
   qrPayFirst: z.boolean().optional(),
+  // Customer QR ordering on phones: one shop-wide QR, table cards only, or both.
+  qrOrderingMode: z.enum(["SHOP", "TABLE", "BOTH"]).optional(),
   // Thermal printer (direct ESC/POS): paper, code page and column override.
   printerPaperWidthMm: z.union([z.literal(58), z.literal(80)]).optional(),
   printerCodepage: z.enum(["CP437", "CP850", "CP858", "CP1252"]).optional(),

@@ -483,5 +483,8 @@
   "counter.upiId": "ID UPI",
   "counter.copy": "Copier",
   "counter.copied": "Copié",
-  "counter.table": "Table {number}"
+  "counter.table": "Table {number}",
+  "counter.scanTable.title": "Scannez le QR code de votre table",
+  "counter.scanTable.body": "Ce restaurant prend les commandes sur téléphone depuis le QR code de chaque table, pour que votre commande arrive à la bonne table.",
+  "counter.scanTable.myOrder": "Ma commande"
 }

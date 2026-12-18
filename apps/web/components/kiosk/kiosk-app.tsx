@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { QrCode } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useMenuPauseLabels } from "@/hooks/use-menu-pauses";
@@ -126,7 +127,9 @@ export function KioskApp({ token, variant = "kiosk" }: { token: string; variant?
         serviceType: state.serviceType,
         ...(phone ? { source: "phone" as const } : {}),
         ...(phone && appendTo ? { appendTo: appendTo.token } : {}),
-        ...(table && menu.table && state.serviceType === "DINE_IN" ? { tableToken: table } : {}),
+        // The server seats dine-in orders at the card's table, and in table-QR
+        // mode it needs the card for takeaway too.
+        ...(table && menu.table ? { tableToken: table } : {}),
         items: toOrderItems(state.basket),
       });
       if (phone && result.statusToken) {
@@ -241,7 +244,16 @@ export function KioskApp({ token, variant = "kiosk" }: { token: string; variant?
     state.serviceType === "DINE_IN" ? t("kiosk.service.dineIn") : t("kiosk.service.takeaway");
 
   let screen: React.ReactNode;
-  if (phone && (state.step === "welcome" || !menu) && load.status !== "loading" && load.status !== "ready") {
+  if (phone && menu?.tableRequired) {
+    // Table QRs only (Settings > Customer kiosk): this phone opened the
+    // shop-wide QR, or a card that is no longer valid.
+    screen = (
+      <ScanTableScreen
+        menu={menu}
+        myOrderHref={recentOrders.length > 0 ? `/o/${encodeURIComponent(recentOrders[0])}` : null}
+      />
+    );
+  } else if (phone && (state.step === "welcome" || !menu) && load.status !== "loading" && load.status !== "ready") {
     screen = (
       <WelcomeScreen load={load} onRetry={() => void menuQuery.refetch()} onStart={() => {}} />
     );
@@ -407,6 +419,29 @@ export function KioskApp({ token, variant = "kiosk" }: { token: string; variant?
           </KButton>
         </Overlay>
       )}
+    </div>
+  );
+}
+
+function ScanTableScreen({ menu, myOrderHref }: { menu: KioskMenu; myOrderHref: string | null }) {
+  const { t } = useI18n();
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-6 px-6 text-center">
+      {menu.logoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={menu.logoUrl} alt="" className="h-20 w-20 rounded-2xl object-contain" />
+      ) : null}
+      <p className="text-lg font-bold">{menu.restaurantName}</p>
+      <QrCode className="h-16 w-16 text-primary" aria-hidden />
+      <div className="flex max-w-sm flex-col gap-2">
+        <h1 className="text-2xl font-extrabold leading-tight">{t("counter.scanTable.title")}</h1>
+        <p className="text-base text-muted-foreground">{t("counter.scanTable.body")}</p>
+      </div>
+      {myOrderHref ? (
+        <a href={myOrderHref} className="rounded-full border border-border px-5 py-2.5 text-sm font-semibold">
+          {t("counter.scanTable.myOrder")}
+        </a>
+      ) : null}
     </div>
   );
 }

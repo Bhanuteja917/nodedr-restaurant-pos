@@ -482,5 +482,8 @@
   "counter.upiId": "UPI ID",
   "counter.copy": "Копировать",
   "counter.copied": "Скопировано",
-  "counter.table": "Стол {number}"
+  "counter.table": "Стол {number}",
+  "counter.scanTable.title": "Отсканируйте QR-код на вашем столе",
+  "counter.scanTable.body": "Этот ресторан принимает заказы с телефона по QR-коду на каждом столе, чтобы заказ попал к нужному столу.",
+  "counter.scanTable.myOrder": "Мой заказ"
 }
