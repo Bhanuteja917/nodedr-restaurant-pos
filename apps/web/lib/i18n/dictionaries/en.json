@@ -482,5 +482,6 @@
   "counter.upiId": "UPI ID",
   "counter.copy": "Copy",
   "counter.copied": "Copied",
-  "counter.table": "Table {number}"
+  "counter.table": "Table {number}",
+  "counter.scanTable": "Please scan the QR code on your table to order."
 }

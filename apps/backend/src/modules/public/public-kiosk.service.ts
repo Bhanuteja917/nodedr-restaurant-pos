@@ -53,10 +53,18 @@ export class PublicKioskService {
    * The table behind a table QR card, when it belongs to this branch. An
    * unknown or foreign token is ignored (the guest still orders, untabled).
    */
-  private async resolveTable(branchId: string, tableToken?: string) {
-    if (!tableToken || !/^[a-f0-9]{32}$/.test(tableToken)) return null;
+  private async resolveTable(
+    branch: { id: string; qrTableEnabled: boolean },
+    tableToken?: string,
+  ) {
+    if (
+      !branch.qrTableEnabled ||
+      !tableToken ||
+      !/^[a-f0-9]{32}$/.test(tableToken)
+    )
+      return null;
     return this.prisma.table.findFirst({
-      where: { qrToken: tableToken, floor: { branchId } },
+      where: { qrToken: tableToken, floor: { branchId: branch.id } },
       select: { id: true, number: true },
     });
   }
@@ -65,9 +73,12 @@ export class PublicKioskService {
     const branch = await this.resolveBranch(kioskToken);
     const categories = await this.publicMenu.menuCategoriesForBranch(branch.id);
     const table = branch.kioskDineInEnabled
-      ? await this.resolveTable(branch.id, tableToken)
+      ? await this.resolveTable(branch, tableToken)
       : null;
     return {
+      // Counter QR switched off: a phone without a table card is asked to
+      // scan the QR on its table (the kiosk device itself is unaffected).
+      needsTable: !branch.qrCounterEnabled && !table,
       table: table ? { number: table.number } : null,
       restaurantName: branch.restaurant.name,
       branchName: branch.name,
@@ -118,10 +129,15 @@ export class PublicKioskService {
     }
 
     const createdById = await this.resolveActor(branch.id);
-    const table =
-      dto.serviceType === 'DINE_IN'
-        ? await this.resolveTable(branch.id, dto.tableToken)
-        : null;
+    // A table card's guest may still pick takeaway: then the order is not
+    // seated, but it did come from a table card.
+    const scanned = await this.resolveTable(branch, dto.tableToken);
+    const table = dto.serviceType === 'DINE_IN' ? scanned : null;
+    if (dto.source === 'phone' && !scanned && !branch.qrCounterEnabled) {
+      throw new BadRequestException(
+        'Please scan the QR code on your table to order.',
+      );
+    }
     // Pay-first phone order: no acceptance step (nothing reaches the kitchen
     // until staff take the payment, so a leaked link cannot fire tickets).
     const payFirst =

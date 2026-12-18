@@ -482,5 +482,6 @@
   "counter.upiId": "UPI ID",
   "counter.copy": "复制",
   "counter.copied": "已复制",
-  "counter.table": "{number} 号桌"
+  "counter.table": "{number} 号桌",
+  "counter.scanTable": "请扫描您桌上的二维码点餐。"
 }

@@ -482,5 +482,6 @@
   "counter.upiId": "UPI ID",
   "counter.copy": "コピー",
   "counter.copied": "コピーしました",
-  "counter.table": "テーブル {number}"
+  "counter.table": "テーブル {number}",
+  "counter.scanTable": "ご注文はテーブルのQRコードを読み取ってください。"
 }

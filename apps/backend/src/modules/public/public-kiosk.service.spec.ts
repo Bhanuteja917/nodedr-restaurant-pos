@@ -11,6 +11,8 @@ const branch = {
   isActive: true,
   kioskDineInEnabled: true,
   kioskTakeawayEnabled: true,
+  qrCounterEnabled: true,
+  qrTableEnabled: true,
   customerOrderingPaused: false,
   restaurant: { currency: 'EUR' },
 };

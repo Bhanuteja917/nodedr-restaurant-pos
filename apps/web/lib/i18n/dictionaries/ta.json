@@ -482,5 +482,6 @@
   "counter.upiId": "UPI ID",
   "counter.copy": "நகலெடு",
   "counter.copied": "நகலெடுக்கப்பட்டது",
-  "counter.table": "மேசை {number}"
+  "counter.table": "மேசை {number}",
+  "counter.scanTable": "ஆர்டர் செய்ய உங்கள் மேசையில் உள்ள QR குறியீட்டை ஸ்கேன் செய்யவும்."
 }

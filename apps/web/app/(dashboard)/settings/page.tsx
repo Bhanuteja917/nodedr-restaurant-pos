@@ -19,6 +19,7 @@ import { PrinterDiagnosticsCard } from "@/components/settings/printer-diagnostic
 import { ReservationEmailsCard } from "@/components/settings/reservation-emails-card";
 import { BluetoothPrinterCard } from "@/components/settings/bluetooth-printer-card";
 import { SettingsTabs } from "@/components/settings/settings-tabs";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -77,6 +78,7 @@ export default function SettingsPage() {
       )}
 
       {data && <CounterModeCard key={`counter-${data.branch.id}`} branchId={branchId} branch={data.branch} />}
+      {data && <QrOrderingCard key={`qr-${data.branch.id}`} branchId={branchId} branch={data.branch} />}
 
       {data && <OnlineOrdersCard key={data.branch.id} branchId={branchId} branch={data.branch} />}
 
@@ -155,6 +157,77 @@ function CounterModeCard({
             )
           }
         />
+      </div>
+    </Card>
+  );
+}
+
+function QrOrderingCard({
+  branchId,
+  branch,
+}: {
+  branchId: string | null;
+  branch: { kioskToken: string | null; qrCounterEnabled: boolean; qrTableEnabled: boolean };
+}) {
+  const update = useUpdateBranchSettings(branchId);
+  const { t } = useI18n();
+  const save = (dto: { qrCounterEnabled?: boolean; qrTableEnabled?: boolean }) =>
+    update.mutate(dto, {
+      onSuccess: () => toast.success(t("Saved")),
+      onError: (err) => toast.error(err instanceof Error ? err.message : t("Could not save")),
+    });
+  const origin = typeof window === "undefined" ? "" : window.location.origin;
+  const counterUrl = branch.kioskToken ? `${origin}/c/${branch.kioskToken}` : null;
+  const rows = [
+    {
+      id: "qr-counter",
+      label: t("Counter QR (one QR for the whole shop)"),
+      hint: t("Customers scan one QR at the counter or door and order from their phone. Off: that QR asks them to scan the QR on their table."),
+      checked: branch.qrCounterEnabled,
+      onChange: (v: boolean) => save({ qrCounterEnabled: v }),
+    },
+    {
+      id: "qr-table",
+      label: t("Table QRs (one per table)"),
+      hint: t("Each table's QR opens the same menu with the table number, so staff know where to serve. Print them from Tables > Table cards. Off: table QRs work like the counter QR, without a table."),
+      checked: branch.qrTableEnabled,
+      onChange: (v: boolean) => save({ qrTableEnabled: v }),
+    },
+  ];
+  return (
+    <Card className="flex flex-col gap-4 p-6">
+      <div>
+        <h2 className="text-[18px] font-medium text-foreground">{t("Phone QR ordering")}</h2>
+        <p className="text-sm text-muted-foreground">
+          {t("Choose which QR codes customers can order from. At least one stays on.")}
+        </p>
+      </div>
+      {!branch.kioskToken && (
+        <p className="text-sm text-destructive">{t("Turn on the kiosk first: phone QR ordering uses the kiosk menu.")}</p>
+      )}
+      {rows.map((r) => (
+        <div key={r.id} className="flex items-center justify-between gap-4 rounded-lg border border-border p-4">
+          <div className="flex flex-col gap-0.5">
+            <Label htmlFor={r.id}>{r.label}</Label>
+            <p className="text-xs text-muted-foreground">{r.hint}</p>
+          </div>
+          <Switch
+            id={r.id}
+            checked={r.checked}
+            disabled={update.isPending || (r.checked && !rows.some((o) => o.id !== r.id && o.checked))}
+            onCheckedChange={r.onChange}
+          />
+        </div>
+      ))}
+      <div className="flex flex-wrap gap-2">
+        {counterUrl && (
+          <Button size="sm" variant="outline" onClick={() => window.open(counterUrl, "_blank", "noopener")}>
+            {t("Open counter QR page")}
+          </Button>
+        )}
+        <Link href="/tables/cards" className="inline-flex h-8 items-center rounded-lg border border-border px-3 text-sm hover:bg-muted">
+          {t("Table cards (QR + NFC)")}
+        </Link>
       </div>
     </Card>
   );

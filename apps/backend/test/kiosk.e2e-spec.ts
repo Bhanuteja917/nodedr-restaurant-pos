@@ -6,6 +6,7 @@
 // Uses the seeded demo branch (owner@demo.local / Password123!).
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { ThrottlerStorage } from '@nestjs/throttler';
 import { randomUUID } from 'crypto';
 import cookieParser from 'cookie-parser';
 import request from 'supertest';
@@ -32,9 +33,19 @@ run('Kiosk API (e2e)', () => {
       });
 
   beforeAll(async () => {
-    const mod = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
+    // The suite places more orders than the public per-minute limit allows.
+    const mod = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(ThrottlerStorage)
+      .useValue({
+        increment: () =>
+          Promise.resolve({
+            totalHits: 1,
+            timeToExpire: 60,
+            isBlocked: false,
+            timeToBlockExpire: 0,
+          }),
+      })
+      .compile();
     app = mod.createNestApplication();
     app.use(cookieParser());
     app.setGlobalPrefix('api', { exclude: [] });
@@ -421,6 +432,33 @@ run('Kiosk API (e2e)', () => {
     );
     expect(found.tableId).toBe(table.id);
     expect(found.notes).toBe(`Table QR · Table K${tag} · Dine-in`);
+
+    // Counter QR off: only table cards can order from a phone.
+    await owner
+      .patch(`/api/v1/settings/branch?branchId=${BRANCH}`)
+      .send({ qrCounterEnabled: false })
+      .expect(200);
+    try {
+      expect((await anon.get(pub(token)).expect(200)).body.needsTable).toBe(
+        true,
+      );
+      expect(
+        (await anon.get(`${pub(token)}?table=${qr}`).expect(200)).body
+          .needsTable,
+      ).toBe(false);
+      await order({ source: 'phone' }).expect(400);
+      await order({ source: 'phone', tableToken: qr }).expect(201);
+      // Both off is refused.
+      await owner
+        .patch(`/api/v1/settings/branch?branchId=${BRANCH}`)
+        .send({ qrTableEnabled: false })
+        .expect(400);
+    } finally {
+      await owner
+        .patch(`/api/v1/settings/branch?branchId=${BRANCH}`)
+        .send({ qrCounterEnabled: true })
+        .expect(200);
+    }
 
     // Takeaway from a table card is not seated.
     const away = await order({ source: 'phone', tableToken: qr }).expect(201);

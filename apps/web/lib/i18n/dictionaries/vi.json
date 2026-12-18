@@ -482,5 +482,6 @@
   "counter.upiId": "ID UPI",
   "counter.copy": "Sao chép",
   "counter.copied": "Đã sao chép",
-  "counter.table": "Bàn {number}"
+  "counter.table": "Bàn {number}",
+  "counter.scanTable": "Vui lòng quét mã QR trên bàn của bạn để gọi món."
 }

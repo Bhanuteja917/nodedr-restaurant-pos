@@ -482,5 +482,6 @@
   "counter.upiId": "ID UPI",
   "counter.copy": "Salin",
   "counter.copied": "Disalin",
-  "counter.table": "Meja {number}"
+  "counter.table": "Meja {number}",
+  "counter.scanTable": "Silakan pindai kode QR di meja Anda untuk memesan."
 }

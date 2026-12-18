@@ -66,6 +66,8 @@ export class SettingsService {
         // Read by the POS for every cashier, not just settings admins.
         counterMode: true,
         qrPayFirst: true,
+        qrCounterEnabled: true,
+        qrTableEnabled: true,
       },
     });
     if (!restaurant || !branch) {
@@ -158,6 +160,19 @@ export class SettingsService {
       if (!dineIn && !takeaway) {
         throw new BadRequestException(
           'The kiosk needs at least one of dine-in or takeaway',
+        );
+      }
+    }
+    if (dto.qrCounterEnabled === false || dto.qrTableEnabled === false) {
+      const current = await this.prisma.branch.findUnique({
+        where: { id: branchId },
+        select: { qrCounterEnabled: true, qrTableEnabled: true },
+      });
+      const counter = dto.qrCounterEnabled ?? current?.qrCounterEnabled;
+      const table = dto.qrTableEnabled ?? current?.qrTableEnabled;
+      if (!counter && !table) {
+        throw new BadRequestException(
+          'Keep the counter QR or the table QRs on',
         );
       }
     }

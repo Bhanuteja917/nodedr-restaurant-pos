@@ -482,5 +482,6 @@
   "counter.upiId": "UPI ID",
   "counter.copy": "कॉपी करा",
   "counter.copied": "कॉपी झाले",
-  "counter.table": "टेबल {number}"
+  "counter.table": "टेबल {number}",
+  "counter.scanTable": "ऑर्डर करण्यासाठी कृपया तुमच्या टेबलवरील QR कोड स्कॅन करा."
 }

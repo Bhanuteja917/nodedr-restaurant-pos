@@ -482,5 +482,6 @@
   "counter.upiId": "UPI ID",
   "counter.copy": "복사",
   "counter.copied": "복사됨",
-  "counter.table": "테이블 {number}"
+  "counter.table": "테이블 {number}",
+  "counter.scanTable": "주문하려면 테이블의 QR 코드를 스캔해 주세요."
 }

@@ -126,7 +126,7 @@ export function KioskApp({ token, variant = "kiosk" }: { token: string; variant?
         serviceType: state.serviceType,
         ...(phone ? { source: "phone" as const } : {}),
         ...(phone && appendTo ? { appendTo: appendTo.token } : {}),
-        ...(table && menu.table && state.serviceType === "DINE_IN" ? { tableToken: table } : {}),
+        ...(table && menu.table ? { tableToken: table } : {}),
         items: toOrderItems(state.basket),
       });
       if (phone && result.statusToken) {
@@ -241,7 +241,17 @@ export function KioskApp({ token, variant = "kiosk" }: { token: string; variant?
     state.serviceType === "DINE_IN" ? t("kiosk.service.dineIn") : t("kiosk.service.takeaway");
 
   let screen: React.ReactNode;
-  if (phone && (state.step === "welcome" || !menu) && load.status !== "loading" && load.status !== "ready") {
+  if (phone && menu?.needsTable) {
+    screen = (
+      <div className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center">
+        <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary text-2xl font-extrabold text-primary-foreground">
+          {menu.restaurantName.trim().charAt(0).toUpperCase()}
+        </span>
+        <h1 className="text-xl font-extrabold">{menu.restaurantName}</h1>
+        <p className="max-w-xs text-base text-muted-foreground">{t("counter.scanTable")}</p>
+      </div>
+    );
+  } else if (phone && (state.step === "welcome" || !menu) && load.status !== "loading" && load.status !== "ready") {
     screen = (
       <WelcomeScreen load={load} onRetry={() => void menuQuery.refetch()} onStart={() => {}} />
     );

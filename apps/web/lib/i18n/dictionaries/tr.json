@@ -482,5 +482,6 @@
   "counter.upiId": "UPI kimliği",
   "counter.copy": "Kopyala",
   "counter.copied": "Kopyalandı",
-  "counter.table": "Masa {number}"
+  "counter.table": "Masa {number}",
+  "counter.scanTable": "Sipariş vermek için lütfen masanızdaki QR kodu okutun."
 }

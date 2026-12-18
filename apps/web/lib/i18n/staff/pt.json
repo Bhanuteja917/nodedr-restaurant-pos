@@ -4073,5 +4073,13 @@
   "Counter QR: customers pay by UPI first": "QR do balcão: o cliente paga primeiro por UPI",
   "On: a customer ordering from the counter QR pays your UPI id and taps I've paid; the kitchen gets the order when the cashier takes the payment as UPI. Needs a UPI id in Payments. Off: they can pay any time.": "Ligado: quem pede pelo QR do balcão paga o seu ID UPI e toca em «Já paguei»; a cozinha recebe o pedido quando o caixa registra o pagamento como UPI. Requer um ID UPI em Pagamentos. Desligado: pode pagar quando quiser.",
   "QR pay-first on": "Pagamento prévio por QR ligado",
-  "QR pay-first off": "Pagamento prévio por QR desligado"
+  "QR pay-first off": "Pagamento prévio por QR desligado",
+  "Choose which QR codes customers can order from. At least one stays on.": "Escolha de quais QR codes os clientes podem pedir. Pelo menos um fica ligado.",
+  "Counter QR (one QR for the whole shop)": "QR do balcão (um QR para toda a loja)",
+  "Customers scan one QR at the counter or door and order from their phone. Off: that QR asks them to scan the QR on their table.": "Os clientes leem um QR no balcão ou na entrada e pedem pelo celular. Desligado: esse QR pede que leiam o QR da mesa.",
+  "Each table's QR opens the same menu with the table number, so staff know where to serve. Print them from Tables > Table cards. Off: table QRs work like the counter QR, without a table.": "O QR de cada mesa abre o mesmo cardápio com o número da mesa, para a equipe saber onde servir. Imprima em Mesas > Cartões de mesa. Desligado: os QR de mesa funcionam como o QR do balcão, sem mesa.",
+  "Open counter QR page": "Abrir página do QR do balcão",
+  "Phone QR ordering": "Pedidos por QR no celular",
+  "Table QRs (one per table)": "QR de mesa (um por mesa)",
+  "Turn on the kiosk first: phone QR ordering uses the kiosk menu.": "Ative primeiro o quiosque: os pedidos por QR usam o cardápio do quiosque."
 }

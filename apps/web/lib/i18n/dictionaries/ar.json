@@ -482,5 +482,6 @@
   "counter.upiId": "معرّف UPI",
   "counter.copy": "نسخ",
   "counter.copied": "تم النسخ",
-  "counter.table": "طاولة {number}"
+  "counter.table": "طاولة {number}",
+  "counter.scanTable": "يرجى مسح رمز QR الموجود على طاولتك للطلب."
 }

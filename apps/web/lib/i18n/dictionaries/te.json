@@ -482,5 +482,6 @@
   "counter.upiId": "UPI ID",
   "counter.copy": "కాపీ",
   "counter.copied": "కాపీ అయింది",
-  "counter.table": "టేబుల్ {number}"
+  "counter.table": "టేబుల్ {number}",
+  "counter.scanTable": "ఆర్డర్ చేయడానికి మీ టేబుల్‌పై ఉన్న QR కోడ్‌ను స్కాన్ చేయండి."
 }

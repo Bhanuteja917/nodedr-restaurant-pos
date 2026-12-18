@@ -483,5 +483,6 @@
   "counter.upiId": "ID de UPI",
   "counter.copy": "Copiar",
   "counter.copied": "Copiado",
-  "counter.table": "Mesa {number}"
+  "counter.table": "Mesa {number}",
+  "counter.scanTable": "Escanea el código QR de tu mesa para pedir."
 }

@@ -211,6 +211,10 @@ model Branch {
   // Counter QR on a guest's phone: the guest pays the restaurant's UPI id
   // first and the kitchen gets the order once staff take the payment.
   qrPayFirst  Boolean @default(false)
+  // Phone QR ordering: the one counter QR for the shop, and the per-table
+  // QR cards (Tables > Table cards). At least one stays on.
+  qrCounterEnabled Boolean @default(true)
+  qrTableEnabled   Boolean @default(true)
 
   // Direct ESC/POS thermal printing. Columns null = derived from paper width
   // (58 mm -> 32, 80 mm -> 48); set it for printers with a narrower head.

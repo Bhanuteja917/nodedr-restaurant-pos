@@ -57,6 +57,8 @@ export interface BranchSettings {
   kioskTakeawayEnabled: boolean;
   counterMode: boolean;
   qrPayFirst: boolean;
+  qrCounterEnabled: boolean;
+  qrTableEnabled: boolean;
   printerPaperWidthMm: 58 | 80;
   printerCodepage: "CP437" | "CP850" | "CP858" | "CP1252";
   printerColumns: number | null;

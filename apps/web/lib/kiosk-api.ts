@@ -59,6 +59,8 @@ export interface KioskMenu {
   payFirst?: boolean;
   /** Opened from a table's QR card: the table the guest is sitting at. */
   table?: { number: string } | null;
+  /** Counter QR switched off and no table card scanned: ask for the table's QR. */
+  needsTable?: boolean;
   categories: KioskMenuCategory[];
 }
 export interface KioskOrderResult {

@@ -482,5 +482,6 @@
   "counter.upiId": "UPI ID",
   "counter.copy": "Копировать",
   "counter.copied": "Скопировано",
-  "counter.table": "Стол {number}"
+  "counter.table": "Стол {number}",
+  "counter.scanTable": "Чтобы заказать, отсканируйте QR-код на вашем столе."
 }
