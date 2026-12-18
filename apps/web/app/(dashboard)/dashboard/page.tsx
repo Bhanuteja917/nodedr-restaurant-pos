@@ -14,6 +14,7 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrentUser } from "@/hooks/use-auth";
 import { useBranch } from "@/hooks/use-branch";
+import { useFeatures } from "@/hooks/use-features";
 import { useStaffFormat } from "@/hooks/use-staff-format";
 import { useI18n } from "@/lib/i18n/context";
 import { useManagedOrders } from "@/hooks/use-orders";
@@ -30,6 +31,8 @@ import { useRealtimeState } from "@/lib/realtime-status";
 import { cn } from "@/lib/utils";
 
 const ONLINE_ORDER_TYPES = new Set(["QR_ORDER", "KIOSK"]);
+// Dashboard cards that belong to a hideable feature (Settings > Features).
+const CARD_FEATURE: Record<string, string> = { tables: "tables", kitchen: "kds" };
 
 function StatCard({
   label,
@@ -142,6 +145,8 @@ const ORDER_TYPE_LABEL: Record<string, string> = {
 export default function DashboardPage() {
   const { branchId } = useBranch();
   const { t } = useI18n();
+  // Settings > Features: widgets for features this branch hides are left out.
+  const { isHidden } = useFeatures();
   const fmt = useStaffFormat();
   const { data, isLoading } = useDashboardSummary(branchId);
   const { data: prefsData } = useDashboardPrefs();
@@ -168,7 +173,7 @@ export default function DashboardPage() {
       className,
       style: {
         order: (group === "top" ? 10 : 100) + index,
-        ...(prefs.hidden.includes(id) ? { display: "none" } : {}),
+        ...(prefs.hidden.includes(id) || (CARD_FEATURE[id] && isHidden(CARD_FEATURE[id])) ? { display: "none" } : {}),
       },
     };
   };
@@ -267,13 +272,13 @@ export default function DashboardPage() {
             icon={ReceiptText}
             href="/orders?tab=history"
           />
-          <StatCard
+          {!isHidden("tables") && <StatCard
             label={t("Occupied Tables")}
             value={`${data.tables.occupied} / ${data.tables.available + data.tables.occupied + data.tables.reserved + data.tables.cleaning}`}
             icon={ClipboardList}
             href="/tables"
-          />
-          <StatCard
+          />}
+          {!isHidden("kds") && <StatCard
             label={t("Kitchen Queue")}
             value={String(
               data.kitchenQueue.new + data.kitchenQueue.accepted + data.kitchenQueue.preparing,
@@ -281,7 +286,7 @@ export default function DashboardPage() {
             icon={Flame}
             accent="warning"
             href="/kds"
-          />
+          />}
         </div>
       )}
       </div>
@@ -300,7 +305,7 @@ export default function DashboardPage() {
             accent={data.pendingPayments.count > 0 ? "warning" : undefined}
             href="/orders?tab=active"
           />
-          {data.lowStock !== null && (
+          {data.lowStock !== null && !isHidden("inventory") && (
             <StatCard
               size="compact"
               label={t("Low stock items")}
@@ -310,13 +315,13 @@ export default function DashboardPage() {
               href="/inventory?filter=low"
             />
           )}
-          {data.customers !== null && (
+          {data.customers !== null && !isHidden("customers") && (
             <StatCard size="compact" label={t("Active customers")} value={String(data.customers)} icon={Users} href="/customers" />
           )}
-          {data.employees !== null && (
+          {data.employees !== null && !isHidden("team") && (
             <StatCard size="compact" label={t("Active team")} value={String(data.employees)} icon={UserRound} href="/team" />
           )}
-          {data.unpaidPayrollRuns !== null && (
+          {data.unpaidPayrollRuns !== null && !isHidden("team") && (
             <StatCard
               size="compact"
               label={t("Payroll pending")}
@@ -340,7 +345,7 @@ export default function DashboardPage() {
           isLoading={trendsLoading}
           emptyMessage={t("No paid orders in the last {days} days yet.", { days: prefs.trendDays })}
         />
-        <TrendChart
+        {!isHidden("inventory") && <TrendChart
           title={t("Food waste cost — last {days} days", { days: prefs.trendDays })}
           icon={Trash2}
           data={trends?.waste ?? []}
@@ -349,7 +354,7 @@ export default function DashboardPage() {
           valueFormatter={(v) => fmt.currency(v)}
           isLoading={trendsLoading}
           emptyMessage={t("No waste logged in the last {days} days — nice.", { days: prefs.trendDays })}
-        />
+        />}
       </div>
 
       <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 xl:grid-cols-4" style={{ order: 100 }}>

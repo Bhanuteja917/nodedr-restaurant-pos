@@ -1,6 +1,9 @@
+"use client";
+
 import { CalendarPlus, ChefHat, LayoutGrid, Plus, UtensilsCrossed } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { useFeatures } from "@/hooks/use-features";
 
 const ACTIONS = [
   { href: "/pos", label: "New Order", icon: Plus, primary: true },
@@ -11,9 +14,10 @@ const ACTIONS = [
 ];
 
 export function QuickActions() {
+  const { showsHref } = useFeatures();
   return (
     <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none sm:flex-wrap">
-      {ACTIONS.map((action) => (
+      {ACTIONS.filter((a) => showsHref(a.href)).map((action) => (
         <Button
           key={action.href}
           variant={action.primary ? "default" : "outline"}

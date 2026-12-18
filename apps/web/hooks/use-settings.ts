@@ -59,6 +59,7 @@ export interface BranchSettings {
   qrPayFirst: boolean;
   qrOrderingMode: "SHOP" | "TABLE" | "BOTH";
   qrBaseUrl: string | null;
+  hiddenFeatures: string[];
   printerPaperWidthMm: 58 | 80;
   printerCodepage: "CP437" | "CP850" | "CP858" | "CP1252";
   printerColumns: number | null;
@@ -94,7 +95,7 @@ export type DisplayRestaurant = Pick<
 export type DisplayBranch = Pick<
   BranchSettings,
   | "id" | "name" | "address" | "phone" | "gstNumber" | "country" | "taxRegime" | "taxMode" | "taxLabel" | "taxId" | "ticketMode" | "kdsFastFlow" | "customerOrderingPaused" | "counterMode"
->;
+> & { hiddenFeatures?: string[] };
 
 export function useDisplaySettings(branchId: string | null) {
   return useQuery({

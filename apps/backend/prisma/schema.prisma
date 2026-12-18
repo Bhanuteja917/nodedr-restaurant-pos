@@ -220,6 +220,9 @@ model Branch {
   // link), e.g. "https://order.example.com". Null = the address staff opened
   // the dashboard at.
   qrBaseUrl      String?
+  // Feature keys this branch hides from the staff menus, settings tabs and
+  // dashboard (display only; see packages/types/src/features.ts).
+  hiddenFeatures String[] @default([])
 
   // Direct ESC/POS thermal printing. Columns null = derived from paper width
   // (58 mm -> 32, 80 mm -> 48); set it for printers with a narrower head.

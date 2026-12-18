@@ -11,6 +11,7 @@ export * from "./gift-cards";
 export * from "./combos";
 export * from "./inventory";
 export * from "./settings";
+export * from "./features";
 export * from "./staff";
 export * from "./audit";
 export * from "./roles";

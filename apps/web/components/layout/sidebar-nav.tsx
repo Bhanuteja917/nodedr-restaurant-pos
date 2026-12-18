@@ -7,6 +7,7 @@ import { hasPermission } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
 import { useNavBadges } from "@/hooks/use-nav-badges";
+import { useFeatures } from "@/hooks/use-features";
 import { NavDot } from "./nav-dot";
 import { NAV_ITEMS } from "./nav-items";
 
@@ -22,10 +23,13 @@ export function SidebarNav({
   const pathname = usePathname();
   const { t } = useI18n();
   const badges = useNavBadges();
+  const { showsHref } = useFeatures();
 
   return (
     <nav className={cn("flex flex-col gap-1", collapsed ? "px-2" : "px-3")}>
-      {NAV_ITEMS.filter((item) => !item.permission || hasPermission(user, item.permission)).map(
+      {NAV_ITEMS.filter(
+        (item) => (!item.permission || hasPermission(user, item.permission)) && showsHref(item.href),
+      ).map(
         (item) => {
           const isActive = pathname?.startsWith(item.href);
           const Icon = item.icon;

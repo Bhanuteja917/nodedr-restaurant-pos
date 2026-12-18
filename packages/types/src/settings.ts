@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { currencyCodeSchema, timezoneSchema } from "./region";
 import { branchTaxSettingsSchema } from "./tax";
+import { normalizeHiddenFeatures } from "./features";
 
 // The restaurant's brand name renders in the app shell's top-of-sidebar
 // header (fixed-width column, next to the logo) — a name much past this
@@ -83,6 +84,13 @@ export const branchSettingsSchema = z.object({
   qrPayFirst: z.boolean().optional(),
   // Customer QR ordering on phones: one shop-wide QR, table cards only, or both.
   qrOrderingMode: z.enum(["SHOP", "TABLE", "BOTH"]).optional(),
+  // Features this branch hides from menus, settings tabs and the dashboard
+  // (display only). Unknown keys are dropped and duplicates removed.
+  hiddenFeatures: z
+    .array(z.string().max(64))
+    .max(100)
+    .transform((keys) => normalizeHiddenFeatures(keys))
+    .optional(),
   // Web address printed in customer QR codes (scheme and host, optional
   // path, no trailing slash). Null = the address the dashboard is open at.
   qrBaseUrl: z
