@@ -321,12 +321,13 @@ describe('PublicKioskService', () => {
   describe('QR ordering mode', () => {
     const CARD = 'b'.repeat(32);
     const restaurant = { name: 'Bar', logoUrl: null, currency: 'INR' };
+    const india = { restaurant, country: 'IN', taxRegime: 'INDIA_GST' };
     const table = { id: 't5', number: '5' };
 
     it('shop-wide QR only: a table card is ignored and the order is untabled', async () => {
       const { service, prisma, ordersService } = build({
         qrOrderingMode: 'SHOP',
-        restaurant,
+        ...india,
       });
       prisma.table.findFirst.mockResolvedValue(table);
       const menu = await service.getMenu(TOKEN, CARD);
@@ -345,7 +346,7 @@ describe('PublicKioskService', () => {
     it('table QRs only: the shop-wide QR asks the phone to scan its table', async () => {
       const { service, ordersService } = build({
         qrOrderingMode: 'TABLE',
-        restaurant,
+        ...india,
       });
       const menu = await service.getMenu(TOKEN);
       expect(menu.tableRequired).toBe(true);
@@ -364,7 +365,7 @@ describe('PublicKioskService', () => {
     it('table QRs only: a table card orders, and the kiosk touchscreen still works', async () => {
       const { service, prisma, ordersService } = build({
         qrOrderingMode: 'TABLE',
-        restaurant,
+        ...india,
       });
       prisma.table.findFirst.mockResolvedValue(table);
       const menu = await service.getMenu(TOKEN, CARD);
@@ -388,7 +389,7 @@ describe('PublicKioskService', () => {
     it('both: either QR orders, and only the table card is seated', async () => {
       const { service, prisma, ordersService } = build({
         qrOrderingMode: 'BOTH',
-        restaurant,
+        ...india,
       });
       prisma.table.findFirst.mockResolvedValue(table);
       expect((await service.getMenu(TOKEN)).tableRequired).toBe(false);
