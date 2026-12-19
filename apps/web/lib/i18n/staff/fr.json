@@ -4171,5 +4171,21 @@
   "{count} orders": "{count} commandes",
   "{name} colour": "Couleur {name}",
   "{name} saved and turned on": "{name} enregistré et activé",
-  "{name} turned on": "{name} activé"
+  "{name} turned on": "{name} activé",
+  "Board": "Tableau",
+  "Collected": "Récupéré",
+  "Cooking": "En cuisine",
+  "Current order": "Commande en cours",
+  "Kitchen screen": "Écran cuisine",
+  "List and history": "Liste et historique",
+  "Nothing here": "Rien ici",
+  "Open order {token}": "Ouvrir la commande {token}",
+  "Paying": "En paiement",
+  "Ready to collect": "Prêt à récupérer",
+  "Served, not paid": "Servi, non payé",
+  "Take payment": "Encaisser",
+  "To accept": "À accepter",
+  "Token {token} collected": "Ticket {token} récupéré",
+  "Token {token} is ready": "Le ticket {token} est prêt",
+  "{count} more items": "{count} articles de plus"
 }
