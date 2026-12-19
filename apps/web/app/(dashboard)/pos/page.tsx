@@ -683,6 +683,15 @@ function PosPageInner() {
     }
   };
 
+  // Menu tiles show how many of each dish the bill holds; their minus takes
+  // one off the newest line for that dish.
+  const cartQty = new Map<string, number>();
+  for (const l of lines) cartQty.set(l.menuItemId, (cartQty.get(l.menuItemId) ?? 0) + l.quantity);
+  const removeOne = (menuItemId: string) => {
+    const line = [...lines].reverse().find((l) => l.menuItemId === menuItemId);
+    if (line) updateQuantity(line.key, -1);
+  };
+
   const removeLine = (key: string) => {
     const line = lines.find((l) => l.key === key);
     setLines((prev) => prev.filter((l) => l.key !== key));
@@ -925,6 +934,8 @@ function PosPageInner() {
               menu={menu}
               pauseLabels={pauseLabels}
               taxMode={taxMode}
+              cartQty={activeOrder ? undefined : cartQty}
+              onRemoveOne={activeOrder ? undefined : removeOne}
             />
           </div>
 

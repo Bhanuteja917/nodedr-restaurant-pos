@@ -4207,5 +4207,9 @@
   "Unpin {name}": "Soltar {name}",
   "Veg": "Vegetariano",
   "{h} h": "{h} h",
-  "{d} d": "{d} d"
+  "{d} d": "{d} d",
+  "Most sold": "Más vendidos",
+  "Type a dish or its number, then Enter": "Escribe un plato o su número y pulsa Intro",
+  "number {code}": "número {code}",
+  "{count} on the bill": "{count} en la cuenta"
 }
