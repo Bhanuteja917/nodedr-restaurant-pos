@@ -81,7 +81,7 @@ export default function LiveTablesPage() {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-[32px] font-semibold tracking-tight text-foreground">{translate("Live tables")}</h1>
+        <h1 className="text-[28px] font-medium tracking-tight text-foreground">{translate("Live tables")}</h1>
         <p className="text-sm text-muted-foreground">{translate("What every table is doing right now. Worked out by the server from orders, the kitchen and payments; it refreshes by itself.")}</p>
       </div>
 

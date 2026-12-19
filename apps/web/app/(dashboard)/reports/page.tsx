@@ -100,7 +100,7 @@ export default function ReportsPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="print:hidden">
-        <h1 className="text-[32px] font-semibold tracking-tight text-foreground">{t("Reports")}</h1>
+        <h1 className="text-[28px] font-medium tracking-tight text-foreground">{t("Reports")}</h1>
         <p className="text-sm text-muted-foreground">{t("Pick a day or range, open any bill, then print or export to Excel, PDF or CSV")}</p>
       </div>
 

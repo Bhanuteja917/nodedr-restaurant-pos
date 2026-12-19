@@ -11,6 +11,7 @@ import {
   type BranchSettingsDto,
   type RestaurantSettingsDto,
 } from '@nodedr-restaurant/types';
+import { Prisma } from '@prisma/client';
 import { AuditService } from '../../audit/audit.service';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -68,6 +69,8 @@ export class SettingsService {
         qrPayFirst: true,
         // Every role's menus hide these features.
         hiddenFeatures: true,
+        // Every screen's colours (Settings > Appearance).
+        appearance: true,
       },
     });
     if (!restaurant || !branch) {
@@ -181,10 +184,18 @@ export class SettingsService {
     // own default (INDIA_GST/EU_VAT/ES_IVA -> inclusive, US_SALES_TAX ->
     // exclusive) — a picker that silently kept the old mode across a
     // regime switch would quietly mis-price every item on that branch.
-    const data =
+    const withTax =
       dto.taxRegime && dto.taxMode === undefined
         ? { ...dto, taxMode: TAX_REGIME_PRESETS[dto.taxRegime].defaultMode }
         : dto;
+    // A JSON column takes Prisma.DbNull, not null, to clear it.
+    const data = {
+      ...withTax,
+      appearance:
+        withTax.appearance === null
+          ? Prisma.DbNull
+          : (withTax.appearance as Prisma.InputJsonValue | undefined),
+    };
     const updated = await this.prisma.branch.update({
       where: { id: branchId },
       data,

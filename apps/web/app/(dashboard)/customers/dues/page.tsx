@@ -58,7 +58,7 @@ export default function CustomerDuesPage() {
         <Link href="/customers" className="mb-2 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-3.5 w-3.5" /> {t("Customers")}
         </Link>
-        <h1 className="text-[32px] font-semibold tracking-tight text-foreground">{t("Customer dues")}</h1>
+        <h1 className="text-[28px] font-medium tracking-tight text-foreground">{t("Customer dues")}</h1>
         <p className="text-sm text-muted-foreground">{t("Who still owes money, on which bill, and what they have paid so far.")}</p>
       </div>
 

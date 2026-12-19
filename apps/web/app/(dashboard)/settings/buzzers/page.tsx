@@ -44,7 +44,7 @@ export default function BuzzersPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-[32px] font-semibold tracking-tight text-foreground">{translate("Settings")}</h1>
+        <h1 className="text-[28px] font-medium tracking-tight text-foreground">{translate("Settings")}</h1>
         <p className="text-sm text-muted-foreground">{translate("Paging buzzers: one per table, called from the kitchen when the order is ready")}</p>
       </div>
       <SettingsTabs />

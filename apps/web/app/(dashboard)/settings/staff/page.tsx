@@ -58,7 +58,7 @@ export default function StaffPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-[32px] font-semibold tracking-tight text-foreground">{t("Settings")}</h1>
+        <h1 className="text-[28px] font-medium tracking-tight text-foreground">{t("Settings")}</h1>
         <p className="text-sm text-muted-foreground">{t("Restaurant, branch, and staff configuration")}</p>
       </div>
 

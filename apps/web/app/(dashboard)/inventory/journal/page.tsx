@@ -74,7 +74,7 @@ function JournalShell() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[32px] font-semibold tracking-tight text-foreground">{t("Inventory")}</h1>
+          <h1 className="text-[28px] font-medium tracking-tight text-foreground">{t("Inventory")}</h1>
           <p className="text-sm text-muted-foreground">{t("Stock, daily production, purchasing, and food waste")}</p>
         </div>
         {view !== "new" && <Button onClick={() => { setEditing(null); setEditingProd(null); go("new"); }}>{t("New stock journal")}</Button>}

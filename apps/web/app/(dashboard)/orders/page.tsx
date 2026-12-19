@@ -6,6 +6,8 @@ import { Clock, Trash2, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { ScanOrderInput } from "@/components/orders/scan-order-input";
+import { OrdersBoard } from "@/components/orders/orders-board";
+import Link from "next/link";
 import { DeleteOrdersDialog } from "@/components/orders/delete-orders-dialog";
 import { ChannelBadge, TypeBadge } from "@/components/orders/channel-badges";
 import { Badge } from "@/components/ui/badge";
@@ -74,6 +76,20 @@ function OrdersView() {
     return FILTERS.some((x) => x.key === f) ? (f as string) : "all";
   });
   const filter = FILTERS.find((f) => f.key === filterKey) ?? FILTERS[0];
+  // Board (lanes, Clean design) or the list with history. A deep link with
+  // ?tab= opens the list; otherwise the last choice on this device.
+  const [view, setView] = useState<"board" | "list">(() => {
+    if (params.get("tab")) return "list";
+    try {
+      return typeof window !== "undefined" && localStorage.getItem("orderrestro.orders.view") === "list" ? "list" : "board";
+    } catch {
+      return "board";
+    }
+  });
+  const chooseView = (v: "board" | "list") => {
+    setView(v);
+    try { localStorage.setItem("orderrestro.orders.view", v); } catch { /* storage blocked */ }
+  };
   // History: any day or range (not just the last week) plus bill / guest search.
   const [hist, setHist] = useState({ from: "", to: "", q: "" });
   const { data: orders, isLoading } = useManagedOrders(branchId, tab, filter.channel, filter.type, hist);
@@ -103,12 +119,40 @@ function OrdersView() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <h1 className="text-[32px] font-semibold tracking-tight text-foreground">{translate("Orders")}</h1>
-        <p className="text-sm text-muted-foreground">
-          {translate("Accept new online orders and manage everything in progress")}
-        </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-[22px] font-medium tracking-tight text-foreground">{translate("Orders")}</h1>
+        <div role="radiogroup" aria-label={translate("View")} className="flex gap-1 rounded-full bg-secondary p-1">
+          {(["board", "list"] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              role="radio"
+              aria-checked={view === v}
+              onClick={() => chooseView(v)}
+              className={cn(
+                "h-8 rounded-full px-3.5 text-sm transition-colors",
+                view === v ? "bg-background font-medium text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {v === "board" ? translate("Board") : translate("List and history")}
+            </button>
+          ))}
+          <Link
+            href="/kds"
+            className="flex h-8 items-center rounded-full px-3.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+          >
+            {translate("Kitchen screen")}
+          </Link>
+        </div>
       </div>
+
+      {view === "board" ? (
+        <OrdersBoard />
+      ) : (
+      <>
+      <p className="-mt-2 text-sm text-muted-foreground">
+        {translate("Accept new online orders and manage everything in progress")}
+      </p>
 
       <ScanOrderInput branchId={branchId} />
 
@@ -235,6 +279,8 @@ function OrdersView() {
         onOpenChange={setConfirmOpen}
         onDeleted={() => setSelected(new Set())}
       />
+      </>
+      )}
     </div>
   );
 }

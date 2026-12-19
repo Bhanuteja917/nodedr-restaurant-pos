@@ -241,6 +241,8 @@ export interface ManagedOrder {
   acceptance: AcceptanceStatus;
   payIntent?: "CASH" | "ONLINE" | null;
   heldForPayment?: boolean;
+  /** Pay-first (counter mode / counter QR): nothing reaches the kitchen until it is paid. */
+  kitchenHeldUntilPaid?: boolean;
   guestName: string | null;
   guestPhone?: string | null;
   deliveryAddress?: string | null;
@@ -253,6 +255,8 @@ export interface ManagedOrder {
   table: { id: string; name: string | null; number: number } | null;
   customer: Customer | null;
   items: { id: string; nameSnapshot: string; quantity: number }[];
+  /** Kitchen tickets, for the Orders board lanes. */
+  kots?: { id: string; status: string }[];
 }
 
 export type OrderTab = "pending" | "active" | "history";

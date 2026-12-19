@@ -61,7 +61,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
             <ArrowLeft className="h-3.5 w-3.5" />
             {t("Customers")}
           </Link>
-          <h1 className="mt-2 text-[32px] font-semibold tracking-tight text-foreground">
+          <h1 className="mt-2 text-[28px] font-medium tracking-tight text-foreground">
             {customer.name ?? t("Unnamed customer")}
             {customer.status === "INACTIVE" && <Badge variant="outline" className="ml-3 align-middle text-xs font-normal">{t("Inactive")}</Badge>}
           </h1>

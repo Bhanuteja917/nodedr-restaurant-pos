@@ -116,7 +116,7 @@ export default function SimulatorPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-[32px] font-semibold tracking-tight text-foreground">{translate("Hardware simulator")}</h1>
+        <h1 className="text-[28px] font-medium tracking-tight text-foreground">{translate("Hardware simulator")}</h1>
         <p className="text-sm text-muted-foreground">{translate("Try the till, customer screen, table menu, kitchen and buzzer together before the real devices arrive.")}</p>
       </div>
       <Card className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">

@@ -1,3 +1,4 @@
+import type { ThemeColors } from "@nodedr-restaurant/types";
 // Thin client for the public kiosk endpoints. Separate from lib/api.ts
 // because the kiosk must tell "no connection" and "server broke" apart from
 // "the server said no", and needs a hard timeout so a stalled network can't
@@ -61,6 +62,8 @@ export interface KioskMenu {
   table?: { number: string } | null;
   /** Table QRs only and this phone has no valid table card: ask it to scan one. */
   tableRequired?: boolean;
+  /** Settings > Appearance colours for the phone menu; null = plain Clean light. */
+  theme?: ThemeColors | null;
   categories: KioskMenuCategory[];
 }
 export interface KioskOrderResult {

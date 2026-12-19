@@ -74,7 +74,7 @@ export default function PurchaseOrderDetailPage({ params }: { params: Promise<{ 
           {t("Purchase orders")}
         </Link>
         <div className="mt-2 flex items-center gap-3">
-          <h1 className="text-[32px] font-semibold tracking-tight text-foreground">{po.poNumber}</h1>
+          <h1 className="text-[28px] font-medium tracking-tight text-foreground">{po.poNumber}</h1>
           <Badge>{fmt.code(po.status)}</Badge>
         </div>
         <p className="text-sm text-muted-foreground">{t("{name} · created by {name2} on {toLocaleDateString}", { name: po.supplier.name, name2: po.createdBy.name, toLocaleDateString: new Date(po.createdAt).toLocaleDateString(fmt.localeTag) })}</p>

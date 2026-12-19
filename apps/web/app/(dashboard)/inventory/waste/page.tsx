@@ -54,7 +54,7 @@ export default function WastePage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-[32px] font-semibold tracking-tight text-foreground">{translate("Inventory")}</h1>
+          <h1 className="text-[28px] font-medium tracking-tight text-foreground">{translate("Inventory")}</h1>
           <p className="text-sm text-muted-foreground">{translate("Stock, daily production, purchasing, and food waste")}</p>
         </div>
         <LogWasteDialog branchId={branchId} />

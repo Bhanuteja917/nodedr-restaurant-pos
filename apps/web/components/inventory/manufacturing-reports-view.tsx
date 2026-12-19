@@ -58,7 +58,7 @@ export function ManufacturingReportsView({ embedded = false }: { embedded?: bool
       {!embedded && (
         <>
       <div>
-        <h1 className="text-[32px] font-semibold tracking-tight text-foreground">{translate("Stock Journal Reports")}</h1>
+        <h1 className="text-[28px] font-medium tracking-tight text-foreground">{translate("Stock Journal Reports")}</h1>
         <p className="text-sm text-muted-foreground">{translate("Production, costs and menu price changes, from posted batches")}</p>
       </div>
       <InventoryTabs />

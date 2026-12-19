@@ -40,7 +40,7 @@ export default function CustomersPage() {
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-[32px] font-semibold tracking-tight text-foreground">{t("Customers")}</h1>
+          <h1 className="text-[28px] font-medium tracking-tight text-foreground">{t("Customers")}</h1>
           <Link href="/ratings" className="mt-1 inline-block text-sm underline">{t("Customer ratings")}</Link>
           <Link href="/customers/dues" className="ml-3 mt-1 inline-block text-sm underline">{t("Customer dues")}</Link>
           <p className="text-sm text-muted-foreground">{t("Profiles, loyalty, and order history")}</p>

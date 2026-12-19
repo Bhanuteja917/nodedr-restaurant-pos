@@ -31,3 +31,4 @@ export * from "./allergens";
 export * from "./qr-schemes";
 export * from "./ai";
 export * from "./sync";
+export * from "./appearance";

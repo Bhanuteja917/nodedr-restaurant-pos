@@ -61,7 +61,7 @@ function ServiceToggle({
     { v: "TAKEAWAY", label: t("kiosk.service.takeaway") },
   ];
   return (
-    <div role="radiogroup" aria-label={t("kiosk.service.title")} className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
+    <div role="radiogroup" aria-label={t("kiosk.service.title")} className="grid grid-cols-2 gap-1 rounded-full bg-secondary p-1">
       {opts.map((o) => (
         <button
           key={o.v}
@@ -71,8 +71,8 @@ function ServiceToggle({
           disabled={disabled}
           onClick={() => onChange(o.v)}
           className={cn(
-            "h-9 rounded-lg text-sm font-semibold transition-colors",
-            value === o.v ? "bg-card text-foreground shadow-sm" : "text-muted-foreground",
+            "h-9 rounded-full text-sm font-medium transition-colors",
+            value === o.v ? "bg-background text-foreground shadow-sm" : "text-muted-foreground",
           )}
         >
           {o.label}
@@ -139,7 +139,7 @@ function Stepper({
   return (
     <div
       className={cn(
-        "flex items-center justify-between rounded-lg border border-primary/30 bg-card font-bold text-primary shadow-sm",
+        "flex items-center justify-between rounded-full border border-input bg-background font-semibold text-foreground",
         size === "md" ? "h-9 w-24" : "h-8 w-[5.5rem]",
       )}
     >
@@ -314,17 +314,17 @@ export function PhoneMenuScreen({
     <div className="relative flex h-full flex-col bg-background">
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain" style={{ paddingBottom: count > 0 ? "10rem" : "5.5rem" }}>
         {/* brand header */}
-        <header className="bg-gradient-to-b from-accent to-background px-4 pb-3 pt-4">
+        <header className="bg-background px-4 pb-3 pt-5">
           <div className="flex items-start gap-3">
             {menu.logoUrl ? (
               <UploadImage src={menu.logoUrl} width={56} height={56} sizes="56px" className="h-14 w-14 shrink-0 rounded-2xl object-cover shadow-sm" />
             ) : (
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary text-2xl font-extrabold text-primary-foreground shadow-sm" aria-hidden>
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary text-2xl font-semibold text-primary-foreground shadow-sm" aria-hidden>
                 {menu.restaurantName.trim().charAt(0).toUpperCase()}
               </span>
             )}
             <div className="min-w-0 flex-1 pt-0.5">
-              <h1 className="truncate text-xl font-extrabold leading-tight tracking-tight">{menu.restaurantName}</h1>
+              <h1 className="truncate text-xl font-semibold leading-tight tracking-tight">{menu.restaurantName}</h1>
               <p className="truncate text-sm text-muted-foreground">
                 {menu.table ? (
                   <span className="mr-1.5 inline-flex items-center rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">
@@ -339,7 +339,7 @@ export function PhoneMenuScreen({
           {myOrderHref && !appendingTo && (
             <a
               href={myOrderHref}
-              className="mt-3 flex items-center gap-3 rounded-xl border border-primary/20 bg-card px-3 py-2.5 text-sm font-semibold shadow-sm"
+              className="mt-3 flex items-center gap-3 rounded-2xl bg-secondary px-4 py-3 text-sm font-medium"
             >
               <ReceiptText className="h-5 w-5 text-primary" aria-hidden />
               <span className="flex-1">{t("counter.myOrder")}</span>
@@ -359,7 +359,7 @@ export function PhoneMenuScreen({
         <div ref={sticky} className="sticky top-0 z-10 border-b border-border/70 bg-background/95 px-4 pb-2 pt-2 backdrop-blur">
           <label className="relative block">
             <span className="sr-only">{t("kiosk.menu.search")}</span>
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <input
               type="search"
               inputMode="search"
@@ -368,7 +368,7 @@ export function PhoneMenuScreen({
               value={query}
               onChange={(e) => setQuery(e.target.value.slice(0, 40))}
               placeholder={t("kiosk.menu.search")}
-              className="h-10 w-full select-text rounded-xl border border-border bg-card pl-9 pr-9 text-[0.95rem] shadow-sm focus-visible:border-primary focus-visible:outline-none"
+              className="h-11 w-full select-text rounded-full border border-transparent bg-secondary pl-10 pr-10 text-[0.95rem] focus-visible:border-input focus-visible:outline-none"
             />
             {query && (
               <button
@@ -391,10 +391,10 @@ export function PhoneMenuScreen({
                   aria-current={active === c.id ? "true" : undefined}
                   onClick={() => jump(c.id)}
                   className={cn(
-                    "h-8 shrink-0 whitespace-nowrap rounded-full border px-3.5 text-[0.8rem] font-semibold transition-colors",
+                    "h-9 shrink-0 whitespace-nowrap rounded-full border px-4 text-[0.85rem] font-medium transition-colors",
                     active === c.id
                       ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-card text-foreground",
+                      : "border-input bg-background text-foreground",
                   )}
                 >
                   {c.name}
@@ -416,12 +416,12 @@ export function PhoneMenuScreen({
           sections.map((section) => (
             <section key={section.id} id={`cat-${section.id}`} aria-label={section.name || undefined} className="px-4 pt-5">
               {section.name && (
-                <h2 className="mb-1 flex items-baseline gap-2 text-lg font-extrabold tracking-tight">
+                <h2 className="mb-1 flex items-baseline gap-2 text-lg font-semibold tracking-tight">
                   {section.name}
                   <span className="text-xs font-semibold text-muted-foreground">{section.items.length}</span>
                 </h2>
               )}
-              <ul className="divide-y divide-dashed divide-border">
+              <ul className="divide-y divide-border">
                 {section.items.map((item) => {
                   const lines = linesOf(item.id);
                   const qty = lines.reduce((s, l) => s + l.quantity, 0);
@@ -434,7 +434,7 @@ export function PhoneMenuScreen({
                         disabled={paused}
                         onClick={() => add(item)}
                         aria-label={`${t("kiosk.menu.add")} ${item.name}`}
-                        className="h-9 w-24 rounded-lg border border-primary/30 bg-card text-sm font-extrabold uppercase tracking-wide text-primary shadow-sm active:scale-95 disabled:border-border disabled:text-muted-foreground disabled:shadow-none"
+                        className="h-9 w-24 rounded-full border border-input bg-background text-sm font-medium text-foreground active:scale-95 disabled:border-border disabled:text-muted-foreground"
                       >
                         {t("kiosk.menu.add")}
                       </button>
@@ -450,7 +450,7 @@ export function PhoneMenuScreen({
                   return (
                     <li key={item.id} className="flex items-center gap-3 py-3.5">
                       <div className="min-w-0 flex-1">
-                        <h3 className="flex items-start gap-2 text-[1rem] font-bold leading-snug">
+                        <h3 className="flex items-start gap-2 text-[1rem] font-medium leading-snug">
                           <FoodMark veg={item.isVeg} className="mt-[0.2rem]" />
                           {item.name}
                         </h3>
@@ -497,14 +497,14 @@ export function PhoneMenuScreen({
           <button
             type="button"
             onClick={onCart}
-            className="pointer-events-auto flex h-14 w-full items-center gap-3 rounded-2xl bg-primary px-4 text-primary-foreground shadow-[0_8px_24px_-6px_rgba(0,0,0,0.35)] active:scale-[0.99]"
+            className="pointer-events-auto flex h-14 w-full items-center gap-3 rounded-full bg-primary px-5 text-primary-foreground shadow-[0_8px_24px_-8px_rgba(0,0,0,0.3)] active:scale-[0.99]"
           >
             <ShoppingBag className="h-5 w-5" aria-hidden />
             <span className="flex flex-col items-start leading-tight">
               <span className="text-[0.75rem] font-semibold uppercase tracking-wide opacity-90">
                 {count === 1 ? t("kiosk.basket.item") : t("kiosk.basket.items", { count })}
               </span>
-              <span className="text-base font-extrabold tabular-nums">{fmt(total)}</span>
+              <span className="text-base font-semibold tabular-nums">{fmt(total)}</span>
             </span>
             <span className="ml-auto flex items-center gap-1 text-base font-bold">
               {t("counter.viewCart")}
@@ -656,7 +656,7 @@ export function PhoneCartScreen({
           <ArrowLeft className="h-5 w-5" aria-hidden />
         </button>
         <div className="min-w-0">
-          <h1 className="text-base font-extrabold leading-tight">{t("kiosk.basket.title")}</h1>
+          <h1 className="text-base font-semibold leading-tight">{t("kiosk.basket.title")}</h1>
           <p className="truncate text-xs text-muted-foreground">{menu.restaurantName}</p>
         </div>
       </header>
@@ -668,7 +668,7 @@ export function PhoneCartScreen({
           <ServiceToggle menu={menu} value={serviceType} onChange={onService} disabled={locked} />
         )}
 
-        <section className="rounded-2xl bg-card p-4 shadow-sm ring-1 ring-border/60">
+        <section className="rounded-2xl bg-secondary p-4">
           <ul className="space-y-4">
             {basket.map((l) => (
               <li key={l.key} className="flex items-start gap-3">
@@ -703,8 +703,8 @@ export function PhoneCartScreen({
           )}
         </section>
 
-        <section className="rounded-2xl bg-card p-4 shadow-sm ring-1 ring-border/60">
-          <h2 className="mb-2 text-sm font-extrabold">{t("counter.bill")}</h2>
+        <section className="rounded-2xl bg-secondary p-4">
+          <h2 className="mb-2 text-sm font-semibold">{t("counter.bill")}</h2>
           <dl className="space-y-1.5 text-sm">
             <div className="flex justify-between">
               <dt className="text-muted-foreground">{t("counter.itemTotal")}</dt>
@@ -716,7 +716,7 @@ export function PhoneCartScreen({
                 <dd className="tabular-nums">{fmt(serviceCharge)}</dd>
               </div>
             )}
-            <div className="flex justify-between border-t border-border pt-2 text-base font-extrabold">
+            <div className="flex justify-between border-t border-border pt-2 text-base font-semibold">
               <dt>{t("counter.toPay")}</dt>
               <dd className="tabular-nums">{fmt(toPay)}</dd>
             </div>
@@ -746,9 +746,9 @@ export function PhoneCartScreen({
           disabled={!online || blockedByPause || basket.length === 0 || pending}
           aria-busy={pending || undefined}
           onClick={onConfirm}
-          className="flex h-14 w-full items-center justify-between rounded-2xl bg-primary px-5 text-primary-foreground shadow-md disabled:opacity-60"
+          className="flex h-14 w-full items-center justify-between rounded-full bg-primary px-6 text-primary-foreground disabled:opacity-60"
         >
-          <span className="text-lg font-extrabold tabular-nums">{fmt(toPay)}</span>
+          <span className="text-lg font-semibold tabular-nums">{fmt(toPay)}</span>
           <span className="flex items-center gap-2 text-base font-bold">
             {pending ? (
               <>
@@ -769,7 +769,7 @@ export function PhoneCartScreen({
           </span>
         </button>
         {ambiguous && (
-          <button type="button" disabled={pending} onClick={onStartOver} className="h-10 w-full rounded-xl text-sm font-semibold text-muted-foreground">
+          <button type="button" disabled={pending} onClick={onStartOver} className="h-10 w-full rounded-full text-sm font-medium text-muted-foreground">
             {t("kiosk.review.startOver")}
           </button>
         )}

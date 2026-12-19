@@ -220,6 +220,9 @@ model Branch {
   // link), e.g. "https://order.example.com". Null = the address staff opened
   // the dashboard at.
   qrBaseUrl      String?
+  // Settings > Appearance (theme id, custom themes, options). Null = the
+  // default Clean light theme. Shape: appearanceSchema in packages/types.
+  appearance     Json?
   // Feature keys this branch hides from the staff menus, settings tabs and
   // dashboard (display only; see packages/types/src/features.ts).
   hiddenFeatures String[] @default([])
