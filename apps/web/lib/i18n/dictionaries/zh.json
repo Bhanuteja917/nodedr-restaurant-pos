@@ -485,5 +485,7 @@
   "counter.table": "{number} 号桌",
   "counter.scanTable.title": "请扫描您餐桌上的二维码",
   "counter.scanTable.body": "本店通过每张餐桌上的二维码接受手机点餐，以便您的订单送到正确的餐桌。",
-  "counter.scanTable.myOrder": "我的订单"
+  "counter.scanTable.myOrder": "我的订单",
+  "legal.poweredBy": "由 {name} 提供支持",
+  "legal.sourceCode": "源代码"
 }

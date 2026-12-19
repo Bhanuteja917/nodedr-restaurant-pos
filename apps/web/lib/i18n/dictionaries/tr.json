@@ -485,5 +485,7 @@
   "counter.table": "Masa {number}",
   "counter.scanTable.title": "Masanızdaki QR kodu okutun",
   "counter.scanTable.body": "Bu restoran telefonla siparişleri her masadaki QR koddan alır; böylece siparişiniz doğru masaya gelir.",
-  "counter.scanTable.myOrder": "Siparişim"
+  "counter.scanTable.myOrder": "Siparişim",
+  "legal.poweredBy": "{name} altyapısıyla",
+  "legal.sourceCode": "Kaynak kodu"
 }

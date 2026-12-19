@@ -485,5 +485,7 @@
   "counter.table": "میز {number}",
   "counter.scanTable.title": "اپنی میز پر لگا QR کوڈ اسکین کریں",
   "counter.scanTable.body": "یہ ریستوران ہر میز کے QR کوڈ سے فون پر آرڈر لیتا ہے، تاکہ آپ کا آرڈر صحیح میز تک پہنچے۔",
-  "counter.scanTable.myOrder": "میرا آرڈر"
+  "counter.scanTable.myOrder": "میرا آرڈر",
+  "legal.poweredBy": "{name} کے ذریعے چلتا ہے",
+  "legal.sourceCode": "سورس کوڈ"
 }

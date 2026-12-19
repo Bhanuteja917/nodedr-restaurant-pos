@@ -485,5 +485,7 @@
   "counter.table": "테이블 {number}",
   "counter.scanTable.title": "테이블에 있는 QR 코드를 스캔해 주세요",
   "counter.scanTable.body": "이 식당은 각 테이블의 QR 코드로 휴대폰 주문을 받습니다. 주문이 올바른 테이블로 가도록 하기 위해서입니다.",
-  "counter.scanTable.myOrder": "내 주문"
+  "counter.scanTable.myOrder": "내 주문",
+  "legal.poweredBy": "{name} 기반",
+  "legal.sourceCode": "소스 코드"
 }

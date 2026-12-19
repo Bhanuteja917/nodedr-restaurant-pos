@@ -486,5 +486,7 @@
   "counter.table": "Mesa {number}",
   "counter.scanTable.title": "Leia o QR code da sua mesa",
   "counter.scanTable.body": "Este restaurante recebe pedidos pelo celular a partir do QR code de cada mesa, para que o seu pedido chegue à mesa certa.",
-  "counter.scanTable.myOrder": "Meu pedido"
+  "counter.scanTable.myOrder": "Meu pedido",
+  "legal.poweredBy": "Feito com {name}",
+  "legal.sourceCode": "Código-fonte"
 }

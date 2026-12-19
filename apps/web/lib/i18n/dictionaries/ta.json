@@ -485,5 +485,7 @@
   "counter.table": "மேசை {number}",
   "counter.scanTable.title": "உங்கள் மேசையில் உள்ள QR குறியீட்டை ஸ்கேன் செய்யுங்கள்",
   "counter.scanTable.body": "இந்த உணவகம் ஒவ்வொரு மேசையிலும் உள்ள QR குறியீட்டின் மூலம் தொலைபேசி ஆர்டர்களை ஏற்கிறது, இதனால் உங்கள் ஆர்டர் சரியான மேசைக்கு வரும்.",
-  "counter.scanTable.myOrder": "என் ஆர்டர்"
+  "counter.scanTable.myOrder": "என் ஆர்டர்",
+  "legal.poweredBy": "{name} மூலம் இயங்குகிறது",
+  "legal.sourceCode": "மூலக் குறியீடு"
 }

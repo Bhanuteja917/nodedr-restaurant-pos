@@ -13,6 +13,7 @@ import { basketCount, basketTotal, toInclusiveUnitPrice, type BasketLine } from 
 import type { ServiceType, SubmitState } from "@/lib/kiosk-flow";
 import { cn } from "@/lib/utils";
 import { ModifierSheet, type ModifierChoice } from "./modifier-sheet";
+import { SourceCodeNotice } from "@/components/legal/source-code-notice";
 
 // The counter-QR screens a guest sees on their own phone: one scrolling menu
 // with sticky category chips, a floating cart bar and a separate cart page.
@@ -488,6 +489,7 @@ export function PhoneMenuScreen({
             </section>
           ))
         )}
+        <SourceCodeNotice />
       </div>
 
       {count > 0 && (
