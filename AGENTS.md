@@ -9,4 +9,4 @@ Read [`prompts/AI_INTEGRATION_PROMPT.md`](prompts/AI_INTEGRATION_PROMPT.md). Ess
 - Exact schemas: [`docs/integrations-api.md`](docs/integrations-api.md), [`docs/website-integration.md`](docs/website-integration.md).
 
 ## Working on this repo
-See `README.md`, `ARCHITECTURE.md`, `CONTRIBUTING.md`. Default branch is `master`. No Co-Authored-By trailers.
+See `README.md`, `ARCHITECTURE.md`, `CONTRIBUTING.md`. Default branch is `main` (Render deploys from it). No Co-Authored-By trailers.
