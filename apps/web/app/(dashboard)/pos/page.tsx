@@ -906,7 +906,8 @@ function PosPageInner() {
         {cartAnnouncement}
       </div>
       <StatusNote note={note} onClear={clearNote} />
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-[22px] font-medium tracking-tight text-foreground">{translate("Counter")}</h1>
         <div className="min-w-0 flex-1">
           <KitchenProgressWidget branchId={branchId} />
         </div>
@@ -914,7 +915,7 @@ function PosPageInner() {
           href="/customer-display"
           target="_blank"
           rel="noreferrer"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-input px-3.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
           title={translate("Opens the customer-facing screen in a new window — drag it to the second monitor")}
         >
           <MonitorSmartphone className="h-3.5 w-3.5" />
@@ -936,24 +937,24 @@ function PosPageInner() {
           />
         </Card>
       ) : (
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-6 overflow-hidden lg:grid-cols-[1fr_360px]">
-          <div className="flex min-h-0 flex-col gap-3">
-            <Card className="min-h-0 flex-1 overflow-hidden p-3 sm:p-5">
-              <ProductGrid
-                branchId={branchId}
-                onSelect={handleSelect}
-                menu={menu}
-                pauseLabels={pauseLabels}
-                taxMode={taxMode}
-              />
-            </Card>
+        <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[1fr_380px]">
+          <div className="flex min-h-0 flex-col gap-3 lg:pr-6">
+            <ProductGrid
+              branchId={branchId}
+              onSelect={handleSelect}
+              menu={menu}
+              pauseLabels={pauseLabels}
+              taxMode={taxMode}
+            />
           </div>
 
-          <Card
+          {/* Current order: a calm column beside the menu (Clean counter). */}
+          <aside
+            aria-label={translate("Current order")}
             className={cn(
-              "flex min-h-0 flex-col overflow-hidden p-5",
+              "flex min-h-0 flex-col overflow-hidden bg-background lg:border-l lg:border-border lg:pl-6",
               cartOpen
-                ? "max-lg:fixed max-lg:inset-0 max-lg:z-40 max-lg:rounded-none max-lg:p-4 max-lg:pt-[max(1rem,env(safe-area-inset-top))] max-lg:pb-[max(1rem,env(safe-area-inset-bottom))]"
+                ? "max-lg:fixed max-lg:inset-0 max-lg:z-40 max-lg:p-4 max-lg:pt-[max(1rem,env(safe-area-inset-top))] max-lg:pb-[max(1rem,env(safe-area-inset-bottom))]"
                 : "max-lg:hidden",
             )}
           >
@@ -1072,7 +1073,7 @@ function PosPageInner() {
               />
             )}
             </div>
-          </Card>
+          </aside>
         </div>
       )}
 
@@ -1080,8 +1081,7 @@ function PosPageInner() {
         <button
           type="button"
           onClick={() => setCartOpen(true)}
-          className="fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex h-14 items-center justify-between rounded-2xl bg-primary px-4 text-primary-foreground shadow-lg active:scale-[0.98] lg:hidden"
-          style={{ backgroundImage: "var(--gradient-primary)" }}
+          className="fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex h-14 items-center justify-between rounded-full bg-primary px-5 text-primary-foreground shadow-lg active:scale-[0.98] lg:hidden"
         >
           <span className="flex items-center gap-2 text-sm font-semibold">
             <ShoppingCart className="h-5 w-5" />

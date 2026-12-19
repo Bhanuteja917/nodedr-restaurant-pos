@@ -7,7 +7,6 @@ import { PauseBadge } from "@/components/menu/pause-badge";
 import { Input } from "@/components/ui/input";
 import { QueryError } from "@/components/ui/query-error";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMenuCosts, useMfgSettings } from "@/hooks/use-manufacturing";
 import { useCategories, type useMenuItems, type MenuItem } from "@/hooks/use-menu";
 import { toInclusivePrice } from "@/lib/pricing-preview";
@@ -77,38 +76,15 @@ export function ProductGrid({
             onSelect(hit);
             setSearch("");
           }}
-          className="h-11 sm:flex-1"
+          className="h-11 rounded-full bg-secondary px-4 sm:flex-1"
         />
-        {categories && categories.length > 0 && (
-          <Select
-            value={activeCategoryId ?? "all"}
-            onValueChange={(v) => setActiveCategoryId(!v || v === "all" ? undefined : v)}
-          >
-            <SelectTrigger aria-label={t("Category")} className="h-11 w-full sm:w-56">
-              <SelectValue>
-                {(value: string | null) => {
-                  const c = categories.find((x) => x.id === value);
-                  return c ? `${c.name} (${c._count.items})` : t("All categories");
-                }}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t("All categories")}</SelectItem>
-              {categories.map((c) => (
-                <SelectItem key={c.id} value={c.id}>
-                  {c.name} ({c._count.items})
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
         {canSeeCost && (
           <button
             type="button"
             role="switch"
             aria-checked={showCost}
             onClick={toggleCost}
-            className="flex h-11 shrink-0 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm text-foreground transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="flex h-11 shrink-0 items-center gap-2 rounded-full border border-input bg-background px-4 text-sm text-foreground transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <span aria-hidden className={`relative inline-block h-5 w-9 rounded-full transition-colors ${showCost ? "bg-primary" : "bg-muted-foreground/40"}`}>
               <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${showCost ? "left-[1.125rem]" : "left-0.5"}`} />
@@ -118,6 +94,24 @@ export function ProductGrid({
         )}
       </div>
 
+      {categories && categories.length > 0 && (
+        <nav aria-label={t("Category")} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+          {[{ id: undefined as string | undefined, label: t("All categories") }, ...categories.map((c) => ({ id: c.id as string | undefined, label: c.name }))].map((c) => {
+            const on = activeCategoryId === c.id;
+            return (
+              <button
+                key={c.id ?? "all"}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setActiveCategoryId(c.id)}
+                className={`h-9 shrink-0 whitespace-nowrap rounded-full border px-4 text-sm transition-colors ${on ? "border-primary bg-primary text-primary-foreground" : "border-input bg-background text-foreground hover:bg-secondary"}`}
+              >
+                {c.label}
+              </button>
+            );
+          })}
+        </nav>
+      )}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       {isError && !items ? (
         <QueryError error={error} what={t("the menu")} onRetry={() => void refetch()} retrying={isFetching} />
@@ -141,7 +135,7 @@ export function ProductGrid({
               aria-label={`${item.name}, ${price}`}
               disabled={pauseLabels.has(item.id)}
               onClick={() => onSelect(item)}
-              className="flex h-full min-w-0 flex-col gap-1.5 overflow-hidden rounded-2xl border border-border bg-card p-3 text-left shadow-sm transition-all enabled:hover:-translate-y-0.5 enabled:hover:border-primary/50 enabled:hover:shadow-md enabled:active:scale-[0.97] disabled:cursor-not-allowed disabled:bg-muted/30"
+              className="flex h-full min-w-0 flex-col gap-1.5 overflow-hidden rounded-2xl border-[1.5px] border-transparent bg-secondary p-3.5 text-left transition-all enabled:hover:border-foreground/40 enabled:active:scale-[0.97] disabled:cursor-not-allowed disabled:border-dashed disabled:border-border disabled:bg-background"
             >
               <span className="flex w-full items-center justify-between gap-2">
                 <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${item.isVeg ? "bg-success" : "bg-destructive"}`} />
