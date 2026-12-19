@@ -23,6 +23,8 @@ import { playSuccessChime, vibrateSuccess } from "@/lib/celebrate";
 import { formatCurrency } from "@/lib/format";
 import { toInclusivePrice } from "@/lib/pricing-preview";
 import { uuid } from "@/lib/uuid";
+import { applyThemeToElement } from "@/lib/theme-apply";
+import type { ThemeColors } from "@nodedr-restaurant/types";
 import { SourceCodeNotice } from "@/components/legal/source-code-notice";
 
 interface PublicMenuItem {
@@ -109,6 +111,8 @@ interface PublicMenuResponse {
   categories: PublicMenuCategory[];
   payments?: { cash: boolean; online: boolean };
   session?: { required: boolean };
+  /** Settings > Appearance colours; null = plain Clean light. */
+  theme?: ThemeColors | null;
 }
 
 export default function PublicMenuPage({
@@ -282,6 +286,12 @@ export default function PublicMenuPage({
     retry: false,
     refetchInterval: (query) => query.state.data && !placed ? 15_000 : false,
   });
+  // Settings > Appearance colours for this page, when the branch themes the customer menu.
+  const themeKey = data?.theme ? JSON.stringify(data.theme) : "";
+  useEffect(() => {
+    if (!themeKey) return;
+    return applyThemeToElement(document.documentElement, JSON.parse(themeKey));
+  }, [themeKey]);
   const menuItems = useMemo(() => data?.categories.flatMap((category) => category.items), [data]);
   const pauseLabels = useMenuPauseLabels(menuItems, data?.timezone);
   const hasPaused = cart.some((line) => pauseLabels.has(line.menuItemId));

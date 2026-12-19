@@ -15,7 +15,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
-  themeColor: "#F0EBFF",
+  themeColor: "#FFFFFF",
 };
 
 export default function CounterOrderLayout({ children }: { children: React.ReactNode }) {

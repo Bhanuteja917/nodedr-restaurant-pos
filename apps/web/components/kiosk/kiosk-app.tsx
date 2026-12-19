@@ -14,6 +14,7 @@ import { withReportedMenuPauses } from "@/lib/menu-pauses";
 import { toOrderItems, withCurrentBasketAllergens } from "@/lib/kiosk-basket";
 import { initialKioskState, isBasketLocked, kioskReducer } from "@/lib/kiosk-flow";
 import { uuid } from "@/lib/uuid";
+import { applyThemeToElement } from "@/lib/theme-apply";
 import { KButton } from "./kiosk-ui";
 import { Banner } from "./kiosk-ui";
 import { MenuScreen } from "./menu-screen";
@@ -64,6 +65,13 @@ export function KioskApp({ token, variant = "kiosk" }: { token: string; variant?
   });
 
   const menu = menuQuery.data;
+  // Counter QR on a phone: the branch's Appearance theme, when it themes the
+  // customer menu. The kiosk touchscreen keeps the light palette.
+  const themeKey = phone && menu?.theme ? JSON.stringify(menu.theme) : "";
+  useEffect(() => {
+    if (!themeKey) return;
+    return applyThemeToElement(document.querySelector<HTMLElement>(".counter-root"), JSON.parse(themeKey));
+  }, [themeKey]);
   const menuItems = useMemo(() => menu?.categories.flatMap((category) => category.items), [menu]);
   const displayedBasket = useMemo(() => withCurrentBasketAllergens(state.basket, menuItems ?? []), [state.basket, menuItems]);
   const pauseLabels = useMenuPauseLabels(menuItems, menu?.timezone);

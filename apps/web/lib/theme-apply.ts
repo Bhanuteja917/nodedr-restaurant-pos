@@ -61,3 +61,19 @@ export function setDeviceThemeId(id: string | null) {
   }
   window.dispatchEvent(new Event("orderrestro-theme-device"));
 }
+
+/**
+ * Guest pages: puts the branch's customer-menu theme on one element (the
+ * phone menu's root), or takes it off again with null. Returns a function
+ * that removes what it set.
+ */
+export function applyThemeToElement(el: HTMLElement | null, t: ThemeColors | null | undefined): () => void {
+  if (!el || !t) return () => {};
+  const tokens = themeTokens(t);
+  for (const [k, v] of Object.entries(tokens)) el.style.setProperty(k, v);
+  el.style.colorScheme = isDarkTheme(t) ? "dark" : "light";
+  return () => {
+    for (const k of Object.keys(tokens)) el.style.removeProperty(k);
+    el.style.removeProperty("color-scheme");
+  };
+}
