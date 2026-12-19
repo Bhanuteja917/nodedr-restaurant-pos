@@ -24,6 +24,10 @@ import type { RestaurantTable } from "@/hooks/use-tables";
 import { subtotalOf } from "@/lib/pricing-preview";
 
 export type PosOrderType = "DINE_IN" | "TAKEAWAY" | "DELIVERY";
+
+// The table is optional: a dine-in bill can start with none and get one later
+// (Edit bill > Move to another table). Tables also order for themselves by QR.
+const NO_TABLE = "none";
 export interface DeliveryDetails {
   customerName: string;
   address: string;
@@ -167,7 +171,7 @@ export function CartPanel({
   // is already with the kitchen.
   const payFirst = counterMode && !existingOrderNumber;
   const canSubmit =
-    lines.length > 0 && !hasPaused && (orderType !== "DINE_IN" || !!tableId) && deliveryReady && takeawayReady && !isSubmitting && !checkingTable;
+    lines.length > 0 && !hasPaused && deliveryReady && takeawayReady && !isSubmitting && !checkingTable;
   // Per-line diner quick-entry draft. Kept local to the panel and committed
   // on Done/Enter/toggle (never per keystroke): committing changes the
   // line key (seat/allergy are part of it), which would remount the row
@@ -259,19 +263,20 @@ export function CartPanel({
       <div className="flex shrink-0 flex-col gap-2">
         <div className="flex flex-col gap-1">
           <label htmlFor="pos-table" className="text-xs font-medium text-muted-foreground">
-            {translate("Table")}
+            {translate("Table (optional)")}
           </label>
-        <Select value={tableId} onValueChange={(v) => onTableChange(v ?? "")}>
+        <Select value={tableId || NO_TABLE} onValueChange={(v) => onTableChange(!v || v === NO_TABLE ? "" : v)}>
           <SelectTrigger id="pos-table" className="w-full">
-            <SelectValue placeholder={translate("Select table")}>
+            <SelectValue placeholder={translate("No table")}>
               {(value: string | null) => {
                 const t = tables.find((table) => table.id === value);
-                if (!t) return translate("Select table");
+                if (!t) return translate("No table");
                 return `${t.name ?? `Table ${t.number}`}${t.status === "OCCUPIED" ? " (occupied)" : ""}`;
               }}
             </SelectValue>
           </SelectTrigger>
           <SelectContent>
+            <SelectItem value={NO_TABLE}>{translate("No table")}</SelectItem>
             {tables.map((t) => (
               <SelectItem key={t.id} value={t.id}>
                 {t.name ?? translate("Table {number}", { number: t.number })} {t.status === "OCCUPIED" ? translate("(occupied)") : ""}
