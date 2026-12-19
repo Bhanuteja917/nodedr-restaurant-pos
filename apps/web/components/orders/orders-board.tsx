@@ -13,6 +13,7 @@ import {
 import { useStaffFormat } from "@/hooks/use-staff-format";
 import { openEntity } from "@/lib/entity-events";
 import { type Translate, useI18n } from "@/lib/i18n/context";
+import { ageText } from "@/lib/age-text";
 import { minutesSince, orderToken } from "@/lib/order-token";
 import { laneOf, liveKots, type Lane } from "@/lib/order-lanes";
 import { toast } from "@/lib/toast";
@@ -118,7 +119,7 @@ function OrderCard({ order, lane }: { order: ManagedOrder; lane: Lane }) {
             {orderToken(order.orderNumber)}
           </span>
           <span className={cn("text-xs tabular-nums", late ? "text-warning" : "text-muted-foreground")}>
-            {age < 1 ? t("just now") : t("{m} min", { m: age })}
+            {ageText(t, age)}
           </span>
         </span>
         <span className="text-sm text-muted-foreground">

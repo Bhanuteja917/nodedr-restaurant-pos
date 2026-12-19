@@ -5,6 +5,7 @@ import { useBranch } from "@/hooks/use-branch";
 import { useManagedOrders, type ManagedOrder } from "@/hooks/use-orders";
 import { type Translate, useI18n } from "@/lib/i18n/context";
 import { openEntity } from "@/lib/entity-events";
+import { ageText } from "@/lib/age-text";
 import { minutesSince, orderToken } from "@/lib/order-token";
 import type { SessionUser } from "@nodedr-restaurant/types";
 
@@ -22,8 +23,7 @@ function where(t: Translate, o: ManagedOrder) {
 
 function state(t: Translate, o: ManagedOrder) {
   if (o.heldForPayment) return t("paying");
-  const m = minutesSince(o.createdAt);
-  return m < 1 ? t("just now") : t("{m} min", { m });
+  return ageText(t, minutesSince(o.createdAt));
 }
 
 export function OpenOrdersList({ user, onNavigate }: { user?: SessionUser; onNavigate?: () => void }) {

@@ -41,10 +41,19 @@ function RestaurantBrand() {
         // eslint-disable-next-line @next/next/no-img-element -- uploaded asset served from the backend, not a Next-optimizable remote source
         <img src={restaurant.logoUrl} alt="" className="h-7 w-7 shrink-0 rounded-lg object-contain" />
       ) : null}
-      <span className="truncate text-[15px] font-semibold text-sidebar-foreground">
-        {restaurant?.name ?? "OrderRestro"}
+      <span className="flex min-w-0 flex-col">
+        <span
+          className="line-clamp-2 text-[15px] leading-tight font-semibold break-words text-sidebar-foreground"
+          title={restaurant?.name ?? "OrderRestro"}
+        >
+          {restaurant?.name ?? "OrderRestro"}
+        </span>
+        {branchName && branchName !== restaurant?.name ? (
+          <span className="truncate text-xs text-muted-foreground" title={branchName}>
+            {branchName}
+          </span>
+        ) : null}
       </span>
-      {branchName ? <span className="ml-auto truncate text-xs text-muted-foreground">{branchName}</span> : null}
     </span>
   );
 }
@@ -145,7 +154,7 @@ export function AppShell({
         className={`relative hidden shrink-0 transition-[width] duration-200 motion-reduce:transition-none lg:block ${collapsed ? "w-[4.5rem]" : "w-[260px]"}`}
       >
         <div className="absolute inset-0 flex flex-col bg-sidebar">
-          <div className={cn("flex h-14 shrink-0 items-center gap-1", collapsed ? "justify-center px-2" : "pr-2 pl-5")}>
+          <div className={cn("flex min-h-14 shrink-0 py-2 items-center gap-1", collapsed ? "justify-center px-2" : "pr-2 pl-5")}>
             {collapsed ? null : <RestaurantBrand />}
             <button
               type="button"
@@ -166,7 +175,7 @@ export function AppShell({
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent side="left" className="flex w-[280px] flex-col bg-sidebar p-0">
           <SheetTitle className="sr-only">{translate("Navigation")}</SheetTitle>
-          <div className="flex h-14 shrink-0 items-center gap-2 px-5">
+          <div className="flex min-h-14 shrink-0 py-2 items-center gap-2 px-5">
             <RestaurantBrand />
           </div>
           <SidebarBody user={user} collapsed={false} onNavigate={() => setMobileOpen(false)} />

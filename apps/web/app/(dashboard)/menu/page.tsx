@@ -1,7 +1,7 @@
 "use client";
 
 import { useStaffFormat } from "@/hooks/use-staff-format";
-import { EyeOff, Layers, Leaf, Pause, Pencil, Play, Trash2 } from "lucide-react";
+import { EyeOff, Layers, Leaf, Pencil, Search, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { toast } from "@/lib/toast";
@@ -16,20 +16,11 @@ import { EditItemDialog } from "@/components/menu/edit-item-dialog";
 import { PauseBadge } from "@/components/menu/pause-badge";
 import { PauseSalesDialog } from "@/components/menu/pause-sales-dialog";
 import { StatusNote, useStatusNote } from "@/components/ui/status-note";
-import { Badge } from "@/components/ui/badge";
 import { UploadImage } from "@/components/ui/upload-image";
 import { Button } from "@/components/ui/button";
-import { ResponsiveTabs } from "@/components/ui/nav-picker";
-import { Card } from "@/components/ui/card";
+import { Switch } from "@/components/ui/switch";
+import { MenuColumnsPanel } from "@/components/menu/menu-columns-panel";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { hasPermission, useCurrentUser } from "@/hooks/use-auth";
 import { useBranch } from "@/hooks/use-branch";
 import {
@@ -47,6 +38,16 @@ import { useI18n } from "@/lib/i18n/context";
 import { ApiError } from "@/lib/api";
 import { pausedItemsByReturn } from "@/lib/menu-pauses";
 import { cn } from "@/lib/utils";
+import { wholeAmount } from "@/lib/price-text";
+import {
+  DEFAULT_PREFS,
+  layoutColumns,
+  parsePrefs,
+  type ColumnPrefs,
+  type MenuColumnId,
+} from "@/lib/menu-columns";
+
+const COLUMNS_KEY = "orderrestro.menu.columns";
 
 export default function MenuPage() {
   const { branchId } = useBranch();
@@ -88,30 +89,103 @@ function BranchMenu({ branchId }: { branchId: string | null }) {
   const { note, show, clear } = useStatusNote();
   const pauseError = (error: unknown) => error instanceof ApiError ? error.message : t("menu.pauseFailed");
 
-  function pauseButton(item: MenuItem) {
+  // One switch per dish: off asks until when (pause sales), on resumes at once.
+  function saleSwitch(item: MenuItem) {
     const paused = pauseLabels.has(item.id);
-    const label = t(paused ? "menu.resumeTitle" : "menu.pauseTitle", { name: item.name });
-    const Icon = paused ? Play : Pause;
     return (
-      <Button variant="outline" size="sm" className="h-8 gap-1 rounded-lg px-2.5 text-xs"
-        title={label} aria-label={label} disabled={pause.isPending}
-        onClick={(event) => {
+      <Switch
+        checked={!paused}
+        disabled={pause.isPending}
+        aria-label={t(paused ? "menu.resumeTitle" : "menu.pauseTitle", { name: item.name })}
+        onCheckedChange={(on) => {
           clear();
-          if (paused) {
+          if (on) {
             pause.mutate({ id: item.id, change: { resume: true } }, {
               onSuccess: () => show("success", t("menu.resumed", { name: item.name })),
               onError: (error) => show("error", pauseError(error)),
             });
           } else {
             pause.reset();
-            pauseTrigger.current = event.currentTarget;
+            const el = document.activeElement;
+            pauseTrigger.current = el instanceof HTMLButtonElement ? el : null;
             setPausingItem(item);
           }
-        }}>
-        <Icon className="size-3.5" aria-hidden />
-        <span>{t(paused ? "menu.resumeSales" : "menu.pauseSales")}</span>
-      </Button>
+        }}
+      />
     );
+  }
+
+  const removeItem = (item: MenuItem) => {
+    if (!confirm(t("Remove {name} from the menu?", { name: item.name }))) return;
+    deleteItem.mutate(item.id, {
+      onSuccess: () => toast.success(t("{name} removed", { name: item.name })),
+      onError: (err) => toast.error(err instanceof ApiError ? err.message : t("Could not remove item")),
+    });
+  };
+
+  const money = (v: string) => wholeAmount(fmt.currency(v));
+
+  // Search narrows whatever the chips picked.
+  const [query, setQuery] = useState("");
+  const needle = query.trim().toLowerCase();
+  const shownItems = items?.filter((i) => !needle || i.name.toLowerCase().includes(needle));
+  const allVeg = !!allItems && allItems.length > 0 && allItems.every((i) => i.isVeg);
+
+  // Table columns: hide, move and pin, saved on this device. Columns every
+  // dish leaves empty start hidden.
+  const [colPrefs, setColPrefs] = useState<ColumnPrefs>(() => {
+    try {
+      return parsePrefs(typeof window === "undefined" ? null : localStorage.getItem(COLUMNS_KEY));
+    } catch {
+      return DEFAULT_PREFS;
+    }
+  });
+  const saveColPrefs = (next: ColumnPrefs) => {
+    setColPrefs(next);
+    try { localStorage.setItem(COLUMNS_KEY, JSON.stringify(next)); } catch { /* storage blocked */ }
+  };
+  const colData = {
+    hasStation: !!allItems?.some((i) => i.station),
+    hasTax: !!allItems?.some((i) => Number(i.taxRatePercent) > 0),
+    hasPhoto: !!allItems?.some((i) => i.imageUrl),
+    oneCategory: !!selectedCategory,
+    canManage,
+  };
+  const columns = layoutColumns(colPrefs, colData);
+  const tableWidth = columns.reduce((w, c) => w + c.width, 0) + 120;
+
+  function cell(id: MenuColumnId, item: MenuItem) {
+    switch (id) {
+      case "photo":
+        return item.imageUrl ? (
+          <UploadImage src={item.imageUrl} width={40} height={40} className="h-10 w-10 rounded-lg object-cover" />
+        ) : null;
+      case "name":
+        return (
+          <button
+            type="button"
+            onClick={() => canManage && setEditingItem(item)}
+            className="flex min-w-0 flex-col items-start gap-1 text-left"
+          >
+            <span className="flex items-center gap-1.5 font-medium text-foreground">
+              {!allVeg && item.isVeg && <Leaf className="h-3.5 w-3.5 shrink-0 text-success" aria-label={t("Veg")} />}
+              <span className="[overflow-wrap:anywhere]">{item.name}</span>
+              {item.isCombo && <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] text-muted-foreground">{t("Combo")}</span>}
+            </span>
+            <PauseBadge label={pauseLabels.get(item.id)} />
+          </button>
+        );
+      case "category":
+        return <span className="text-muted-foreground">{item.category.name}</span>;
+      case "station":
+        return item.station ? <span className="text-muted-foreground">{item.station.name}</span> : null;
+      case "price":
+        return <span className="font-medium text-foreground">{money(item.price)}</span>;
+      case "tax":
+        return Number(item.taxRatePercent) > 0 ? <span className="text-muted-foreground">{Number(item.taxRatePercent)}%</span> : null;
+      case "sale":
+        return canManage ? saleSwitch(item) : null;
+    }
   }
 
   const onDeleteCategory = (category: MenuCategory) => {
@@ -129,354 +203,190 @@ function BranchMenu({ branchId }: { branchId: string | null }) {
   };
 
   return (
-    <div className="flex flex-col gap-5 sm:gap-6 pb-12">
-      <div className="flex flex-wrap items-center gap-4">
-        {hasPermission(me?.user, "allergens.view") && <Link href="/allergens" className="text-sm font-medium text-primary underline underline-offset-4">{t("Allergen information")}</Link>}
-        {canManage && <CoursesManagerDialog branchId={branchId} />}
-      </div>
-      <div className="flex items-center justify-between">
+    <div className="flex flex-col gap-5 pb-12">
+      {/* Title and the actions that change the whole menu */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-[28px] font-medium tracking-tight text-foreground">{t("Menu")}</h1>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            {allVeg ? t("All vegetarian") + " · " : ""}
             {canManage ? t("Categories, items, and pricing") : t("Categories, items, and pricing (view only)")}
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {hasPermission(me?.user, "allergens.view") && (
+            <Link
+              href="/allergens"
+              className="flex h-9 items-center rounded-full border border-input bg-background px-3.5 text-sm text-foreground transition-colors hover:bg-secondary"
+            >
+              {t("Allergen information")}
+            </Link>
+          )}
+          {canManage && <CoursesManagerDialog branchId={branchId} />}
+          {canManage && <BulkPriceDialog branchId={branchId} categories={categories ?? []} />}
+          {canManage && <ImportCsvDialog kind="menu" branchId={branchId} />}
+          {canManage && <AddItemDialog branchId={branchId} categories={categories ?? []} />}
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[260px_1fr]">
-        {/* Categories Sidebar */}
-        <Card className="flex flex-col gap-3.5 p-4 rounded-2xl border-border/70 bg-card shadow-xs">
-          <div className="flex items-center justify-between px-1">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              {t("Categories")}
-            </h2>
-            {categories && (
-              <span className="text-[11px] font-semibold text-muted-foreground tabular-nums">
-                {categories.length}
-              </span>
-            )}
-          </div>
-
-          {categoriesLoading ? (
-            <div className="flex flex-col gap-2">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <Skeleton key={i} className="h-9 rounded-xl" />
-              ))}
-            </div>
-          ) : (
-            <>
-            {/* Phones: Category Picker + Selected Category Actions */}
-            <div className="flex flex-col gap-2.5 lg:hidden">
-              <ResponsiveTabs
-                mobileOnly
-                label={t("Category")}
-                value={view}
-                onChange={setView}
-                items={[
-                  ...views.map(({ id, label, count }) => ({ id, label, hint: count?.toString() })),
-                  ...(categories ?? []).map((c) => ({ id: `category:${c.id}`, label: c.name, hint: t("{items} items{value}", { items: c._count.items, value: c.showOnWebsite ? "" : t(" · hidden") }) })),
-                ]}
-              />
-              {selectedCategory && (
-                <div className="flex items-center justify-between gap-2 rounded-xl bg-secondary/50 border border-border/50 px-3 py-2">
-                  <span className="flex min-w-0 flex-col">
-                    <span className="truncate text-xs font-semibold text-foreground">{selectedCategory.name}</span>
-                    {!selectedCategory.showOnWebsite && (
-                      <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                        <EyeOff className="h-3 w-3" /> {t("Hidden from website")}
-                      </span>
-                    )}
-                  </span>
-                  {canManage && (
-                    <div className="flex shrink-0 items-center gap-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-8 gap-1 rounded-lg px-2 text-xs font-medium hover:bg-secondary active:scale-95 transition-transform"
-                        onClick={() => setEditingCategory(selectedCategory)}
-                      >
-                        <Pencil className="h-3.5 w-3.5" /> {t("Edit")}
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-8 gap-1 rounded-lg px-2 text-xs font-medium text-destructive hover:bg-destructive/10 active:scale-95 transition-transform"
-                        onClick={() => onDeleteCategory(selectedCategory)}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" /> {t("Delete")}
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Desktop Categories List */}
-            <div className="hidden flex-col gap-1 lg:flex">
-              {views.map(({ id, label, count }) => (
+      {/* Categories as chips */}
+      {categoriesLoading ? (
+        <Skeleton className="h-9 w-full rounded-full" />
+      ) : (
+        <nav aria-label={t("Categories")} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+          {[
+            ...views.map((v) => ({ id: v.id, label: v.label, count: v.count, hidden: false })),
+            ...(categories ?? []).map((c) => ({ id: `category:${c.id}`, label: c.name, count: c._count.items, hidden: !c.showOnWebsite })),
+          ]
+            .filter((c) => c.id !== "paused" || (c.count ?? 0) > 0 || view === "paused")
+            .map((c) => {
+              const on = view === c.id;
+              return (
                 <button
-                  key={id}
-                  aria-pressed={view === id}
-                  onClick={() => setView(id)}
+                  key={c.id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setView(c.id)}
                   className={cn(
-                    "flex items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold transition-all active:scale-[0.99]",
-                    view === id
-                      ? "bg-primary text-primary-foreground shadow-xs"
-                      : "text-muted-foreground hover:bg-secondary/70 hover:text-foreground",
+                    "flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-sm transition-colors",
+                    on ? "border-primary bg-primary text-primary-foreground" : "border-input bg-background text-foreground hover:bg-secondary",
                   )}
                 >
-                  <span>{label}</span>
-                  {count !== undefined && (
-                    <span className={cn(
-                      "rounded-full px-2 py-0.5 text-[11px] tabular-nums font-mono",
-                      view === id ? "bg-white/20 text-white" : "text-muted-foreground"
-                    )}>
-                      {count}
-                    </span>
+                  {c.hidden && <EyeOff className="h-3.5 w-3.5" aria-label={t("Hidden from website")} />}
+                  {c.label}
+                  {c.count !== undefined && (
+                    <span className={cn("text-xs tabular-nums", on ? "text-primary-foreground/70" : "text-muted-foreground")}>{c.count}</span>
                   )}
                 </button>
-              ))}
-              {categories?.map((cat) => (
-                <div
-                  key={cat.id}
-                  className={cn(
-                    "group flex items-center justify-between rounded-xl pl-3 pr-1.5 py-1 text-left text-xs font-medium transition-all",
-                    selectedCategory?.id === cat.id
-                      ? "bg-secondary text-foreground font-semibold"
-                      : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
-                  )}
-                >
-                  <button
-                    aria-pressed={selectedCategory?.id === cat.id}
-                    onClick={() => setView(`category:${cat.id}`)}
-                    className="min-w-0 flex-1 truncate py-1 text-left text-xs"
-                  >
-                    {cat.name}
-                  </button>
-                  {!cat.showOnWebsite && (
-                    <span title={t("Hidden from website")} className="mr-1 shrink-0 text-muted-foreground">
-                      <EyeOff className="h-3.5 w-3.5" />
-                      <span className="sr-only">{t("Hidden from website")}</span>
-                    </span>
-                  )}
-                  <span className={cn("shrink-0 text-xs text-muted-foreground px-1.5 font-mono", canManage && "group-hover:hidden group-focus-within:hidden")}>
-                    {cat._count.items}
-                  </span>
-                  {canManage && (
-                    <div className="hidden shrink-0 items-center gap-0.5 group-hover:flex group-focus-within:flex">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-6 w-6 rounded-md text-muted-foreground hover:text-foreground active:scale-95 transition-transform"
-                        title={t("Edit category")}
-                        aria-label={t("Edit category {name}", { name: cat.name })}
-                        onClick={() => setEditingCategory(cat)}
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-6 w-6 rounded-md text-muted-foreground hover:text-destructive active:scale-95 transition-transform"
-                        title={t("Delete category")}
-                        aria-label={t("Delete category {name}", { name: cat.name })}
-                        onClick={() => onDeleteCategory(cat)}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-            </>
-          )}
-
+              );
+            })}
           {canManage && <AddCategoryDialog branchId={branchId} />}
-        </Card>
+        </nav>
+      )}
 
-        {/* Items Container */}
-        <Card className="flex flex-col gap-4 p-4 sm:p-5 rounded-2xl border-border/70 bg-card shadow-xs">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 className="text-base sm:text-lg font-bold tracking-tight text-foreground">
-                {pausedOnly ? t("menu.pausedView") : selectedCategory?.name ?? t("All items")}
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                {pausedOnly ? t("menu.pauseSortHint") : items ? t("{count} dishes & items", { count: items.length }) : t("Loading items…")}
-              </p>
-            </div>
-            {canManage && (
-              <div className="flex flex-wrap items-center gap-2">
-                <BulkPriceDialog branchId={branchId} categories={categories ?? []} />
-                <ImportCsvDialog kind="menu" branchId={branchId} />
-                <AddItemDialog branchId={branchId} categories={categories ?? []} />
-              </div>
-            )}
+      {/* The list */}
+      <section className="flex flex-col gap-3" aria-labelledby="menu-list-heading">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="min-w-0">
+            <h2 id="menu-list-heading" className="text-lg font-medium text-foreground">
+              {pausedOnly ? t("menu.pausedView") : selectedCategory?.name ?? t("All items")}
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              {pausedOnly ? t("menu.pauseSortHint") : items ? t("{count} dishes & items", { count: items.length }) : t("Loading items…")}
+              {selectedCategory && !selectedCategory.showOnWebsite ? ` · ${t("Hidden from website")}` : ""}
+            </p>
           </div>
-
-          <StatusNote note={note} onClear={clear} />
-          {itemsLoading ? (
-            <div className="flex flex-col gap-2.5">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Skeleton key={i} className="h-16 rounded-xl" />
-              ))}
+          {selectedCategory && canManage && (
+            <div className="flex items-center gap-1">
+              <Button variant="ghost" size="sm" onClick={() => setEditingCategory(selectedCategory)}>
+                <Pencil className="h-3.5 w-3.5" /> {t("Edit")}
+              </Button>
+              <Button variant="ghost" size="sm" className="text-destructive" onClick={() => onDeleteCategory(selectedCategory)}>
+                <Trash2 className="h-3.5 w-3.5" /> {t("Delete")}
+              </Button>
             </div>
-          ) : itemsFailed && !rawItems ? (
-            <p role="alert" className="py-8 text-center text-sm text-destructive">{t("menu.itemsLoadFailed")}</p>
-          ) : items && items.length > 0 ? (
-            <>
-            {/* Mobile Cards List */}
-            <ul className="flex flex-col divide-y divide-border/60 md:hidden">
-              {items.map((item) => (
-                <li key={item.id} className="flex flex-col gap-2.5 py-3.5 first:pt-0 last:pb-0">
-                  <div className="flex items-start gap-3">
-                    {item.imageUrl ? (
-                      <UploadImage
-                        src={item.imageUrl}
-                        width={48}
-                        height={48}
-                        className="h-12 w-12 shrink-0 rounded-xl bg-secondary object-cover border border-border/50"
-                      />
-                    ) : (
-                      <div className="h-12 w-12 shrink-0 rounded-xl bg-secondary/70 border border-border/40 flex items-center justify-center text-muted-foreground/50">
-                        {item.isVeg ? <Leaf className="h-5 w-5 text-emerald-500/50" /> : <Layers className="h-5 w-5" />}
-                      </div>
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                        {item.isVeg && <Leaf className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />}
-                        <span className="min-w-0 break-words leading-tight">{item.name}</span>
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground flex flex-wrap items-center gap-1">
-                        <span>{item.category.name}</span>
-                        {item.station && <span>· {item.station.name}</span>}
-                        <span>{t("· {Number}% tax", { Number: Number(item.taxRatePercent) })}</span>
-                      </p>
-                      {pauseLabels.has(item.id) && <div className="mt-1.5"><PauseBadge label={pauseLabels.get(item.id)} /></div>}
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <p className="text-sm font-bold tabular-nums text-foreground">{fmt.currency(item.price)}</p>
-                    </div>
-                  </div>
+          )}
+          <div className="flex-1" />
+          <label className="relative block w-full sm:w-64">
+            <span className="sr-only">{t("Find a dish")}</span>
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t("Find a dish")}
+              className="h-9 w-full rounded-full border border-transparent bg-secondary pr-4 pl-10 text-sm outline-none focus-visible:border-input"
+            />
+          </label>
+          <div className="hidden md:block">
+            <MenuColumnsPanel prefs={colPrefs} data={colData} onChange={saveColPrefs} />
+          </div>
+        </div>
 
-                  {canManage && (
-                    <div className="flex flex-wrap items-center justify-end gap-1.5 pt-1">
-                      {pauseButton(item)}
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className={cn(
-                          "h-8 rounded-lg px-2.5 text-xs font-medium border-border/70 hover:bg-secondary/70 active:scale-95 transition-transform",
-                          item.isCombo && "text-primary border-primary/30 bg-primary/5"
-                        )}
-                        onClick={() => setComboItem(item)}
-                      >
-                        <Layers className="h-3.5 w-3.5 mr-1" /> {t("Combo")}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-8 rounded-lg px-2.5 text-xs font-medium border-border/70 hover:bg-secondary/70 active:scale-95 transition-transform"
-                        onClick={() => setEditingItem(item)}
-                      >
-                        <Pencil className="h-3.5 w-3.5 mr-1" /> {t("Edit")}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        className="h-8 w-8 rounded-lg border-rose-200 dark:border-rose-900/40 text-rose-600 dark:text-rose-400 bg-rose-50/40 dark:bg-rose-950/20 hover:bg-rose-100/60 active:scale-95 transition-transform"
-                        aria-label={t("Delete {name}", { name: item.name })}
-                        onClick={() =>
-                          deleteItem.mutate(item.id, {
-                            onSuccess: () => toast.success(t("{name} removed", { name: item.name })),
-                            onError: (err) =>
-                              toast.error(err instanceof ApiError ? err.message : t("Could not remove item")),
-                          })
-                        }
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
-                  )}
+        <StatusNote note={note} onClear={clear} />
+        {itemsLoading ? (
+          <div className="flex flex-col gap-2.5">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Skeleton key={i} className="h-14 rounded-xl" />
+            ))}
+          </div>
+        ) : itemsFailed && !rawItems ? (
+          <p role="alert" className="py-8 text-center text-sm text-destructive">{t("menu.itemsLoadFailed")}</p>
+        ) : shownItems && shownItems.length > 0 ? (
+          <>
+            {/* Phones: name, price and the on/off switch; tap a dish to edit it */}
+            <ul className="flex flex-col divide-y divide-border md:hidden">
+              {shownItems.map((item) => (
+                <li key={item.id} className="flex items-center gap-3 py-3">
+                  <button
+                    type="button"
+                    onClick={() => canManage && setEditingItem(item)}
+                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                  >
+                    {item.imageUrl && (
+                      <UploadImage src={item.imageUrl} width={44} height={44} className="h-11 w-11 shrink-0 rounded-xl object-cover" />
+                    )}
+                    <span className="flex min-w-0 flex-col">
+                      <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                        {!allVeg && item.isVeg && <Leaf className="h-3.5 w-3.5 shrink-0 text-success" aria-label={t("Veg")} />}
+                        <span className="break-words">{item.name}</span>
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {money(item.price)}
+                        {view === "all" || pausedOnly ? ` · ${item.category.name}` : ""}
+                      </span>
+                      {pauseLabels.has(item.id) && <span className="mt-1"><PauseBadge label={pauseLabels.get(item.id)} /></span>}
+                    </span>
+                  </button>
+                  {canManage && saleSwitch(item)}
                 </li>
               ))}
             </ul>
 
-            {/* Desktop Table */}
-            <div className="hidden md:block overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow className="border-border/60 hover:bg-transparent">
-                    <TableHead className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("Item")}</TableHead>
-                    <TableHead className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("Category")}</TableHead>
-                    <TableHead className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("Station")}</TableHead>
-                    <TableHead className="text-right text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("Price")}</TableHead>
-                    <TableHead className="text-right text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("Tax")}</TableHead>
-                    <TableHead className="w-20" />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {items.map((item) => (
-                    <TableRow key={item.id} className="border-border/50 hover:bg-muted/40 transition-colors">
-                      <TableCell className="font-semibold text-foreground py-2.5">
-                        <div className="flex items-center gap-3">
-                          {item.imageUrl ? (
-                            <UploadImage
-                              src={item.imageUrl}
-                              width={36}
-                              height={36}
-                              className="h-9 w-9 shrink-0 rounded-lg bg-secondary object-cover border border-border/40"
-                            />
-                          ) : (
-                            <div className="h-9 w-9 shrink-0 rounded-lg bg-secondary/60 border border-border/40 flex items-center justify-center text-muted-foreground/40">
-                              {item.isVeg ? <Leaf className="h-4 w-4 text-emerald-500/50" /> : <Layers className="h-4 w-4" />}
-                            </div>
-                          )}
-                          {item.isVeg && <Leaf className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />}
-                          <div className="flex min-w-0 flex-col items-start gap-1">
-                            <span className="max-w-[28ch] [overflow-wrap:anywhere]" title={item.name}>{item.name}</span>
-                            <PauseBadge label={pauseLabels.get(item.id)} />
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground font-medium py-2.5">{item.category.name}</TableCell>
-                      <TableCell className="text-xs text-muted-foreground py-2.5">
-                        {item.station ? (
-                          <Badge variant="secondary" className="font-medium text-[11px] rounded-lg">
-                            {item.station.name}
-                          </Badge>
-                        ) : (
-                          <span className="text-muted-foreground/50">—</span>
+            {/* Desktop: the table, with columns you can hide, move and pin */}
+            <div className="hidden overflow-x-auto rounded-2xl border border-border md:block">
+              <table className="w-full border-collapse text-sm" style={{ minWidth: tableWidth }}>
+                <thead>
+                  <tr className="border-b border-border">
+                    {columns.map((c) => (
+                      <th
+                        key={c.id}
+                        scope="col"
+                        style={{ width: c.width, left: c.left }}
+                        className={cn(
+                          "bg-background px-3 py-2.5 text-left text-xs font-medium text-muted-foreground",
+                          c.align === "right" && "text-right",
+                          c.pinned && "sticky z-10",
                         )}
-                      </TableCell>
-                      <TableCell className="text-right text-xs font-bold tabular-nums py-2.5">
-                        {fmt.currency(item.price)}
-                      </TableCell>
-                      <TableCell className="text-right text-xs tabular-nums text-muted-foreground py-2.5 font-mono">
-                        {Number(item.taxRatePercent)}%
-                      </TableCell>
-                      <TableCell className="py-2.5">
+                      >
+                        {c.id === "photo" ? <span className="sr-only">{t(c.label)}</span> : t(c.label)}
+                      </th>
+                    ))}
+                    <th scope="col" className="sticky right-0 z-10 w-24 bg-background px-3 py-2.5"><span className="sr-only">{t("Actions")}</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shownItems.map((item) => (
+                    <tr key={item.id} className="group border-b border-border last:border-0 hover:bg-secondary/50">
+                      {columns.map((c) => (
+                        <td
+                          key={c.id}
+                          style={{ width: c.width, left: c.left }}
+                          className={cn(
+                            "bg-background px-3 py-2.5 align-middle group-hover:bg-secondary",
+                            c.align === "right" && "text-right tabular-nums",
+                            c.pinned && "sticky z-[1]",
+                          )}
+                        >
+                          {cell(c.id, item)}
+                        </td>
+                      ))}
+                      <td className="sticky right-0 z-[1] bg-background px-3 py-2.5 group-hover:bg-secondary">
                         {canManage && (
-                          <div className="flex items-center justify-end gap-1">
-                            {pauseButton(item)}
+                          <div className="flex items-center justify-end gap-0.5">
                             <Button
                               variant="ghost"
-                              size="icon"
-                              className={cn(
-                                "h-8 w-8 rounded-lg text-muted-foreground hover:text-primary active:scale-95 transition-transform",
-                                item.isCombo && "text-primary bg-primary/10",
-                              )}
-                              title={t("Combo components")}
-                              aria-label={t("Combo components for {name}", { name: item.name })}
-                              onClick={() => setComboItem(item)}
-                            >
-                              <Layers className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground active:scale-95 transition-transform"
+                              size="icon-sm"
                               title={t("Edit item")}
                               aria-label={t("Edit item {name}", { name: item.name })}
                               onClick={() => setEditingItem(item)}
@@ -485,41 +395,46 @@ function BranchMenu({ branchId }: { branchId: string | null }) {
                             </Button>
                             <Button
                               variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 rounded-lg text-muted-foreground hover:text-destructive active:scale-95 transition-transform"
+                              size="icon-sm"
+                              className={cn(item.isCombo && "text-foreground")}
+                              title={t("Combo components")}
+                              aria-label={t("Combo components for {name}", { name: item.name })}
+                              onClick={() => setComboItem(item)}
+                            >
+                              <Layers className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              className="text-muted-foreground hover:text-destructive"
                               title={t("Delete item")}
                               aria-label={t("Delete item {name}", { name: item.name })}
-                              onClick={() =>
-                                deleteItem.mutate(item.id, {
-                                  onSuccess: () => toast.success(t("{name} removed", { name: item.name })),
-                                  onError: (err) =>
-                                    toast.error(err instanceof ApiError ? err.message : t("Could not remove item")),
-                                })
-                              }
+                              onClick={() => removeItem(item)}
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
                           </div>
                         )}
-                      </TableCell>
-                    </TableRow>
+                      </td>
+                    </tr>
                   ))}
-                </TableBody>
-              </Table>
+                </tbody>
+              </table>
             </div>
-            </>
-          ) : pausedOnly ? (
-            <p role="status" className="py-16 text-center text-sm text-muted-foreground">{t("menu.noPausedItems")}</p>
-          ) : (
-            <div className="flex flex-col items-center gap-2 py-16 text-center">
-              <p className="text-sm font-semibold text-foreground">{t("No items yet")}</p>
-              <p className="text-xs text-muted-foreground">
-                {t("Add a category, then add your first menu item.")}
-              </p>
-            </div>
-          )}
-        </Card>
-      </div>
+          </>
+        ) : query.trim() ? (
+          <p role="status" className="py-16 text-center text-sm text-muted-foreground">{t("No dish matches \"{query}\"", { query: query.trim() })}</p>
+        ) : pausedOnly ? (
+          <p role="status" className="py-16 text-center text-sm text-muted-foreground">{t("menu.noPausedItems")}</p>
+        ) : (
+          <div className="flex flex-col items-center gap-2 py-16 text-center">
+            <p className="text-sm font-semibold text-foreground">{t("No items yet")}</p>
+            <p className="text-xs text-muted-foreground">
+              {t("Add a category, then add your first menu item.")}
+            </p>
+          </div>
+        )}
+      </section>
 
       {canManage && pausingItem && (
         <PauseSalesDialog
@@ -560,6 +475,7 @@ function BranchMenu({ branchId }: { branchId: string | null }) {
           item={editingItem}
           categories={categories ?? []}
           onClose={() => setEditingItem(null)}
+          asPanel
         />
       )}
     </div>

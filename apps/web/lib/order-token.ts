@@ -9,3 +9,10 @@ export function orderToken(orderNumber: string): string {
 export function minutesSince(iso: string, now = Date.now()): number {
   return Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60_000));
 }
+
+/** How long ago, in the largest whole unit that fits: minutes, then hours, then days. */
+export function ageUnit(minutes: number): { unit: "min" | "h" | "d"; value: number } {
+  if (minutes < 60) return { unit: "min", value: minutes };
+  if (minutes < 24 * 60) return { unit: "h", value: Math.floor(minutes / 60) };
+  return { unit: "d", value: Math.floor(minutes / (24 * 60)) };
+}
