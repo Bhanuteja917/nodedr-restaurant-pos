@@ -48,9 +48,13 @@ export function ProductGrid({
   const [activeCategoryId, setActiveCategoryId] = useState<string | undefined>(MOST_SOLD);
   const searchRef = useRef<HTMLInputElement>(null);
   const tallyKey = `pos.mostSold.${branchId ?? "none"}`;
-  const [tally, setTally] = useState<Tally>(() => {
+  const readTally = (): Tally => {
     try { return typeof window === "undefined" ? {} : parseTally(localStorage.getItem(tallyKey)); } catch { return {}; }
-  });
+  };
+  const [tally, setTally] = useState<Tally>(readTally);
+  // The Most sold order is fixed while the screen is open, so a tile never
+  // moves under the cashier's finger; new sales count from the next visit.
+  const [rankTally] = useState<Tally>(readTally);
   // Desktop counters type: the search box is ready as soon as the screen opens.
   useEffect(() => {
     if (typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches) searchRef.current?.focus();
@@ -94,7 +98,7 @@ export function ProductGrid({
             itemCodeMatches(i, debouncedSearch),
         )
       : activeCategoryId === MOST_SOLD
-        ? popularFirst(onSale, tally, MOST_SOLD_COUNT)
+        ? popularFirst(onSale, rankTally, MOST_SOLD_COUNT)
         : onSale.filter((i) => !activeCategoryId || i.categoryId === activeCategoryId);
 
   const add = (item: MenuItem, quantity = 1) => {
