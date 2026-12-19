@@ -13,7 +13,6 @@ import { useBranch } from "@/hooks/use-branch";
 import { useDisplaySettings } from "@/hooks/use-settings";
 import { StaffCurrencyContext } from "@/hooks/use-staff-format";
 import { cn } from "@/lib/utils";
-import { BrandFooter } from "./brand-footer";
 import { BranchSwitcher } from "./branch-switcher";
 import { LanguageSwitcher } from "./language-switcher";
 import { Logo } from "./logo";
@@ -26,8 +25,8 @@ import { UserMenu } from "./user-menu";
 
 // The restaurant's own logo + name lead the sidebar header: this is
 // white-label self-hosted software, so the operator's branding takes the
-// prime spot. The OrderRestro product mark moves to a small credit line at the
-// bottom (BrandFooter). Falls back to the product mark only until the
+// prime spot. The upstream credit is one fine-print line at the foot of
+// Settings and the customer menus. Falls back to the product mark until the
 // restaurant sets its own logo/name under Settings.
 function RestaurantBrand() {
   const { branchId, branches } = useBranch();
@@ -107,7 +106,6 @@ function SidebarBody({
       <div className={cn("pb-1", collapsed ? "px-2" : "px-2.5")}>
         <UserMenu user={user} collapsed={collapsed} />
       </div>
-      <BrandFooter collapsed={collapsed} />
     </>
   );
 }

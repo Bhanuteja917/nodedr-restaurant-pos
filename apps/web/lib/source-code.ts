@@ -7,3 +7,5 @@ export const SOURCE_CODE_URL =
 
 // The original project this service is built on.
 export const UPSTREAM_NAME = "Nodedr OrderRestro";
+// Its copyright holder (see NOTICE and COPYRIGHT).
+export const UPSTREAM_AUTHOR = "Raktim Ranjit";

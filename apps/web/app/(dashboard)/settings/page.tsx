@@ -1,6 +1,6 @@
 "use client";
 
-import { SOURCE_CODE_URL } from "@/lib/source-code";
+import { SourceCodeNotice } from "@/components/legal/source-code-notice";
 import { useI18n } from "@/lib/i18n/context";
 import { ImagePlus, X } from "lucide-react";
 import { useRef, useState } from "react";
@@ -839,16 +839,7 @@ function GeneralSettingsForm({
         </form>
       </Card>
 
-      <p className="text-xs text-muted-foreground">{t("Nodedr OrderRestro is free software under the GNU AGPL-3.0. The source code of the version you are using is available to every user of this service at")} <a
-          className="underline"
-          href={SOURCE_CODE_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {SOURCE_CODE_URL.replace(/^https?:\/\//, "")}
-        </a>
-        .
-      </p>
+      <SourceCodeNotice className="px-0 py-2 text-left" />
     </div>
   );
 }
