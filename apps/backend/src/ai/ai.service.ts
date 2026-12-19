@@ -47,6 +47,16 @@ export class AiService {
   ) {}
 
   /**
+   * Whether an AI provider key is set up (GEMINI_API_KEY or OPENAI_API_KEY).
+   * Only the yes/no ever leaves the server, never the key.
+   */
+  isConfigured(): boolean {
+    const key = (name: string) =>
+      (this.configService.get<string>(name) || process.env[name] || '').trim();
+    return !!key('GEMINI_API_KEY') || !!key('OPENAI_API_KEY');
+  }
+
+  /**
    * Process a chat query or multimodal vision request (e.g. invoice or menu photo).
    */
   async processChat(options: ChatCompletionOptions) {
