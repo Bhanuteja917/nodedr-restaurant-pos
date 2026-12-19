@@ -56,7 +56,7 @@ export default function ReservationsPage() {
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-[32px] font-semibold tracking-tight text-foreground">
+          <h1 className="text-[28px] font-medium tracking-tight text-foreground">
             {t("Reservations")}
           </h1>
           <p className="text-sm text-muted-foreground">{t("Upcoming bookings across all floors")}</p>

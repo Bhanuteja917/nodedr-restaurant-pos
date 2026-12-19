@@ -63,7 +63,7 @@ export default function CustomerScreenSettings() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-[32px] font-semibold tracking-tight text-foreground">{translate("Settings")}</h1>
+        <h1 className="text-[28px] font-medium tracking-tight text-foreground">{translate("Settings")}</h1>
         <p className="text-sm text-muted-foreground">{translate("The screen the customer sees, and the adverts it plays while idle")}</p>
       </div>
       <SettingsTabs />

@@ -136,7 +136,7 @@ function BranchMenu({ branchId }: { branchId: string | null }) {
       </div>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">{t("Menu")}</h1>
+          <h1 className="text-[28px] font-medium tracking-tight text-foreground">{t("Menu")}</h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
             {canManage ? t("Categories, items, and pricing") : t("Categories, items, and pricing (view only)")}
           </p>
