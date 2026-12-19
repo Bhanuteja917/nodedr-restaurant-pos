@@ -10,6 +10,7 @@ import { useDashboardSummary } from "@/hooks/use-dashboard";
 import { useManagedOrders } from "@/hooks/use-orders";
 import { useStaffFormat } from "@/hooks/use-staff-format";
 import { useI18n } from "@/lib/i18n/context";
+import { ageText } from "@/lib/age-text";
 import { minutesSince, orderToken } from "@/lib/order-token";
 import { cn } from "@/lib/utils";
 
@@ -150,15 +151,15 @@ export function HomeHero() {
         <Tile
           label={t("Sales today")}
           value={summary ? fmt.currency(summary.todayRevenue) : "—"}
-          note={summary ? t("{count} orders", { count: summary.todayOrders }) : undefined}
+          note={summary ? (summary.todayOrders === 1 ? t("1 order") : t("{count} orders", { count: summary.todayOrders })) : undefined}
           href="/reports"
         />
         <Tile
           label={t("Waiting now")}
-          value={canOrders ? t("{count} orders", { count: open.length }) : "—"}
+          value={canOrders ? (open.length === 1 ? t("1 order") : t("{count} orders", { count: open.length })) : "—"}
           note={
             oldest && oldestMin >= 1
-              ? t("Token {token} has waited {m} min", { token: orderToken(oldest.orderNumber), m: oldestMin })
+              ? t("Token {token} has waited {age}", { token: orderToken(oldest.orderNumber), age: ageText(t, oldestMin) })
               : canOrders
                 ? t("Nobody is waiting long")
                 : undefined
@@ -171,9 +172,9 @@ export function HomeHero() {
           value={String(toAccept + owed)}
           note={
             toAccept > 0
-              ? t("{count} online orders to accept", { count: toAccept })
+              ? (toAccept === 1 ? t("1 online order to accept") : t("{count} online orders to accept", { count: toAccept }))
               : owed > 0
-                ? t("{count} bills still owe money", { count: owed })
+                ? (owed === 1 ? t("1 bill still owes money") : t("{count} bills still owe money", { count: owed }))
                 : t("All clear")
           }
           warn={toAccept > 0}

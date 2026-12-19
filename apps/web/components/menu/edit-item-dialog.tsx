@@ -8,11 +8,10 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -47,11 +46,14 @@ export function EditItemDialog({
   item,
   categories,
   onClose,
+  asPanel = false,
 }: {
   branchId: string | null;
   item: MenuItem;
   categories: MenuCategory[];
   onClose: () => void;
+  /** Clean Menu screen: slide in from the right beside the list instead of a centred window. */
+  asPanel?: boolean;
 }) {
   const { t } = useI18n();
   const [name, setName] = useState(item.name);
@@ -193,13 +195,12 @@ export function EditItemDialog({
     );
   };
 
-  return (
-    <Dialog open onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-h-[92dvh] flex flex-col p-0 overflow-hidden sm:max-w-xl md:max-w-2xl rounded-2xl border-border/80 shadow-2xl">
+  const Title = asPanel ? SheetTitle : DialogTitle;
+  const form = (
         <form onSubmit={onSubmit} className="flex flex-col flex-1 min-h-0">
-          <DialogHeader className="p-4 sm:p-5 pb-3 shrink-0 border-b border-border/50">
-            <DialogTitle>{t("Edit menu item")}</DialogTitle>
-          </DialogHeader>
+          <div className="flex flex-col gap-1 p-4 sm:p-5 pb-3 shrink-0 border-b border-border/50">
+            <Title>{asPanel ? item.name : t("Edit menu item")}</Title>
+          </div>
 
           <div className="flex-1 overflow-y-auto p-4 sm:p-5 flex flex-col gap-4">
             <div className="flex flex-col gap-2">
@@ -526,7 +527,7 @@ export function EditItemDialog({
             <ItemOptionsEditor branchId={branchId} drafts={optionDrafts} setDrafts={setOptionDrafts} />
           </div>
 
-          <DialogFooter className="p-3 sm:p-4 bg-muted/40 border-t border-border/60 shrink-0 m-0 rounded-none sm:rounded-b-xl flex flex-row items-center justify-end gap-2">
+          <div className="p-3 sm:p-4 bg-muted/40 border-t border-border/60 shrink-0 m-0 rounded-none sm:rounded-b-xl flex flex-row items-center justify-end gap-2">
             <Button
               type="button"
               variant="outline"
@@ -543,8 +544,23 @@ export function EditItemDialog({
             >
               {isSubmitting || updateItem.isPending || savingOptions ? t("Saving…") : t("Save changes")}
             </Button>
-          </DialogFooter>
+          </div>
         </form>
+  );
+
+  if (asPanel) {
+    return (
+      <Sheet open onOpenChange={(next) => !next && onClose()}>
+        <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md">
+          {form}
+        </SheetContent>
+      </Sheet>
+    );
+  }
+  return (
+    <Dialog open onOpenChange={(next) => !next && onClose()}>
+      <DialogContent className="max-h-[92dvh] flex flex-col p-0 overflow-hidden sm:max-w-xl md:max-w-2xl rounded-2xl border-border/80 shadow-2xl">
+        {form}
       </DialogContent>
     </Dialog>
   );
