@@ -14,7 +14,6 @@ import { CheckoutPanel } from "@/components/pos/checkout-panel";
 import { KitchenProgressWidget } from "@/components/pos/kitchen-progress-widget";
 import { ModifierPickerDialog } from "@/components/pos/modifier-picker-dialog";
 import { EditBillDialog } from "@/components/orders/edit-bill-dialog";
-import { PosTablePicker } from "@/components/pos/pos-table-picker";
 import { ProductGrid } from "@/components/pos/product-grid";
 import { Card } from "@/components/ui/card";
 import { useBranch } from "@/hooks/use-branch";
@@ -37,7 +36,7 @@ import {
   type CreatedOrder,
   type OpenOrder,
 } from "@/hooks/use-orders";
-import { useFloors, type RestaurantTable } from "@/hooks/use-tables";
+import { useFloors } from "@/hooks/use-tables";
 import { hasPermission, useCurrentUser } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { api, ApiError } from "@/lib/api";
@@ -57,7 +56,7 @@ export default function PosPage() {
 
 function PosPageInner() {
   const fmt = useStaffFormat();
-  const { branchId, isLoading: branchLoading } = useBranch();
+  const { branchId } = useBranch();
   const menu = useMenuItems(branchId);
   const { data: coursesData } = useCourses(branchId);
   const activeCourses = (coursesData ?? []).filter((c) => c.isActive);
@@ -754,7 +753,7 @@ function PosPageInner() {
       {
         type: orderType,
         ...(payFirst ? { holdKitchenUntilPaid: true } : {}),
-        tableId: orderType === "DINE_IN" ? tableId : undefined,
+        tableId: orderType === "DINE_IN" && tableId ? tableId : undefined,
         ...(cartCustomer ? { customerId: cartCustomer.id } : {}),
         ...(!cartCustomer &&
         removedCustomerDigits !== null &&
@@ -883,22 +882,15 @@ function PosPageInner() {
     if (counterMode) setOrderType("TAKEAWAY");
   };
 
-  const handleTablePick = (table: RestaurantTable) => setTableId(table.id);
 
-  // Counter-first: new tickets default to Takeaway so the menu shows at once;
-  // the table grid only appears when the cashier picks Dine-in (or arrives
-  // via ?tableId=...).
-  // Click-to-order: for a fresh dine-in ticket, land on a visual table grid
-  // first — the rest of the flow (menu, cart, bill-or-add-more) is
-  // unchanged once a table's picked. Takeaway orders and orders already
-  // mid-flow (tableId set, or viewing/paying an order) skip straight past
-  // it, same as arriving here from the Tables page's own "New order" link
-  // (?tableId=... pre-fills this and never shows the picker).
+  // Billing first: the Counter always opens on the menu and the bill. A
+  // dine-in bill can start without a table and get one later (pick it in
+  // the bill, or Edit bill > Move to another table); tables with a QR code
+  // order for themselves.
   const tableLabel = (() => {
     const t = tables.find((x) => x.id === tableId);
     return t ? (t.name ?? translate("Table {number}", { number: t.number })) : "";
   })();
-  const showTablePicker = orderType === "DINE_IN" && !tableId && !activeOrder;
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
@@ -925,18 +917,6 @@ function PosPageInner() {
 
       <BranchNotice />
 
-      {showTablePicker ? (
-        <Card className="flex-1 overflow-hidden p-5">
-          <PosTablePicker
-            floors={floors ?? []}
-            onSelect={handleTablePick}
-            isLoading={floorsQuery.isLoading || branchLoading}
-            error={floorsQuery.isError ? floorsQuery.error : null}
-            onRetry={() => void floorsQuery.refetch()}
-            retrying={floorsQuery.isFetching}
-          />
-        </Card>
-      ) : (
         <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[1fr_380px]">
           <div className="flex min-h-0 flex-col gap-3 lg:pr-6">
             <ProductGrid
@@ -1075,9 +1055,8 @@ function PosPageInner() {
             </div>
           </aside>
         </div>
-      )}
 
-      {!showTablePicker && !cartOpen && (lines.length > 0 || activeOrder || existingOrder) && (
+      {!cartOpen && (lines.length > 0 || activeOrder || existingOrder) && (
         <button
           type="button"
           onClick={() => setCartOpen(true)}
