@@ -917,8 +917,8 @@ function PosPageInner() {
 
       <BranchNotice />
 
-        <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[1fr_380px]">
-          <div className="flex min-h-0 flex-col gap-3 lg:pr-6">
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] overflow-hidden lg:grid-cols-[minmax(0,1fr)_380px]">
+          <div className="flex min-h-0 min-w-0 flex-col gap-3 lg:pr-6">
             <ProductGrid
               branchId={branchId}
               onSelect={handleSelect}
