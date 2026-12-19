@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Get,
   Post,
   Req,
   UseGuards,
@@ -26,6 +27,13 @@ import type { AuthenticatedRequest } from '../common/types/authenticated-request
 @Controller('v1/ai')
 export class AiController {
   constructor(private readonly aiService: AiService) {}
+
+  // Lets the app hide the shop assistant when no AI key is set up. Answers
+  // only whether one exists; the key itself never leaves the server.
+  @Get('status')
+  status() {
+    return { configured: this.aiService.isConfigured() };
+  }
 
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @Post('chat')

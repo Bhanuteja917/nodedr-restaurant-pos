@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { hasPermission, useCurrentUser } from "@/hooks/use-auth";
+import { useAiStatus } from "@/hooks/use-ai-status";
 import { useBranch } from "@/hooks/use-branch";
 import { useDashboardSummary } from "@/hooks/use-dashboard";
 import { useManagedOrders } from "@/hooks/use-orders";
@@ -14,8 +15,8 @@ import { ageText } from "@/lib/age-text";
 import { minutesSince, orderToken } from "@/lib/order-token";
 import { cn } from "@/lib/utils";
 
-// Clean Home: one question box (the shop assistant on /ask) and the three
-// numbers that matter right now. The full dashboard follows below it.
+// Clean Home: one question box (the shop assistant on /ask, shown only when
+// an AI key is set up) and the three numbers that matter right now. The full dashboard follows below it.
 const QUESTIONS = ["How did lunch go?", "What is sold out?", "Which dish sold best this week?"];
 
 function Tile({
@@ -57,6 +58,9 @@ export function HomeHero() {
   const { data: active } = useManagedOrders(canOrders ? branchId : null, "active");
   const { data: pending } = useManagedOrders(canOrders ? branchId : null, "pending");
   const [question, setQuestion] = useState("");
+  // The ask box only shows once the server confirms an AI key is set up.
+  const { data: aiStatus } = useAiStatus();
+  const aiReady = aiStatus?.configured === true;
   const firstName = (user?.name ?? "").trim().split(/\s+/)[0];
   const branchName = branches.find((b) => b.id === branchId)?.name;
 
@@ -78,9 +82,16 @@ export function HomeHero() {
   return (
     <section className="mx-auto flex w-full max-w-[760px] flex-col gap-7 pt-6 sm:pt-14" aria-labelledby="home-heading">
       <h1 id="home-heading" className="text-center text-[26px] font-medium tracking-tight text-foreground sm:text-[30px]">
-        {firstName ? t("What do you need, {name}?", { name: firstName }) : t("What do you need?")}
+        {aiReady
+          ? firstName
+            ? t("What do you need, {name}?", { name: firstName })
+            : t("What do you need?")
+          : firstName
+            ? t("Hello, {name}", { name: firstName })
+            : t("Hello")}
       </h1>
 
+      {aiReady && (
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -125,9 +136,10 @@ export function HomeHero() {
           </button>
         </div>
       </form>
+      )}
 
       <div className="flex flex-wrap justify-center gap-2">
-        {QUESTIONS.map((q) => (
+        {aiReady && QUESTIONS.map((q) => (
           <button
             key={q}
             type="button"
