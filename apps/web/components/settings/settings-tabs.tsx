@@ -23,6 +23,7 @@ interface SettingsTab {
 
 const TABS: SettingsTab[] = [
   { labelKey: "settings.tab.general", href: "/settings" },
+  { labelKey: "Appearance", href: "/settings/appearance", permission: "settings.manage" },
   { labelKey: "Features", href: "/settings/features", permission: "settings.manage" },
   { labelKey: "settings.tab.staff", href: "/settings/staff", permission: "users.manage" },
   { labelKey: "settings.tab.roles", href: "/settings/roles", permission: "roles.manage" },
@@ -70,7 +71,7 @@ export function SettingsTabs() {
   }, [pathname, locale, visibleTabs.length]);
 
   return (
-    <nav aria-label={t("nav.settings")} className="flex min-w-0 gap-1 overflow-x-auto border-b border-border">
+    <nav aria-label={t("nav.settings")} className="flex min-w-0 gap-1 overflow-x-auto pb-1">
       {visibleTabs.map((tab) => {
         const isActive =
           tab.href === "/settings" ? pathname === "/settings" : pathname?.startsWith(tab.href);
@@ -81,10 +82,10 @@ export function SettingsTabs() {
             ref={isActive ? activeLink : undefined}
             aria-current={isActive ? "page" : undefined}
             className={cn(
-              "flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 pb-3 text-sm font-medium transition-colors",
+              "flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3.5 text-sm transition-colors",
               isActive
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground",
+                ? "bg-secondary font-medium text-foreground"
+                : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
             )}
           >
             {t(tab.labelKey)}

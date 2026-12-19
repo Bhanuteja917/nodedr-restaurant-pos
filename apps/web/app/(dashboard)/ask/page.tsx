@@ -207,6 +207,30 @@ export default function AskAssistantPage() {
   }, []);
   /* eslint-enable react-hooks/set-state-in-effect */
 
+  // Home's "Ask about your shop" box opens /ask?q=...: start a new
+  // conversation with that question and send it straight away. Runs after the
+  // saved-state effect above, so its empty thread and messages win.
+  const [autoSend, setAutoSend] = React.useState(false);
+  /* eslint-disable react-hooks/set-state-in-effect */
+  React.useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q")?.trim();
+    if (!q) return;
+    setActiveThreadId("");
+    setMessages([]);
+    setText(q.slice(0, 2000));
+    setAutoSend(true);
+    window.history.replaceState(null, "", "/ask");
+  }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
+  React.useEffect(() => {
+    if (!autoSend || !text.trim()) return;
+    const id = setTimeout(() => {
+      setAutoSend(false);
+      formRef.current?.requestSubmit();
+    }, 0);
+    return () => clearTimeout(id);
+  }, [autoSend, text]);
+
   const persistMessages = (threadId: string, newMsgs: MessageItem[]) => {
     setMessages(newMsgs);
     if (!threadId) return;

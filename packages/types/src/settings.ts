@@ -2,6 +2,7 @@ import { z } from "zod";
 import { currencyCodeSchema, timezoneSchema } from "./region";
 import { branchTaxSettingsSchema } from "./tax";
 import { normalizeHiddenFeatures } from "./features";
+import { appearanceSchema } from "./appearance";
 
 // The restaurant's brand name renders in the app shell's top-of-sidebar
 // header (fixed-width column, next to the logo) — a name much past this
@@ -101,6 +102,8 @@ export const branchSettingsSchema = z.object({
     .transform((v) => v.replace(/\/+$/, ""))
     .nullable()
     .optional(),
+  // Settings > Appearance: the app theme, saved custom themes and options.
+  appearance: appearanceSchema.nullable().optional(),
   // Thermal printer (direct ESC/POS): paper, code page and column override.
   printerPaperWidthMm: z.union([z.literal(58), z.literal(80)]).optional(),
   printerCodepage: z.enum(["CP437", "CP850", "CP858", "CP1252"]).optional(),

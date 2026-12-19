@@ -9,9 +9,11 @@ import {
   Megaphone,
   Wrench,
   ChefHat,
-  LayoutDashboard,
+  Home,
+  ListOrdered,
+  MonitorSmartphone,
+  QrCode,
   ClipboardList,
-  LayoutGrid,
   Package,
   Settings,
   ShoppingCart,
@@ -26,13 +28,15 @@ export interface NavItem {
   href: string;
   icon: LucideIcon;
   permission?: string;
+  /** Clean sidebar: shown in the short main list; the rest sit under "More". */
+  main?: boolean;
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { labelKey: "nav.dashboard", href: "/dashboard", icon: LayoutDashboard, permission: "dashboard.sales.view" },
-  { labelKey: "nav.pos", href: "/pos", icon: ShoppingCart, permission: "orders.create" },
-  { labelKey: "nav.orders", href: "/orders", icon: ClipboardList, permission: "orders.create" },
-  { labelKey: "nav.tables", href: "/tables", icon: LayoutGrid, permission: "tables.view" },
+  { labelKey: "Home", href: "/dashboard", icon: Home, permission: "dashboard.sales.view", main: true },
+  { labelKey: "Counter", href: "/pos", icon: MonitorSmartphone, permission: "orders.create", main: true },
+  { labelKey: "nav.orders", href: "/orders", icon: ListOrdered, permission: "orders.create", main: true },
+  { labelKey: "Tables and QR", href: "/tables", icon: QrCode, permission: "tables.view", main: true },
   {
     labelKey: "nav.reservations",
     href: "/reservations",
@@ -40,7 +44,7 @@ export const NAV_ITEMS: NavItem[] = [
     permission: "reservations.manage",
   },
   { labelKey: "Allergen information", href: "/allergens", icon: ClipboardList, permission: "allergens.view" },
-  { labelKey: "nav.menu", href: "/menu", icon: UtensilsCrossed, permission: "menu.view" },
+  { labelKey: "nav.menu", href: "/menu", icon: UtensilsCrossed, permission: "menu.view", main: true },
   { labelKey: "nav.kds", href: "/kds", icon: ChefHat, permission: "kds.manage" },
   { labelKey: "nav.customers", href: "/customers", icon: UsersRound, permission: "customers.manage" },
   { labelKey: "nav.inventory", href: "/inventory", icon: Package, permission: "journal.manage" },
@@ -48,11 +52,11 @@ export const NAV_ITEMS: NavItem[] = [
   { labelKey: "nav.delivery", href: "/delivery", icon: Truck, permission: "delivery.manage" },
   { labelKey: "nav.team", href: "/team", icon: Users, permission: "staff.manage" },
   { labelKey: "nav.accounting", href: "/accounting", icon: Landmark, permission: "expenses.submit" },
-  { labelKey: "nav.reports", href: "/reports", icon: BarChart3, permission: "reports.access" },
+  { labelKey: "nav.reports", href: "/reports", icon: BarChart3, permission: "reports.access", main: true },
   { labelKey: "nav.marketing", href: "/marketing", icon: Megaphone, permission: "marketing.manage" },
   { labelKey: "nav.operations", href: "/operations", icon: Wrench, permission: "operations.manage" },
   { labelKey: "nav.attendance", href: "/attendance", icon: Clock },
-  { labelKey: "nav.settings", href: "/settings", icon: Settings, permission: "settings.manage" },
+  { labelKey: "nav.settings", href: "/settings", icon: Settings, permission: "settings.manage", main: true },
 ];
 
 export interface NavGroup {

@@ -5,7 +5,11 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { resolveTaxLabel, type KioskOrderDto } from '@nodedr-restaurant/types';
+import {
+  customerMenuTheme,
+  resolveTaxLabel,
+  type KioskOrderDto,
+} from '@nodedr-restaurant/types';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NotificationsService } from '../../notifications/notifications.service';
@@ -101,6 +105,8 @@ export class PublicKioskService {
         dineIn: branch.kioskDineInEnabled,
         takeaway: branch.kioskTakeawayEnabled,
       },
+      // Settings > Appearance colours for the phone menu; null = Clean light.
+      theme: customerMenuTheme(branch.appearance),
       // Empty categories are not worth a button on a touchscreen.
       categories: categories.filter((c) => c.items.length > 0),
     };

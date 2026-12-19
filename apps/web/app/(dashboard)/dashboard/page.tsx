@@ -4,6 +4,7 @@ import { BranchNotice } from "@/components/layout/branch-notice";
 import { AlertTriangle, ChefHat, SlidersHorizontal, ClipboardList, Flame, Globe, HandCoins, ReceiptText, Store, Timer, TrendingUp, Trash2, UserRound, Users, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { HomeHero } from "@/components/dashboard/home-hero";
 import { QuickActions } from "@/components/dashboard/quick-actions";
 import { TrendChart } from "@/components/dashboard/trend-chart";
 import { OrderDetailDialog } from "@/components/orders/order-detail-dialog";
@@ -12,7 +13,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useCurrentUser } from "@/hooks/use-auth";
 import { useBranch } from "@/hooks/use-branch";
 import { useFeatures } from "@/hooks/use-features";
 import { useStaffFormat } from "@/hooks/use-staff-format";
@@ -155,12 +155,8 @@ export default function DashboardPage() {
   const { data: trends, isLoading: trendsLoading } = useDashboardTrends(branchId, prefs.trendDays);
   const [viewingOrderId, setViewingOrderId] = useState<string | null>(null);
   const [customizing, setCustomizing] = useState(false);
-  const { data: me } = useCurrentUser();
   const realtime = useRealtimeState();
   const [now] = useState(() => new Date());
-  const hour = now.getHours();
-  const greeting = hour < 12 ? t("Good morning") : hour < 17 ? t("Good afternoon") : t("Good evening");
-  const firstName = (me?.user?.name ?? "").trim().split(/\s+/)[0];
   const today = now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
 
   // Layout only: where a widget sits and whether it shows. CSS `order` keeps
@@ -180,7 +176,8 @@ export default function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <HomeHero />
+      <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="mb-1 flex items-center gap-2">
             <span
@@ -206,11 +203,9 @@ export default function DashboardPage() {
             </span>
             <span className="text-xs text-muted-foreground hidden sm:inline">· {today}</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            {greeting}
-            {firstName ? `, ${firstName}` : ""}
-          </h1>
-          <p className="text-xs text-muted-foreground sm:hidden mt-0.5">{today}</p>
+          <h2 className="text-lg font-medium tracking-tight text-foreground">
+            {t("Today in detail")}
+          </h2>
         </div>
         <div className="flex items-center gap-2 self-start sm:self-auto">
           <Button

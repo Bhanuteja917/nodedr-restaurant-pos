@@ -6,7 +6,10 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
-import type { CartItemDto } from '@nodedr-restaurant/types';
+import {
+  customerMenuTheme,
+  type CartItemDto,
+} from '@nodedr-restaurant/types';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RealtimeGateway } from '../../realtime/realtime.gateway';
@@ -66,6 +69,8 @@ export class PublicMenuService {
       payments: { cash: true, online },
       // The table QR only says WHICH table. Ordering needs the live table code that staff open (see TableSessionsService).
       session: { required: branch.restaurant.requireTableSession },
+      // Settings > Appearance colours for this page; null = plain Clean light.
+      theme: customerMenuTheme(branch.appearance),
     };
   }
 

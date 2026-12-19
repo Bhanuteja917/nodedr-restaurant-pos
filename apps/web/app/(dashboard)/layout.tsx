@@ -7,6 +7,7 @@ import { useCurrentUser } from "@/hooks/use-auth";
 import { BranchProvider, useBranch } from "@/hooks/use-branch";
 import { useRealtime } from "@/hooks/use-realtime";
 import { NativeBridge } from "@/components/native/native-bridge";
+import { ThemeController } from "@/components/theme/theme-controller";
 import { BtPrinterDialog } from "@/components/native/bt-printer-dialog";
 import { NAV_ITEMS } from "@/components/layout/nav-items";
 import { canOpen, firstAllowedHref } from "@/lib/route-access";
@@ -102,6 +103,7 @@ function StaffDashboard({ children }: { children: React.ReactNode }) {
     <BranchProvider>
       <RealtimeBridge />
       <NativeBridge userId={data.user.id} />
+      <ThemeController />
       <BtPrinterDialog />
       <AppShell user={data.user}>{children}</AppShell>
     </BranchProvider>
