@@ -38,6 +38,13 @@ import {
 } from '../../common/upload/image-upload.config';
 import { z } from 'zod';
 import { MenuService } from './menu.service';
+import { MenuTranslateService } from './menu-translate.service';
+
+// Suggested names in another language for the menu editor; nothing is saved by this call.
+const translateSchema = z.object({
+  language: z.string().regex(/^[a-z]{2}$/),
+  texts: z.array(z.string().trim().min(1).max(2000)).min(1).max(40),
+});
 
 const bulkPriceSchema = z.object({
   percent: z.number().min(-90).max(500),
@@ -52,7 +59,18 @@ export class MenuController {
   constructor(
     private readonly menuService: MenuService,
     private readonly branchAccess: BranchAccessService,
+    private readonly translator: MenuTranslateService,
   ) {}
+
+  // --- Names in other languages -------------------------------------------
+
+  @Auth('menu.manage')
+  @Post('translate')
+  @UsePipes(new ZodValidationPipe(translateSchema))
+  async translate(@Body() body: unknown) {
+    const { language, texts } = body as z.infer<typeof translateSchema>;
+    return { texts: await this.translator.translate(texts, language) };
+  }
 
   // --- Categories ---------------------------------------------------------
 

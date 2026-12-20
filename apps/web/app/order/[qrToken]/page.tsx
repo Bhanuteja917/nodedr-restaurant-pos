@@ -18,6 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useI18n } from "@/lib/i18n/context";
 import { LOCALE_TAGS } from "@/lib/i18n/locales";
+import { localizeMenu } from "@/lib/menu-i18n";
 import { api, ApiError } from "@/lib/api";
 import { playSuccessChime, vibrateSuccess } from "@/lib/celebrate";
 import { formatCurrency } from "@/lib/format";
@@ -280,12 +281,14 @@ export default function PublicMenuPage({
     }
   }, [placed]);
 
-  const { data, isLoading, error } = useQuery({
+  const { data: rawMenu, isLoading, error } = useQuery({
     queryKey: ["public-menu", qrToken],
     queryFn: () => api.get<PublicMenuResponse>(`/public/menu/${qrToken}`),
     retry: false,
     refetchInterval: (query) => query.state.data && !placed ? 15_000 : false,
   });
+  // Dish, category and option names in the guest's language where the restaurant added one.
+  const data = useMemo(() => (rawMenu ? localizeMenu(rawMenu, locale) : undefined), [rawMenu, locale]);
   // Settings > Appearance colours for this page, when the branch themes the customer menu.
   const themeKey = data?.theme ? JSON.stringify(data.theme) : "";
   useEffect(() => {

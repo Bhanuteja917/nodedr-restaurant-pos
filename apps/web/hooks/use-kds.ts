@@ -6,6 +6,7 @@ import { KOT_HOLD_STATUS, KOT_NEXT_STATUS, type KotStatusDto } from "@nodedr-res
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useSyncExternalStore } from "react";
 import { api } from "@/lib/api";
+import type { MenuTranslations } from "@/lib/menu-i18n";
 import { isNativeApp } from "@/lib/native";
 import { isQueueableError, outbox } from "@/lib/outbox";
 
@@ -35,6 +36,8 @@ export interface KotTicket {
     id: string;
     orderItem: {
       nameSnapshot: string;
+      /** The dish's names in other languages (missing on live updates: the snapshot shows then). */
+      menuItem?: { translations?: MenuTranslations } | null;
       quantity: number;
       kitchenNote: string | null;
       seatNumber: number | null;
@@ -153,6 +156,7 @@ export interface IncomingOrder {
   items: {
     id: string;
     nameSnapshot: string;
+    menuItem?: { translations?: MenuTranslations } | null;
     quantity: number;
     kitchenNote: string | null;
     modifiers: { nameSnapshot: string }[];

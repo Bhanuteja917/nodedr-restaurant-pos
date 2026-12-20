@@ -3,10 +3,13 @@
 import type { MenuCategoryDto, MenuItemDto, MenuItemPauseDto } from "@nodedr-restaurant/types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import type { MenuTranslations } from "@/lib/menu-i18n";
 
 export interface MenuCategory {
   id: string;
   name: string;
+  /** Names in other languages: {"hi": {"name": "…"}}. See lib/menu-i18n. */
+  translations?: MenuTranslations;
   sortOrder: number;
   isActive: boolean;
   showOnWebsite: boolean;
@@ -21,6 +24,7 @@ export interface KitchenStation {
 export interface Modifier {
   id: string;
   name: string;
+  translations?: MenuTranslations;
   priceAdjustment: string;
   isDefault: boolean;
   sortOrder?: number;
@@ -29,6 +33,7 @@ export interface Modifier {
 export interface ModifierGroup {
   id: string;
   name: string;
+  translations?: MenuTranslations;
   minSelect: number;
   maxSelect: number;
   isRequired: boolean;
@@ -52,7 +57,10 @@ export interface MenuItem {
   categoryId: string;
   stationId: string | null;
   name: string;
+  /** The name as typed, when `name` shows another language (set by localizeMenu). */
+  originalName?: string;
   description: string | null;
+  translations?: MenuTranslations;
   imageUrl: string | null;
   price: string;
   halfPrice: string | null;

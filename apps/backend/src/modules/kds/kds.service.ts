@@ -45,7 +45,14 @@ export class KdsService {
         },
         items: {
           include: {
-            orderItem: { include: { modifiers: true, comboComponents: true } },
+            orderItem: {
+              include: {
+                modifiers: true,
+                comboComponents: true,
+                // Names in other languages, so each kitchen screen can show the dish in its own language.
+                menuItem: { select: { translations: true } },
+              },
+            },
           },
         },
       },
@@ -74,6 +81,7 @@ export class KdsService {
           select: {
             id: true,
             nameSnapshot: true,
+            menuItem: { select: { translations: true } },
             quantity: true,
             kitchenNote: true,
             seatNumber: true,

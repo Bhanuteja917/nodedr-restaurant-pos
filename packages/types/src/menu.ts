@@ -3,8 +3,38 @@ import { updateSchemaOf } from "./partial";
 
 export const spiceLevelSchema = z.enum(["NONE", "MILD", "MEDIUM", "HOT", "EXTRA_HOT"]);
 
+/** Most languages one dish, category or option can carry besides its own name. */
+export const MAX_MENU_TRANSLATIONS = 20;
+
+const menuTranslationSchema = z.strictObject({
+  name: z.string().trim().max(200).optional(),
+  description: z.string().trim().max(2000).optional(),
+});
+
+/**
+ * Names in other languages, keyed by a two-letter language code: {"hi": {"name": "मसाला डोसा"}}.
+ * Blank fields and languages are dropped, so a screen falls back to the original name for them.
+ */
+export const menuTranslationsSchema = z
+  .record(z.string().regex(/^[a-z]{2}$/, "Use a two-letter language code"), menuTranslationSchema)
+  .refine((value) => Object.keys(value).length <= MAX_MENU_TRANSLATIONS, {
+    message: `Add at most ${MAX_MENU_TRANSLATIONS} languages`,
+  })
+  .transform((value) => {
+    const kept: Record<string, { name?: string; description?: string }> = {};
+    for (const [language, entry] of Object.entries(value)) {
+      const clean: { name?: string; description?: string } = {};
+      if (entry.name) clean.name = entry.name;
+      if (entry.description) clean.description = entry.description;
+      if (clean.name || clean.description) kept[language] = clean;
+    }
+    return kept;
+  });
+export type MenuTranslations = z.infer<typeof menuTranslationsSchema>;
+
 export const menuCategorySchema = z.object({
   name: z.string().min(1),
+  translations: menuTranslationsSchema.optional(),
   sortOrder: z.number().int().default(0),
   isActive: z.boolean().default(true),
   showOnWebsite: z.boolean().default(true),
@@ -21,6 +51,7 @@ export const modifierSchema = z.object({
   // Present when editing an existing option, so it is updated in place (past orders keep pointing at it).
   id: z.string().optional(),
   name: z.string().trim().min(1).max(80),
+  translations: menuTranslationsSchema.optional(),
   priceAdjustment: z.coerce.number().default(0),
   taxRatePercent: z.coerce.number().optional(),
   kitchenNote: z.string().optional(),
@@ -31,6 +62,7 @@ export type ModifierDto = z.infer<typeof modifierSchema>;
 
 export const modifierGroupSchema = z.object({
   name: z.string().min(1),
+  translations: menuTranslationsSchema.optional(),
   minSelect: z.number().int().min(0).default(0),
   maxSelect: z.number().int().min(1).default(1),
   isRequired: z.boolean().default(false),
@@ -44,6 +76,7 @@ export const menuItemSchema = z.object({
   name: z.string().min(1),
   sku: z.string().nullable().optional(),
   description: z.string().optional(),
+  translations: menuTranslationsSchema.optional(),
   imageUrl: z.string().nullable().optional(),
   price: z.coerce.number().nonnegative(),
   // Set to enable the Half / Full / Custom portion picker; `price` is the full portion.

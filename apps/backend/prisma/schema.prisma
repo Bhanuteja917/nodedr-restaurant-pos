@@ -743,6 +743,9 @@ model MenuCategory {
   branch   Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
 
   name          String
+  // Names in other languages, filled by the restaurant: {"hi": {"name": "…", "description": "…"}}.
+  // Guest and staff screens show the chosen language and fall back to name/description when a field is blank.
+  translations Json @default("{}")
   sortOrder     Int     @default(0)
   isActive      Boolean @default(true)
   // false = still on the POS, but hidden from the QR/online ordering page and
@@ -1521,6 +1524,9 @@ model MenuItem {
   sku         String?
   description String?
   imageUrl    String?
+  // Names in other languages, filled by the restaurant: {"hi": {"name": "…", "description": "…"}}.
+  // Guest and staff screens show the chosen language and fall back to name/description when a field is blank.
+  translations Json @default("{}")
 
   price          Decimal  @db.Decimal(12, 2) // tax-inclusive selling price (see nodedr-pos GST lesson in ARCHITECTURE.md)
   taxRatePercent Decimal  @default(0) @db.Decimal(5, 2)
@@ -1589,6 +1595,9 @@ model ModifierGroup {
   branch   Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
 
   name       String // e.g. "Crust Type", "Extras"
+  // Names in other languages, filled by the restaurant: {"hi": {"name": "…", "description": "…"}}.
+  // Guest and staff screens show the chosen language and fall back to name/description when a field is blank.
+  translations Json @default("{}")
   minSelect  Int     @default(0)
   maxSelect  Int     @default(1)
   isRequired Boolean @default(false)
@@ -1607,6 +1616,9 @@ model Modifier {
   group   ModifierGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
 
   name            String // e.g. "Extra Cheese", "No Onion"
+  // Names in other languages, filled by the restaurant: {"hi": {"name": "…", "description": "…"}}.
+  // Guest and staff screens show the chosen language and fall back to name/description when a field is blank.
+  translations Json @default("{}")
   priceAdjustment Decimal  @default(0) @db.Decimal(12, 2)
   taxRatePercent  Decimal? @db.Decimal(5, 2)
   kitchenNote     String?

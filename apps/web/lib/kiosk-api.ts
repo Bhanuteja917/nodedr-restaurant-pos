@@ -5,6 +5,7 @@ import type { ThemeColors } from "@nodedr-restaurant/types";
 // leave a customer staring at a spinner forever.
 
 import type { AllergenSummary, KioskServiceType } from "@nodedr-restaurant/types";
+import type { MenuTranslations } from "./menu-i18n";
 import type { ReportedPause } from "./menu-pauses";
 
 export interface KioskModifier {
@@ -27,6 +28,9 @@ export interface KioskMenuItem {
   id: string;
   pausedUntil: string | null;
   name: string;
+  /** The name as typed, when `name` shows another language (see lib/menu-i18n). */
+  originalName?: string;
+  translations?: MenuTranslations;
   description: string | null;
   imageUrl: string | null;
   price: string;
@@ -42,6 +46,7 @@ export interface KioskMenuItem {
 export interface KioskMenuCategory {
   id: string;
   name: string;
+  translations?: MenuTranslations;
   items: KioskMenuItem[];
 }
 export interface KioskMenu {

@@ -2,6 +2,7 @@
 
 import { useStaffFormat } from "@/hooks/use-staff-format";
 import { useI18n } from "@/lib/i18n/context";
+import { localName } from "@/lib/menu-i18n";
 import { ApiError } from "@/lib/api";
 import { AlertTriangle, CloudOff, Flame, Globe, Printer, Star, Timer, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -59,7 +60,7 @@ function customerPhone(order: KotTicket["order"]) {
 
 export function TicketCard({ ticket, branchId, fastFlow = false }: { ticket: KotTicket; branchId: string | null; fastFlow?: boolean }) {
   const fmt = useStaffFormat();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const elapsed = useElapsedMinutes(ticket.createdAt);
   const updateStatus = useUpdateKotStatus(branchId);
   const setPriority = useSetKotPriority(branchId);
@@ -185,7 +186,7 @@ export function TicketCard({ ticket, branchId, fastFlow = false }: { ticket: Kot
         {ticket.items.map((item) => (
           <div key={item.id} className="text-sm">
             <p className="font-medium text-foreground">
-              {item.orderItem.quantity}× {item.orderItem.nameSnapshot}
+              {item.orderItem.quantity}× {localName({ name: item.orderItem.nameSnapshot, translations: item.orderItem.menuItem?.translations }, locale)}
             </p>
             {item.orderItem.allergyNote ? (
               <p className="flex items-center gap-1 text-xs font-semibold text-destructive">

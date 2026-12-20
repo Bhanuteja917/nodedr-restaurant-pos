@@ -2,6 +2,7 @@
 
 import { useStaffFormat } from "@/hooks/use-staff-format";
 import { useI18n } from "@/lib/i18n/context";
+import { localName } from "@/lib/menu-i18n";
 import { Check, Clock, Globe, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -22,7 +23,7 @@ function minutesSince(iso: string) {
 // with a big Accept and a deliberate Decline.
 export function IncomingOrderCard({ order, branchId }: { order: IncomingOrder; branchId: string | null }) {
   const fmt = useStaffFormat();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const accept = useAcceptIncoming(branchId);
   const decline = useDeclineIncoming(branchId);
   const [declineOpen, setDeclineOpen] = useState(false);
@@ -63,7 +64,7 @@ export function IncomingOrderCard({ order, branchId }: { order: IncomingOrder; b
         {order.items.map((item) => (
           <li key={item.id}>
             <span className="font-medium text-foreground">
-              {item.quantity}× {item.nameSnapshot}
+              {item.quantity}× {localName({ name: item.nameSnapshot, translations: item.menuItem?.translations }, locale)}
             </span>
             {item.modifiers.length > 0 && (
               <span className="block text-xs text-muted-foreground">

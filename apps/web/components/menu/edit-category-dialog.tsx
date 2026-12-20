@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useUpdateCategory, type MenuCategory } from "@/hooks/use-menu";
 import { ApiError } from "@/lib/api";
+import { TranslationsEditor, cleanTranslations, draftFromTranslations } from "@/components/menu/translations-editor";
 
 // Mounted only while a specific category is being edited (see MenuPage),
 // keyed by category.id — same pattern as EditRoleDialog.
@@ -31,12 +32,13 @@ export function EditCategoryDialog({
   const { t } = useI18n();
   const [name, setName] = useState(category.name);
   const [showOnWebsite, setShowOnWebsite] = useState(category.showOnWebsite);
+  const [translations, setTranslations] = useState(() => draftFromTranslations(category.translations));
   const updateCategory = useUpdateCategory(branchId);
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     updateCategory.mutate(
-      { id: category.id, dto: { name, showOnWebsite } },
+      { id: category.id, dto: { name, showOnWebsite, translations: cleanTranslations(translations) } },
       {
         onSuccess: () => {
           toast.success(t("\"{name}\" updated", { name }));
@@ -65,6 +67,9 @@ export function EditCategoryDialog({
               required
               autoFocus
             />
+          </div>
+          <div className="mb-4">
+            <TranslationsEditor idPrefix="category-edit" value={translations} onChange={setTranslations} source={{ name }} />
           </div>
           <label className="mb-4 flex min-h-12 items-center justify-between gap-4 rounded-lg border border-border px-3 py-2">
             <span className="flex flex-col">

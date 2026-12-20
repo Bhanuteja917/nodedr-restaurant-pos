@@ -9,6 +9,7 @@ import { UploadImage } from "@/components/ui/upload-image";
 import { useI18n } from "@/lib/i18n/context";
 import { LOCALE_LABELS, type Locale } from "@/lib/i18n/locales";
 import type { KioskMenu, KioskMenuItem } from "@/lib/kiosk-api";
+import { searchableName } from "@/lib/menu-i18n";
 import { basketCount, basketTotal, toInclusiveUnitPrice, type BasketLine } from "@/lib/kiosk-basket";
 import type { ServiceType, SubmitState } from "@/lib/kiosk-flow";
 import { cn } from "@/lib/utils";
@@ -225,7 +226,7 @@ export function PhoneMenuScreen({
   const sections = useMemo(() => {
     if (!q) return menu.categories;
     const items = menu.categories.flatMap((c) =>
-      c.items.filter((i) => i.name.toLowerCase().includes(q) || (i.description ?? "").toLowerCase().includes(q)),
+      c.items.filter((i) => searchableName(i).toLowerCase().includes(q) || (i.description ?? "").toLowerCase().includes(q)),
     );
     return [{ id: "search", name: "", items }];
   }, [menu, q]);

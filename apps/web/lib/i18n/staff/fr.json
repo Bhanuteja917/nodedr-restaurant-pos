@@ -4216,5 +4216,15 @@
   "Online orders today: {count}. Open": "Commandes en ligne aujourd'hui : {count}. Ouvrir",
   "Offline orders today: {count}. Open": "Commandes sur place aujourd'hui : {count}. Ouvrir",
   "{name} enabled": "{name} activé",
-  "{name} disabled": "{name} désactivé"
+  "{name} disabled": "{name} désactivé",
+  "Check the {language} names, then save.": "Vérifiez les noms en {language}, puis enregistrez.",
+  "Could not fill this in automatically. You can type the names yourself.": "Impossible de remplir automatiquement. Vous pouvez saisir les noms vous-même.",
+  "Names in other languages": "Noms dans d'autres langues",
+  "Guests and staff who pick that language see these names. Leave a field empty to show the name above.": "Les clients et le personnel qui choisissent cette langue voient ces noms. Laissez un champ vide pour afficher le nom ci-dessus.",
+  "Translating…": "Traduction…",
+  "Fill in automatically": "Remplir automatiquement",
+  "Remove {language}": "Retirer {language}",
+  "Name in {language}": "Nom en {language}",
+  "Description in {language}": "Description en {language}",
+  "Add a language": "Ajouter une langue"
 }

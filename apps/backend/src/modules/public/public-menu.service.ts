@@ -90,6 +90,7 @@ export class PublicMenuService {
             id: true,
             name: true,
             description: true,
+            translations: true,
             imageUrl: true,
             price: true,
             soldByWeight: true,
@@ -110,7 +111,9 @@ export class PublicMenuService {
               },
               select: {
                 componentItemId: true,
-                componentItem: { select: { name: true, isVeg: true } },
+                componentItem: {
+                  select: { name: true, translations: true, isVeg: true },
+                },
               },
             },
             pausedUntil: true,
@@ -126,6 +129,7 @@ export class PublicMenuService {
                   select: {
                     id: true,
                     name: true,
+                    translations: true,
                     minSelect: true,
                     maxSelect: true,
                     isRequired: true,
@@ -135,6 +139,7 @@ export class PublicMenuService {
                       select: {
                         id: true,
                         name: true,
+                        translations: true,
                         priceAdjustment: true,
                         isDefault: true,
                       },

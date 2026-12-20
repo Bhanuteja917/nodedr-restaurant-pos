@@ -512,6 +512,7 @@ export class MenuService {
         modifiers: {
           create: modifiers.map((m, i) => ({
             name: m.name,
+            translations: m.translations,
             priceAdjustment: m.priceAdjustment,
             taxRatePercent: m.taxRatePercent,
             kitchenNote: m.kitchenNote,
