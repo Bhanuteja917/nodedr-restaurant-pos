@@ -6,6 +6,17 @@ import { use } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { api, ApiError } from "@/lib/api";
+import { useI18n } from "@/lib/i18n/context";
+import { LOCALE_TAGS } from "@/lib/i18n/locales";
+
+const STATUS_KEYS: Record<string, string> = {
+  RESERVED: "reservation.status.RESERVED",
+  CONFIRMED: "reservation.status.CONFIRMED",
+  ARRIVED: "reservation.status.ARRIVED",
+  COMPLETED: "reservation.status.COMPLETED",
+  CANCELLED: "reservation.status.CANCELLED",
+  NO_SHOW: "reservation.status.NO_SHOW",
+};
 
 interface PublicReservation {
   branchName: string;
@@ -27,6 +38,7 @@ export default function CancelReservationPage({
   params: Promise<{ token: string }>;
 }) {
   const { token } = use(params);
+  const { t, locale } = useI18n();
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState(false);
   const [cancelled, setCancelled] = useState(false);
@@ -54,16 +66,16 @@ export default function CancelReservationPage({
   if (error || !data)
     return (
       <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-2 p-6 text-center">
-        <p className="text-lg font-semibold text-foreground">Reservation not found</p>
+        <p className="text-lg font-semibold text-foreground">{t("reservation.notFound")}</p>
         <p className="text-sm text-muted-foreground">
           {error instanceof ApiError && error.status === 404
-            ? "We could not find this reservation. Please check the link in your email, or contact the restaurant."
-            : "Please try again, or contact the restaurant."}
+            ? t("reservation.notFoundHint")
+            : t("reservation.tryAgain")}
         </p>
       </main>
     );
 
-  const when = new Date(data.reservedAt).toLocaleString(undefined, {
+  const when = new Date(data.reservedAt).toLocaleString(LOCALE_TAGS[locale], {
     dateStyle: "medium",
     timeStyle: "short",
   });
@@ -73,60 +85,60 @@ export default function CancelReservationPage({
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 p-5">
       <header>
         <p className="text-sm text-muted-foreground">{data.branchName}</p>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Your reservation</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">{t("reservation.yours")}</h1>
       </header>
 
       <section className="flex flex-col gap-2 rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
         <p className="text-sm text-foreground">
-          <span className="text-muted-foreground">Name: </span>
+          <span className="text-muted-foreground">{t("reservation.name")} </span>
           {data.customerName}
         </p>
         <p className="text-sm text-foreground">
-          <span className="text-muted-foreground">Party: </span>
-          {data.guestCount} guest(s)
+          <span className="text-muted-foreground">{t("reservation.party")} </span>
+          {t("reservation.guests", { count: data.guestCount })}
         </p>
         <p className="text-sm text-foreground">
-          <span className="text-muted-foreground">When: </span>
+          <span className="text-muted-foreground">{t("reservation.when")} </span>
           {when}
         </p>
         <p className="text-sm text-foreground">
-          <span className="text-muted-foreground">Status: </span>
-          {data.status}
+          <span className="text-muted-foreground">{t("reservation.statusLabel")} </span>
+          {STATUS_KEYS[data.status] ? t(STATUS_KEYS[data.status]) : data.status}
         </p>
       </section>
 
       {done ? (
         <p className="rounded-2xl bg-secondary/50 p-4 text-sm font-medium text-foreground" role="status">
-          This reservation has been cancelled.
+          {t("reservation.cancelledDone")}
         </p>
       ) : data.canCancel ? (
         confirming ? (
           <section className="flex flex-col gap-3 rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
-            <p className="text-sm text-foreground">Cancel this reservation? This cannot be undone online.</p>
+            <p className="text-sm text-foreground">{t("reservation.confirmCancel")}</p>
             {cancel.isError && (
               <p className="text-sm text-destructive" role="alert">
                 {cancel.error instanceof ApiError
                   ? cancel.error.message
-                  : "Could not cancel. Please contact the restaurant."}
+                  : t("reservation.cancelFailed")}
               </p>
             )}
             <div className="flex gap-2">
               <Button variant="destructive" disabled={cancel.isPending} onClick={() => cancel.mutate()}>
-                {cancel.isPending ? "Cancelling…" : "Yes, cancel"}
+                {cancel.isPending ? t("reservation.cancelling") : t("reservation.yesCancel")}
               </Button>
               <Button variant="outline" disabled={cancel.isPending} onClick={() => setConfirming(false)}>
-                Keep my reservation
+                {t("reservation.keep")}
               </Button>
             </div>
           </section>
         ) : (
           <Button variant="outline" onClick={() => setConfirming(true)}>
-            Cancel this reservation
+            {t("reservation.cancel")}
           </Button>
         )
       ) : (
         <p className="text-sm text-muted-foreground" role="status">
-          This reservation can no longer be changed online. Please contact the restaurant.
+          {t("reservation.locked")}
         </p>
       )}
     </main>

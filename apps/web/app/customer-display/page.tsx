@@ -6,7 +6,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { playPaymentReceived } from "@/lib/celebrate";
 import { subscribeDisplay, type DisplayState } from "@/lib/customer-display";
-import { useI18n } from "@/lib/i18n/context";
+import { type Translate, useI18n } from "@/lib/i18n/context";
 import { LOCALE_TAGS } from "@/lib/i18n/locales";
 import { formatCurrency } from "@/lib/format";
 import { BranchProvider, useBranch } from "@/hooks/use-branch";
@@ -45,22 +45,30 @@ function Router() {
 
 // ---- the live order, payment and thank-you pictures (shared) --------------------------------------
 
+/** The line under the payment QR, in the display's language. */
+function payLine(t: Translate, payee: string | null | undefined, label: string | null | undefined): string {
+  const app = label && label !== "UPI" ? label : null;
+  if (payee) return app ? t("display.payToWithApp", { payee, app }) : t("display.payToAnyUpi", { payee });
+  return app ? t("display.payWithApp", { app }) : t("display.payAnyUpi");
+}
+
 function Welcome() {
+  const { t } = useI18n();
   return (
     <div className="m-auto text-center">
-      <p className="text-5xl font-semibold tracking-tight">Welcome</p>
-      <p className="mt-3 text-xl text-muted-foreground">Your order will appear here</p>
+      <p className="text-5xl font-semibold tracking-tight">{t("display.welcome")}</p>
+      <p className="mt-3 text-xl text-muted-foreground">{t("display.orderAppears")}</p>
     </div>
   );
 }
 
 function OrderScreen({ state, currency }: { state: DisplayState; currency?: string }) {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const money = (v: number) => formatCurrency(v, currency, LOCALE_TAGS[locale]);
   if (state.kind === "cart") {
     return (
       <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col" data-screen="order">
-        <p className="mb-6 text-2xl font-semibold">Your order</p>
+        <p className="mb-6 text-2xl font-semibold">{t("display.yourOrder")}</p>
         <ul className="flex flex-1 flex-col divide-y divide-border">
           {state.lines.map((l, i) => (
             <li key={i} className="flex items-baseline justify-between gap-6 py-4 text-3xl">
@@ -73,7 +81,7 @@ function OrderScreen({ state, currency }: { state: DisplayState; currency?: stri
           ))}
         </ul>
         <div className="mt-6 flex items-baseline justify-between border-t-2 border-foreground pt-6 text-5xl font-semibold">
-          <span>Total</span>
+          <span>{t("display.total")}</span>
           <span className="tabular-nums">{money(state.subtotal)}</span>
         </div>
       </div>
@@ -82,20 +90,20 @@ function OrderScreen({ state, currency }: { state: DisplayState; currency?: stri
   if (state.kind === "upi") {
     return (
       <div className="m-auto flex flex-col items-center text-center" data-screen="pay">
-        <p className="text-3xl text-muted-foreground">Scan to pay</p>
+        <p className="text-3xl text-muted-foreground">{t("display.scanToPay")}</p>
         <p className="mt-2 text-7xl font-semibold tabular-nums tracking-tight">{money(state.total)}</p>
         <div className="mt-8 rounded-3xl bg-white p-6 shadow-xl">
           <QRCodeSVG value={state.uri} size={320} level="M" marginSize={1} />
         </div>
-        <p className="mt-6 text-xl text-muted-foreground">Pay {state.payee ? `to ${state.payee} ` : ""}{state.label && state.label !== "UPI" ? `with your ${state.label} app` : "with GPay, PhonePe, Paytm or any UPI app"}</p>
+        <p className="mt-6 text-xl text-muted-foreground">{payLine(t, state.payee, state.label)}</p>
       </div>
     );
   }
   if (state.kind === "paid") {
     return (
       <div className="m-auto text-center" data-screen="thanks">
-        <p className="text-6xl font-semibold tracking-tight">Thank you!</p>
-        <p className="mt-4 text-3xl tabular-nums text-muted-foreground">{money(state.total)} paid</p>
+        <p className="text-6xl font-semibold tracking-tight">{t("display.thanks")}</p>
+        <p className="mt-4 text-3xl tabular-nums text-muted-foreground">{t("display.paid", { amount: money(state.total) })}</p>
       </div>
     );
   }
@@ -108,7 +116,7 @@ function LocalDisplay() {
   const { branchId } = useBranch();
   const { data: settings } = useDisplaySettings(branchId);
   const currency = settings?.restaurant.currency;
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const [state, setState] = useState<DisplayState>({ kind: "idle" });
   useEffect(() => subscribeDisplay(setState), []);
 
@@ -127,7 +135,7 @@ function LocalDisplay() {
 
   return (
     <main className="relative flex min-h-screen flex-col bg-background p-10 text-foreground" onClick={() => setSoundOn(true)}>
-      {!soundOn && <p className="absolute right-4 top-4 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground">Tap anywhere to enable payment sound</p>}
+      {!soundOn && <p className="absolute right-4 top-4 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground">{t("display.enableSound")}</p>}
       <OrderScreen state={state} currency={currency} />
     </main>
   );
@@ -138,6 +146,7 @@ function LocalDisplay() {
 const POLL_MS = 1000;
 
 function ServerDisplay({ token }: { token: string }) {
+  const { t } = useI18n();
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState<"missing" | "offline" | null>(null);
   const [lastOk, setLastOk] = useState(0);
@@ -171,11 +180,11 @@ function ServerDisplay({ token }: { token: string }) {
   if (error === "missing") {
     return (
       <main className="flex min-h-screen items-center justify-center bg-background p-10 text-center">
-        <div><p className="text-3xl font-semibold">This screen is not set up</p><p className="mt-2 text-muted-foreground">Open Settings &gt; Customer screen in OrderRestro and copy this screen&rsquo;s link again.</p></div>
+        <div><p className="text-3xl font-semibold">{t("display.notSetUp")}</p><p className="mt-2 text-muted-foreground">{t("display.notSetUpHint")}</p></div>
       </main>
     );
   }
-  if (!view) return <main className="flex min-h-screen items-center justify-center bg-black text-white/60">Connecting…</main>;
+  if (!view) return <main className="flex min-h-screen items-center justify-center bg-black text-white/60">{t("display.connecting")}</main>;
 
   const screen = screenFor(view.state, view.stateAt, now + offset, view.terminal);
   const stale = now - lastOk > 6000;
@@ -185,7 +194,7 @@ function ServerDisplay({ token }: { token: string }) {
       {screen === "ads" ? <AdLoop ads={view.ads} slide={view.terminal.adSlideSeconds} fit={view.terminal.adFit} /> : <OrderScreen state={view.state} currency={view.currency} />}
       {stale && (
         <p role="status" className="absolute bottom-3 right-3 rounded-full bg-amber-500/90 px-3 py-1 text-xs font-medium text-black">
-          Reconnecting… showing the last picture
+          {t("display.reconnecting")}
         </p>
       )}
     </main>

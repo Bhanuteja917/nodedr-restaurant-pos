@@ -3,6 +3,7 @@
 import { CheckCircle2, Clock, FlaskConical, XCircle } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
+import { useI18n } from "@/lib/i18n/context";
 
 type State = "CREATED" | "SUCCEEDED" | "FAILED" | "EXPIRED" | "NEEDS_REVIEW" | "UNKNOWN";
 
@@ -11,6 +12,7 @@ type State = "CREATED" | "SUCCEEDED" | "FAILED" | "EXPIRED" | "NEEDS_REVIEW" | "
 // the provider. Nothing here (or in the URL) can mark anything as paid.
 function Return() {
   const gp = useSearchParams().get("gp");
+  const { t } = useI18n();
   const [state, setState] = useState<State>("CREATED");
   const [test, setTest] = useState(false);
 
@@ -51,13 +53,13 @@ function Return() {
   const view =
     state === "SUCCEEDED"
       ? test
-        ? { Icon: FlaskConical, title: "Test payment received", body: "This was a test, so no real money moved." }
-        : { Icon: CheckCircle2, title: "Thank you — payment received", body: "You can close this page. The restaurant has been told." }
+        ? { Icon: FlaskConical, title: t("pay.test.title"), body: t("pay.test.body") }
+        : { Icon: CheckCircle2, title: t("pay.ok.title"), body: t("pay.ok.body") }
       : state === "FAILED" || state === "EXPIRED"
-        ? { Icon: XCircle, title: "This payment was not completed", body: "Please ask the restaurant for a new payment link." }
+        ? { Icon: XCircle, title: t("pay.failed.title"), body: t("pay.failed.body") }
         : state === "UNKNOWN" || !gp
-          ? { Icon: XCircle, title: "We could not find this payment", body: "Please check with the restaurant." }
-          : { Icon: Clock, title: "Confirming your payment…", body: "This can take a few seconds. Please keep this page open." };
+          ? { Icon: XCircle, title: t("pay.unknown.title"), body: t("pay.unknown.body") }
+          : { Icon: Clock, title: t("pay.pending.title"), body: t("pay.pending.body") };
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-3 px-4 text-center">

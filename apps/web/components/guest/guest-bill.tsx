@@ -4,6 +4,7 @@ import { Receipt } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/format";
+import { useI18n } from "@/lib/i18n/context";
 import { buildUpiUri } from "@/lib/upi";
 
 export interface PublicBillResponse {
@@ -55,6 +56,7 @@ export function GuestBill({
   /** Overrides the "Pay … via UPI" button text (the status page translates it). */
   payLabel?: (amount: string) => string;
 }) {
+  const { t } = useI18n();
   const order = data.order;
   const money = (amount: number) => formatCurrency(amount, data.currency, localeTag);
   const upiUri =
@@ -74,7 +76,7 @@ export function GuestBill({
     <div className="flex flex-col gap-6">
             <div className="flex items-center justify-between rounded-2xl border border-border p-4">
               <div>
-                <p className="text-sm font-medium text-foreground">Order #{order.orderNumber}</p>
+                <p className="text-sm font-medium text-foreground">{t("bill.order", { number: order.orderNumber })}</p>
                 <p className="text-xs text-muted-foreground">
                   {new Date(order.createdAt).toLocaleString(localeTag, { timeZone: data.timezone })}
                   {order.table ? ` · ${order.table.label}` : ""}
@@ -87,7 +89,7 @@ export function GuestBill({
                     : "rounded-full bg-success/10 px-3 py-1 text-xs font-medium text-success"
                 }
               >
-                {order.isProvisional ? "Payment pending" : "Paid"}
+                {order.isProvisional ? t("bill.paymentPending") : t("bill.paid")}
               </span>
             </div>
 
@@ -95,9 +97,9 @@ export function GuestBill({
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border text-xs uppercase text-muted-foreground">
-                    <th className="px-4 py-2 text-left">Item</th>
-                    <th className="px-4 py-2 text-right">Qty</th>
-                    <th className="px-4 py-2 text-right">Amount</th>
+                    <th className="px-4 py-2 text-left">{t("bill.item")}</th>
+                    <th className="px-4 py-2 text-right">{t("bill.qty")}</th>
+                    <th className="px-4 py-2 text-right">{t("bill.amount")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -129,42 +131,42 @@ export function GuestBill({
             </div>
 
             <div className="flex flex-col gap-1.5 rounded-2xl border border-border p-4 text-sm">
-              <Row label="Subtotal" value={money(order.subtotal)} />
+              <Row label={t("bill.subtotal")} value={money(order.subtotal)} />
               {order.discountAmount > 0 && (
-                <Row label="Discount" value={`- ${money(order.discountAmount)}`} />
+                <Row label={t("bill.discount")} value={`- ${money(order.discountAmount)}`} />
               )}
               {order.loyaltyDiscountAmount > 0 && (
                 <Row
-                  label="Loyalty"
+                  label={t("bill.loyalty")}
                   value={`- ${money(order.loyaltyDiscountAmount)}`}
                 />
               )}
               {order.taxAmount > 0 && (
-                <Row label="Tax" value={money(order.taxAmount)} />
+                <Row label={t("bill.tax")} value={money(order.taxAmount)} />
               )}
               {order.tipAmount > 0 && (
-                <Row label="Tip" value={money(order.tipAmount)} />
+                <Row label={t("bill.tip")} value={money(order.tipAmount)} />
               )}
               {order.deliveryAddress && (
                 <Row
-                  label="Delivery address"
+                  label={t("bill.deliveryAddress")}
                   value={[order.deliveryAddress, order.deliveryPincode].filter(Boolean).join(" · ")}
                 />
               )}
               {(order.serviceChargeAmount ?? 0) > 0 && (
-                <Row label="Service charge" value={money(order.serviceChargeAmount ?? 0)} />
+                <Row label={t("order.serviceCharge")} value={money(order.serviceChargeAmount ?? 0)} />
               )}
               <div className="my-1 border-t border-border" />
               <Row
-                label={order.isProvisional ? "Total due" : "Grand total"}
+                label={order.isProvisional ? t("bill.totalDue") : t("bill.grandTotal")}
                 value={money(order.totalAmount)}
                 strong
               />
               {order.amountPaid > 0 && (
                 <>
-                  <Row label="Paid" value={money(order.amountPaid)} />
+                  <Row label={t("bill.paid")} value={money(order.amountPaid)} />
                   <Row
-                    label="Balance due"
+                    label={t("bill.balanceDue")}
                     value={money(order.balanceDue)}
                     strong
                   />
@@ -178,7 +180,7 @@ export function GuestBill({
                 className="flex items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-3 text-sm font-medium text-primary-foreground print:hidden"
               >
                 <Receipt className="h-4 w-4" />
-                {payLabel ? payLabel(money(order.balanceDue)) : `Pay ${money(order.balanceDue)} via ${data.qr?.label ?? "UPI"}`}
+                {payLabel ? payLabel(money(order.balanceDue)) : t("bill.payVia", { amount: money(order.balanceDue), app: data.qr?.label ?? "UPI" })}
               </a>
             )}
             {upiUri && !upiUri.startsWith("upi:") && (
@@ -186,18 +188,18 @@ export function GuestBill({
               <div className="flex flex-col items-center gap-2 rounded-2xl border border-border bg-white p-4 print:hidden">
                 <QRCodeSVG value={upiUri} size={176} level="M" marginSize={1} />
                 <p className="text-xs font-medium text-[#17251d]">
-                  Scan with your {data.qr?.label} app · {money(order.balanceDue)}
+                  {t("bill.scanWith", { app: data.qr?.label ?? "", amount: money(order.balanceDue) })}
                 </p>
                 {data.qr?.label === "Pix" && (
                   <Button variant="outline" size="sm" onClick={() => void navigator.clipboard?.writeText(upiUri)}>
-                    Copy Pix code
+                    {t("bill.copyPix")}
                   </Button>
                 )}
               </div>
             )}
 
             <Button variant="outline" className="h-11 print:hidden" onClick={() => window.print()}>
-              Print / Save as PDF
+              {t("bill.print")}
             </Button>
     </div>
   );

@@ -53,12 +53,13 @@ function StatCard({
   size?: "hero" | "default" | "compact";
   className?: string;
 }) {
+  const { t } = useI18n();
   const hero = size === "hero";
   const compact = size === "compact";
   return (
     <Link
       href={href}
-      aria-label={`${label}: ${value}. Open details`}
+      aria-label={t("{label}: {value}. Open details", { label, value })}
       className={cn(
         "group block rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 active:scale-98 transition-transform",
         className,
@@ -157,7 +158,7 @@ export default function DashboardPage() {
   const [customizing, setCustomizing] = useState(false);
   const realtime = useRealtimeState();
   const [now] = useState(() => new Date());
-  const today = now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+  const today = now.toLocaleDateString(fmt.localeTag, { weekday: "long", day: "numeric", month: "long" });
 
   // Layout only: where a widget sits and whether it shows. CSS `order` keeps
   // the existing markup in place, and a hidden widget is simply not displayed.
@@ -199,7 +200,7 @@ export default function DashboardPage() {
                   )}
                 />
               </span>
-              {realtime === "live" ? "Live" : realtime === "connecting" ? "Connecting…" : "Not updating"}
+              {realtime === "live" ? t("Live") : realtime === "connecting" ? t("Connecting…") : t("Not updating")}
             </span>
             <span className="text-xs text-muted-foreground hidden sm:inline">· {today}</span>
           </div>
@@ -455,7 +456,7 @@ export default function DashboardPage() {
               <div className="flex flex-col gap-1.5 pt-1">
                 <Link
                   href="/orders?tab=history&filter=online"
-                  aria-label={`Online orders today: ${data.channels.online}. Open`}
+                  aria-label={t("Online orders today: {count}. Open", { count: data.channels.online })}
                   className="-mx-2 flex items-center justify-between rounded-lg px-2 py-1.5 text-xs outline-none transition hover:bg-secondary focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   <div className="flex items-center gap-2 text-muted-foreground">
@@ -468,7 +469,7 @@ export default function DashboardPage() {
                 </Link>
                 <Link
                   href="/orders?tab=history&filter=offline"
-                  aria-label={`Offline orders today: ${data.channels.offline}. Open`}
+                  aria-label={t("Offline orders today: {count}. Open", { count: data.channels.offline })}
                   className="-mx-2 flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs outline-none transition hover:bg-secondary focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   <div className="flex items-center gap-2 text-muted-foreground">
