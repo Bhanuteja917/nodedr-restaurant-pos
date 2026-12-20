@@ -4226,5 +4226,7 @@
   "Remove {language}": "Remover {language}",
   "Name in {language}": "Nome em {language}",
   "Description in {language}": "Descrição em {language}",
-  "Add a language": "Adicionar idioma"
+  "Add a language": "Adicionar idioma",
+  "Hello": "Olá",
+  "Hello, {name}": "Olá, {name}"
 }
