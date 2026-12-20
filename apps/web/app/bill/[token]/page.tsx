@@ -13,7 +13,7 @@ import { GuestBill, type PublicBillResponse } from "@/components/guest/guest-bil
 // is the only credential and resolves to one order (see PublicBillService).
 export default function PublicBillPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const localeTag = LOCALE_TAGS[locale];
 
   const { data, isLoading, error } = useQuery({
@@ -26,11 +26,11 @@ export default function PublicBillPage({ params }: { params: Promise<{ token: st
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-2 bg-background px-6 text-center">
         <ReceiptText className="h-10 w-10 text-muted-foreground" />
-        <p className="text-lg font-medium text-foreground">This bill link is not available</p>
+        <p className="text-lg font-medium text-foreground">{t("bill.unavailable")}</p>
         <p className="text-sm text-muted-foreground">
           {error instanceof ApiError
             ? error.message
-            : "Ask the restaurant staff to share the bill again."}
+            : t("bill.askAgain")}
         </p>
       </div>
     );

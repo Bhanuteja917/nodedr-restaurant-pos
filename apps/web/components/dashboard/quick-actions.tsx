@@ -4,9 +4,10 @@ import { CalendarPlus, ChefHat, LayoutGrid, Plus, UtensilsCrossed } from "lucide
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { useFeatures } from "@/hooks/use-features";
+import { useI18n } from "@/lib/i18n/context";
 
 const ACTIONS = [
-  { href: "/pos", label: "New Order", icon: Plus, primary: true },
+  { href: "/pos", label: "New order", icon: Plus, primary: true },
   { href: "/tables", label: "Tables", icon: LayoutGrid },
   { href: "/kds", label: "Kitchen Display", icon: ChefHat },
   { href: "/reservations", label: "Reservations", icon: CalendarPlus },
@@ -15,6 +16,7 @@ const ACTIONS = [
 
 export function QuickActions() {
   const { showsHref } = useFeatures();
+  const { t } = useI18n();
   return (
     <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none sm:flex-wrap">
       {ACTIONS.filter((a) => showsHref(a.href)).map((action) => (
@@ -30,7 +32,7 @@ export function QuickActions() {
           render={<Link href={action.href} />}
         >
           <action.icon className="h-4 w-4" />
-          <span>{action.label}</span>
+          <span>{t(action.label)}</span>
         </Button>
       ))}
     </div>

@@ -132,7 +132,7 @@ export default function StaffPage() {
                           { id: member.id, dto: { isActive: checked } },
                           {
                             onSuccess: () =>
-                              toast.success(`${member.name} ${checked ? "enabled" : "disabled"}`),
+                              toast.success(t(checked ? "{name} enabled" : "{name} disabled", { name: member.name })),
                             onError: (err) =>
                               toast.error(err instanceof ApiError ? err.message : t("Could not update")),
                           },

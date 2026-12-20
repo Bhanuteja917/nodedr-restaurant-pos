@@ -5,6 +5,7 @@ import { Bike, CheckCircle2, MapPin, Phone, XCircle } from "lucide-react";
 import { use } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api, ApiError } from "@/lib/api";
+import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 
 interface Track {
@@ -21,16 +22,24 @@ interface Track {
 }
 
 const STEPS = [
-  { key: "UNASSIGNED", label: "Preparing" },
-  { key: "ASSIGNED", label: "Rider assigned" },
-  { key: "PICKED_UP", label: "On the way" },
-  { key: "DELIVERED", label: "Delivered" },
+  { key: "UNASSIGNED", label: "track.step.preparing" },
+  { key: "ASSIGNED", label: "track.step.assigned" },
+  { key: "PICKED_UP", label: "track.step.onTheWay" },
+  { key: "DELIVERED", label: "track.step.delivered" },
 ] as const;
+
+// The server explains a missing live position in English; show its known sentences in the guest's language.
+const NOTES: Record<string, string> = {
+  "Your order is being prepared.": "track.note.preparing",
+  "A rider has your order and will set off soon.": "track.note.assigned",
+  "Your rider is on the way. Their live position is not available right now.": "track.note.noPosition",
+};
 
 // Public page behind the link the restaurant sends. It refreshes by itself while the delivery is live, and shows the
 // rider's distance and a rough arrival only while the rider is sharing a fresh position.
 export default function TrackPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
+  const { t } = useI18n();
   const { data, error, isLoading } = useQuery({
     queryKey: ["track", token],
     queryFn: () => api.get<Track>(`/public/track/${encodeURIComponent(token)}`),
@@ -46,9 +55,9 @@ export default function TrackPage({ params }: { params: Promise<{ token: string 
   if (error || !data)
     return (
       <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-2 p-6 text-center">
-        <p className="text-lg font-semibold text-foreground">This link has expired</p>
+        <p className="text-lg font-semibold text-foreground">{t("track.expired")}</p>
         <p className="text-sm text-muted-foreground">
-          {error instanceof ApiError && error.status === 404 ? "We could not find this delivery." : "Ask the restaurant for a new tracking link."}
+          {error instanceof ApiError && error.status === 404 ? t("track.notFound") : t("track.askNewLink")}
         </p>
       </main>
     );
@@ -61,18 +70,18 @@ export default function TrackPage({ params }: { params: Promise<{ token: string 
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 p-5">
       <header>
         <p className="text-sm text-muted-foreground">{data.restaurant}</p>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Order {data.orderNumber}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">{t("track.order", { number: data.orderNumber })}</h1>
       </header>
 
       {closed ? (
         <div className="flex items-center gap-3 rounded-2xl bg-secondary/50 p-4" role="status">
           <XCircle className="h-6 w-6 text-destructive" aria-hidden />
           <p className="text-sm font-medium text-foreground">
-            {data.status === "CANCELLED" ? "This order was cancelled." : "We could not deliver this order. The restaurant will contact you."}
+            {data.status === "CANCELLED" ? t("track.cancelled") : t("track.failed")}
           </p>
         </div>
       ) : (
-        <ol className="flex flex-col gap-3" aria-label="Delivery progress">
+        <ol className="flex flex-col gap-3" aria-label={t("track.progress")}>
           {STEPS.map((s, i) => (
             <li key={s.key} className="flex items-center gap-3" aria-current={i === idx ? "step" : undefined}>
               {i < idx || data.status === "DELIVERED" ? (
@@ -80,7 +89,7 @@ export default function TrackPage({ params }: { params: Promise<{ token: string 
               ) : (
                 <span className={cn("h-5 w-5 rounded-full border-2", i === idx ? "border-primary bg-primary/20" : "border-border")} aria-hidden />
               )}
-              <span className={cn("text-sm", i === idx ? "font-semibold text-foreground" : "text-muted-foreground")}>{s.label}</span>
+              <span className={cn("text-sm", i === idx ? "font-semibold text-foreground" : "text-muted-foreground")}>{t(s.label)}</span>
             </li>
           ))}
         </ol>
@@ -89,29 +98,29 @@ export default function TrackPage({ params }: { params: Promise<{ token: string 
       {data.rider ? (
         <section className="flex flex-col gap-2 rounded-2xl bg-card p-4 ring-1 ring-foreground/10" aria-live="polite">
           <p className="flex items-center gap-2 text-sm font-medium text-foreground">
-            <Bike className="h-4 w-4" aria-hidden /> {data.rider.firstName} is on the way
+            <Bike className="h-4 w-4" aria-hidden /> {t("track.riderOnWay", { name: data.rider.firstName })}
           </p>
           {data.distanceKm != null && data.etaMinutes != null && (
             <p className="text-3xl font-semibold tabular-nums text-foreground">
-              about {data.etaMinutes} min <span className="text-base font-normal text-muted-foreground">· {data.distanceKm} km away</span>
+              {t("track.eta", { minutes: data.etaMinutes })} <span className="text-base font-normal text-muted-foreground">· {t("track.distance", { km: data.distanceKm })}</span>
             </p>
           )}
           <p className="text-xs text-muted-foreground">
-            Position updated {data.rider.updatedSecondsAgo < 60 ? "just now" : `${Math.round(data.rider.updatedSecondsAgo / 60)} min ago`}. The time is an estimate.
+            {data.rider.updatedSecondsAgo < 60 ? t("track.updatedJustNow") : t("track.updatedMinutesAgo", { minutes: Math.round(data.rider.updatedSecondsAgo / 60) })}
           </p>
           <a className="inline-flex w-fit items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline" href={map(data.rider.lat, data.rider.lng)} target="_blank" rel="noopener noreferrer">
-            <MapPin className="h-4 w-4" aria-hidden /> See where they are
+            <MapPin className="h-4 w-4" aria-hidden /> {t("track.seeWhere")}
           </a>
         </section>
       ) : (
-        data.note && <p className="rounded-2xl bg-secondary/40 p-4 text-sm text-foreground" role="status">{data.note}</p>
+        data.note && <p className="rounded-2xl bg-secondary/40 p-4 text-sm text-foreground" role="status">{NOTES[data.note] ? t(NOTES[data.note]) : data.note}</p>
       )}
 
-      {data.status === "DELIVERED" && <p className="text-sm text-muted-foreground">Delivered. Enjoy your meal.</p>}
+      {data.status === "DELIVERED" && <p className="text-sm text-muted-foreground">{t("track.deliveredEnjoy")}</p>}
 
       {data.restaurantPhone && (
         <a className="mt-auto inline-flex items-center gap-2 text-sm text-muted-foreground" href={`tel:${data.restaurantPhone}`}>
-          <Phone className="h-4 w-4" aria-hidden /> Call {data.restaurant}
+          <Phone className="h-4 w-4" aria-hidden /> {t("track.call", { name: data.restaurant })}
         </a>
       )}
     </main>

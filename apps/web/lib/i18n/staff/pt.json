@@ -3514,7 +3514,7 @@
   "{label}: only one option can be pre-selected.": "{label}: apenas uma opção pode ser pré-selecionada.",
   "{label}: the extra price of \"{name}\" must be 0 or more.": "{label}: o valor adicional de “{name}” deve ser igual ou maior que zero.",
   "{label}: {count}. Open": "{label}: {count}. Abrir",
-  "{label}: {value}. Open details": "{label}: {value}. Abrir detalhes",
+  "{label}: {value}. Open details": "{label}: {value}. Ver detalhes",
   "{latestVersion} is published but its images are still being built. Check again in a few minutes.": "A versão {latestVersion} foi publicada. As imagens ainda estão sendo geradas. Verifique novamente em alguns minutos.",
   "{loyaltyPointsRedeemed} points redeemed": "Pontos resgatados: {loyaltyPointsRedeemed}",
   "{loyaltyPoints} pts": "{loyaltyPoints} pts",
@@ -4211,5 +4211,10 @@
   "Most sold": "Mais vendidos",
   "Type a dish or its number, then Enter": "Digite um prato ou o número dele e pressione Enter",
   "number {code}": "número {code}",
-  "{count} on the bill": "{count} na conta"
+  "{count} on the bill": "{count} na conta",
+  "Not updating": "Sem atualizar",
+  "Online orders today: {count}. Open": "Pedidos online de hoje: {count}. Abrir",
+  "Offline orders today: {count}. Open": "Pedidos presenciais de hoje: {count}. Abrir",
+  "{name} enabled": "{name} ativado",
+  "{name} disabled": "{name} desativado"
 }

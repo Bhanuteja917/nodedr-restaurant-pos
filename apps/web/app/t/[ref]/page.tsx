@@ -4,6 +4,7 @@ import { Nfc, ShieldAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { use, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api";
+import { useI18n } from "@/lib/i18n/context";
 
 interface TapResult {
   accessToken: string;
@@ -18,8 +19,9 @@ interface TapResult {
 export default function TagTapPage({ params }: { params: Promise<{ ref: string }> }) {
   const { ref } = use(params);
   const router = useRouter();
+  const { t } = useI18n();
   const started = useRef(false);
-  const [error, setError] = useState<{ message: string; replay: boolean } | null>(null);
+  const [error, setError] = useState<{ message: string | null; replay: boolean } | null>(null);
 
   useEffect(() => {
     if (started.current) return; // a tap is single-use: never send it twice (React may run effects twice in development)
@@ -47,7 +49,7 @@ export default function TagTapPage({ params }: { params: Promise<{ ref: string }
       })
       .catch((err: unknown) => {
         const code = err instanceof ApiError ? err.code : undefined;
-        setError({ message: err instanceof ApiError ? err.message : "Could not check this tag. Please try again.", replay: code === "NFC_REPLAY" });
+        setError({ message: err instanceof ApiError ? err.message : null, replay: code === "NFC_REPLAY" });
       });
   }, [ref, router]);
 
@@ -56,15 +58,15 @@ export default function TagTapPage({ params }: { params: Promise<{ ref: string }
       {error ? (
         <>
           <ShieldAlert className="size-10 text-destructive" aria-hidden />
-          <h1 className="text-xl font-semibold text-foreground">{error.replay ? "Tap again" : "We could not verify this tag"}</h1>
-          <p role="alert" className="text-sm text-muted-foreground">{error.message}</p>
-          {!error.replay && <p className="text-sm text-muted-foreground">You can still order: scan the QR code on your table and enter the table code the staff give you.</p>}
+          <h1 className="text-xl font-semibold text-foreground">{error.replay ? t("nfc.tapAgain") : t("nfc.notVerified")}</h1>
+          <p role="alert" className="text-sm text-muted-foreground">{error.message ?? t("nfc.checkFailed")}</p>
+          {!error.replay && <p className="text-sm text-muted-foreground">{t("nfc.useQr")}</p>}
         </>
       ) : (
         <>
           <Nfc className="size-10 animate-pulse text-primary" aria-hidden />
-          <h1 className="text-xl font-semibold text-foreground">Checking your table&hellip;</h1>
-          <p className="text-sm text-muted-foreground">Hold on, this takes a moment.</p>
+          <h1 className="text-xl font-semibold text-foreground">{t("nfc.checking")}</h1>
+          <p className="text-sm text-muted-foreground">{t("nfc.holdOn")}</p>
         </>
       )}
     </main>
