@@ -20,6 +20,8 @@ import { formResolver } from "@/lib/form-validation";
 import { useI18n } from "@/lib/i18n/context";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { LOCALE_TAGS } from "@/lib/i18n/locales";
+import { SourceCodeNotice } from "@/components/legal/source-code-notice";
+import { FrontDoorPreview } from "@/components/marketing/front-door-preview";
 
 export default function LoginPage() {
   const { locale, t } = useI18n();
@@ -65,118 +67,132 @@ export default function LoginPage() {
   };
 
   return (
-    <main lang={LOCALE_TAGS[locale]} className="relative flex flex-1 items-center justify-center overflow-hidden bg-background px-4">
-      <div className="absolute end-4 top-4 z-10">
-        <LanguageSwitcher compact />
-      </div>
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px] bg-[radial-gradient(50%_50%_at_50%_0%,color-mix(in_oklch,var(--primary),transparent_90%),transparent)]"
-      />
-      <motion.div
-        initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-        className="w-full max-w-sm"
-      >
-        <div className="mb-10 flex flex-col items-center gap-2 text-center">
-          <Link href="/">
-            <Logo size={44} />
+    <main lang={LOCALE_TAGS[locale]} className="grid min-h-dvh flex-1 bg-background lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="flex flex-col px-5 py-5 sm:px-10">
+        <header className="flex items-center justify-between">
+          <Link href="/" className="flex items-center gap-2.5 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+            <Logo size={30} />
+            <span className="text-[0.95rem] font-semibold tracking-tight text-foreground">OrderRestro</span>
           </Link>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            OrderRestro
-          </h1>
-          <p className="text-sm text-muted-foreground">{t("login.title")}</p>
+          <LanguageSwitcher compact />
+        </header>
+
+        <div className="flex flex-1 items-center justify-center py-12">
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+            className="w-full max-w-sm"
+          >
+            <div className="mb-9">
+              <h1 className="text-3xl font-semibold tracking-tight text-foreground">{t("login.welcome")}</h1>
+              <p className="mt-2 text-sm text-muted-foreground">{t("login.title")}</p>
+            </div>
+
+            <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="email">{t("login.identifier")}</Label>
+                <Input
+                  id="email"
+                  type="text"
+                  autoComplete="username"
+                  inputMode="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  enterKeyHint="next"
+                  autoFocus
+                  className="h-11"
+                  placeholder={t("login.identifierHint")}
+                  aria-invalid={!!errors.email}
+                  aria-describedby={errors.email ? "email-error" : undefined}
+                  {...register("email")}
+                />
+                {errors.email && (
+                  <p id="email-error" className="text-xs text-destructive">{t("login.invalidIdentifier")}</p>
+                )}
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="password">{t("signup.password")}</Label>
+                <PasswordInput
+                  id="password"
+                  autoComplete="current-password"
+                  enterKeyHint="go"
+                  className="h-11"
+                  placeholder={t("login.passwordHint")}
+                  aria-invalid={!!errors.password}
+                  aria-describedby={errors.password ? "password-error" : undefined}
+                  {...register("password")}
+                />
+                {errors.password && (
+                  <p id="password-error" className="text-xs text-destructive">{t("login.invalidPassword")}</p>
+                )}
+              </div>
+
+              {needsCode && (
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="totp">{t("login.verificationCode")}</Label>
+                  <Input
+                    id="totp"
+                    inputMode="text"
+                    autoComplete="one-time-code"
+                    autoFocus
+                    placeholder={t("login.codeHint")}
+                    aria-invalid={!!errors.totp}
+                    aria-describedby={errors.totp ? "totp-help totp-error" : "totp-help"}
+                    {...register("totp")}
+                  />
+                  <p id="totp-help" className="text-xs text-muted-foreground">
+                    {t("login.codeHelp")}
+                  </p>
+                  {errors.totp && <p id="totp-error" className="text-xs text-destructive">{t("login.invalidCode")}</p>}
+                </div>
+              )}
+
+              {error && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{t(error)}</span>
+                </div>
+              )}
+
+              <Button type="submit" className="mt-2 h-12 text-base" disabled={login.isPending}>
+                {login.isPending ? t("login.signingIn") : t("signup.signIn")}
+              </Button>
+              {demo?.demo && (
+                <Link href="/demo" className="inline-flex h-12 items-center justify-center rounded-full border border-border text-base font-medium hover:bg-muted">{t("login.demo")}</Link>
+              )}
+            </form>
+
+            {setup?.signupOpen && (
+              <p className="mt-8 text-center text-sm text-muted-foreground">
+                {t("login.newRestaurant")}{" "}
+                <Link href="/signup" className="font-medium text-foreground hover:underline">
+                  {t("signup.create")}
+                </Link>
+              </p>
+            )}
+          </motion.div>
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="email">{t("login.identifier")}</Label>
-            <Input
-              id="email"
-              type="text"
-              autoComplete="username"
-              inputMode="email"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              enterKeyHint="next"
-              autoFocus
-              className="h-11"
-              placeholder={t("login.identifierHint")}
-              aria-invalid={!!errors.email}
-              aria-describedby={errors.email ? "email-error" : undefined}
-              {...register("email")}
-            />
-            {errors.email && (
-              <p id="email-error" className="text-xs text-destructive">{t("login.invalidIdentifier")}</p>
-            )}
-          </div>
+        <SourceCodeNotice className="px-0 py-0" />
+      </div>
 
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="password">{t("signup.password")}</Label>
-            <PasswordInput
-              id="password"
-              autoComplete="current-password"
-              enterKeyHint="go"
-              className="h-11"
-              placeholder={t("login.passwordHint")}
-              aria-invalid={!!errors.password}
-              aria-describedby={errors.password ? "password-error" : undefined}
-              {...register("password")}
-            />
-            {errors.password && (
-              <p id="password-error" className="text-xs text-destructive">{t("login.invalidPassword")}</p>
-            )}
-          </div>
-
-          {needsCode && (
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="totp">{t("login.verificationCode")}</Label>
-              <Input
-                id="totp"
-                inputMode="text"
-                autoComplete="one-time-code"
-                autoFocus
-                placeholder={t("login.codeHint")}
-                aria-invalid={!!errors.totp}
-                aria-describedby={errors.totp ? "totp-help totp-error" : "totp-help"}
-                {...register("totp")}
-              />
-              <p id="totp-help" className="text-xs text-muted-foreground">
-                {t("login.codeHelp")}
-              </p>
-              {errors.totp && <p id="totp-error" className="text-xs text-destructive">{t("login.invalidCode")}</p>}
-            </div>
-          )}
-
-          {error && (
-            <div
-              role="alert"
-              className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
-            >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{t(error)}</span>
-            </div>
-          )}
-
-          <Button type="submit" className="mt-2 h-12 text-base" disabled={login.isPending}>
-            {login.isPending ? t("login.signingIn") : t("signup.signIn")}
-          </Button>
-          {demo?.demo && (
-            <Link href="/demo" className="inline-flex h-12 items-center justify-center rounded-lg border border-border text-base font-medium hover:bg-muted">{t("login.demo")}</Link>
-          )}
-        </form>
-
-        {setup?.signupOpen && (
-          <p className="mt-8 text-center text-xs text-muted-foreground">
-            {t("login.newRestaurant")}{" "}
-            <Link href="/signup" className="font-medium text-foreground hover:underline">
-              {t("signup.create")}
-            </Link>
-          </p>
-        )}
-      </motion.div>
+      <aside className="relative m-3 hidden flex-col justify-between overflow-hidden rounded-3xl bg-sidebar p-10 lg:flex xl:p-14">
+        <span className="inline-flex w-fit items-center gap-2 rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-muted-foreground">
+          <span className="size-1.5 rounded-full bg-emerald-500" />
+          {t("front.eyebrow")}
+        </span>
+        <FrontDoorPreview className="mx-auto my-10 w-full max-w-md" />
+        <div className="max-w-md">
+          <p className="text-2xl font-semibold leading-snug tracking-tight text-foreground">{t("login.panelTitle")}</p>
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{t("login.panelText")}</p>
+        </div>
+      </aside>
     </main>
   );
 }
