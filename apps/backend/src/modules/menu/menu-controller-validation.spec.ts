@@ -32,4 +32,26 @@ describe('menu body validation', () => {
     );
     expect(pipe.transform({ name: 'Soup' }, meta)).toEqual({ name: 'Soup' });
   });
+
+  it('item update keeps names in other languages and drops blank ones', () => {
+    const pipe = new ZodValidationPipe(updateMenuItemSchema);
+    expect(
+      pipe.transform(
+        {
+          translations: {
+            hi: { name: ' मसाला डोसा ', description: '' },
+            ta: { name: '' },
+          },
+        },
+        meta,
+      ),
+    ).toEqual({ translations: { hi: { name: 'मसाला डोसा' } } });
+  });
+
+  it('rejects a language key that is not a two-letter code', () => {
+    const pipe = new ZodValidationPipe(updateMenuItemSchema);
+    expect(() =>
+      pipe.transform({ translations: { hindi: { name: 'डोसा' } } }, meta),
+    ).toThrow(BadRequestException);
+  });
 });

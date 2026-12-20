@@ -2,7 +2,7 @@
 
 import { useStaffFormat } from "@/hooks/use-staff-format";
 import { useI18n } from "@/lib/i18n/context";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Minus } from "lucide-react";
 import { PauseBadge } from "@/components/menu/pause-badge";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,7 @@ import { toInclusivePrice } from "@/lib/pricing-preview";
 import { findItemByCode, itemCodeMatches } from "@/lib/pos-scan";
 import { bumpTally, parseTally, popularFirst, quickCodes, quickPick, type Tally } from "@/lib/counter-speed";
 import { wholeAmount } from "@/lib/price-text";
+import { localizeMenu, searchableName } from "@/lib/menu-i18n";
 
 const MOST_SOLD = "most-sold";
 const MOST_SOLD_COUNT = 12;
@@ -42,8 +43,10 @@ export function ProductGrid({
   onRemoveOne?: (menuItemId: string) => void;
 }) {
   const fmt = useStaffFormat();
-  const { t } = useI18n();
-  const { data: categories } = useCategories(branchId);
+  const { t, locale } = useI18n();
+  const { data: rawCategories } = useCategories(branchId);
+  // Dish and category names in the staff member's language where the restaurant added one.
+  const categories = useMemo(() => rawCategories && localizeMenu(rawCategories, locale), [rawCategories, locale]);
   // Opens on what this counter sells most, so most orders need no browsing.
   const [activeCategoryId, setActiveCategoryId] = useState<string | undefined>(MOST_SOLD);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -65,7 +68,8 @@ export function ProductGrid({
     const timer = setTimeout(() => setDebouncedSearch(search), 150);
     return () => clearTimeout(timer);
   }, [search]);
-  const { data: items, isLoading, isError, error, refetch, isFetching } = menu;
+  const { data: rawItems, isLoading, isError, error, refetch, isFetching } = menu;
+  const items = useMemo(() => rawItems && localizeMenu(rawItems, locale), [rawItems, locale]);
 
   // Optional line under each price: the posted production cost (today's when there was a batch today). Off until someone
   // switches it on here, remembered on this device. Only shown to people allowed to see cost reports, and only when costing is on.
@@ -93,7 +97,7 @@ export function ProductGrid({
     : needle
       ? onSale.filter(
           (i) =>
-            i.name.toLowerCase().includes(needle) ||
+            searchableName(i).toLowerCase().includes(needle) ||
             String(codes.get(i.id)) === needle ||
             itemCodeMatches(i, debouncedSearch),
         )

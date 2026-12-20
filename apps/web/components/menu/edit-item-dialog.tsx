@@ -35,6 +35,7 @@ import {
 import { hasPermission, useCurrentUser } from "@/hooks/use-auth";
 import { StockTrackingSection, type StockTrackingHandle } from "@/components/menu/stock-tracking-section";
 import { ItemOptionsEditor, draftsFromItem, problemWithDrafts, saveOptionDrafts, type GroupDraft } from "@/components/menu/item-options-editor";
+import { TranslationsEditor, cleanTranslations, draftFromTranslations } from "@/components/menu/translations-editor";
 import { useQueryClient } from "@tanstack/react-query";
 import { useDisplaySettings } from "@/hooks/use-settings";
 import { ApiError } from "@/lib/api";
@@ -58,6 +59,7 @@ export function EditItemDialog({
   const { t } = useI18n();
   const [name, setName] = useState(item.name);
   const [description, setDescription] = useState(item.description ?? "");
+  const [translations, setTranslations] = useState(() => draftFromTranslations(item.translations));
   const [categoryId, setCategoryId] = useState(item.categoryId);
   const [stationId, setStationId] = useState(item.stationId ?? "");
   const [defaultCourseId, setDefaultCourseId] = useState(item.defaultCourseId ?? "");
@@ -159,6 +161,7 @@ export function EditItemDialog({
           modifierGroupIds,
           name,
           description: description.trim() === "" ? undefined : description.trim(),
+          translations: cleanTranslations(translations),
           categoryId,
           stationId: stationId || undefined,
           defaultCourseId: defaultCourseId || null,
@@ -270,6 +273,14 @@ export function EditItemDialog({
                 className="rounded-xl"
               />
             </div>
+
+            <TranslationsEditor
+              idPrefix="item-edit"
+              value={translations}
+              onChange={setTranslations}
+              source={{ name, description }}
+              withDescription
+            />
 
             <div className="flex flex-col gap-2">
               <Label>{t("Category")}</Label>

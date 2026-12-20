@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 import { useMenuPauseLabels } from "@/hooks/use-menu-pauses";
 import { useI18n } from "@/lib/i18n/context";
 import { LOCALE_TAGS } from "@/lib/i18n/locales";
+import { localizeMenu } from "@/lib/menu-i18n";
 import { formatCurrency } from "@/lib/format";
 import { KioskApiError, kioskApi, type KioskMenu } from "@/lib/kiosk-api";
 import { api } from "@/lib/api";
@@ -64,7 +65,8 @@ export function KioskApp({ token, variant = "kiosk" }: { token: string; variant?
     },
   });
 
-  const menu = menuQuery.data;
+  // Dish, category and option names in the guest's language where the restaurant added one.
+  const menu = useMemo(() => (menuQuery.data ? localizeMenu(menuQuery.data, locale) : undefined), [menuQuery.data, locale]);
   // Counter QR on a phone: the branch's Appearance theme, when it themes the
   // customer menu. The kiosk touchscreen keeps the light palette.
   const themeKey = phone && menu?.theme ? JSON.stringify(menu.theme) : "";

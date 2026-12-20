@@ -8,6 +8,7 @@ import { Plus, Search, ShoppingBag, X } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import type { KioskMenu, KioskMenuItem } from "@/lib/kiosk-api";
+import { searchableName } from "@/lib/menu-i18n";
 import { basketCount, basketTotal, toInclusiveUnitPrice, type BasketLine } from "@/lib/kiosk-basket";
 import { cn } from "@/lib/utils";
 import { BasketLines } from "./basket-lines";
@@ -55,7 +56,7 @@ export function MenuScreen({
       return menu.categories.flatMap((c) =>
         c.items.filter(
           (i) =>
-            i.name.toLowerCase().includes(deferredQuery) ||
+            searchableName(i).toLowerCase().includes(deferredQuery) ||
             (i.description ?? "").toLowerCase().includes(deferredQuery),
         ),
       );

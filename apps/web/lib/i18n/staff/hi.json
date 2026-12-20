@@ -4216,5 +4216,15 @@
   "Online orders today: {count}. Open": "आज के ऑनलाइन ऑर्डर: {count}। खोलें",
   "Offline orders today: {count}. Open": "आज के ऑफ़लाइन ऑर्डर: {count}। खोलें",
   "{name} enabled": "{name} चालू किया गया",
-  "{name} disabled": "{name} बंद किया गया"
+  "{name} disabled": "{name} बंद किया गया",
+  "Check the {language} names, then save.": "{language} नाम जाँच लें, फिर सहेजें।",
+  "Could not fill this in automatically. You can type the names yourself.": "यह अपने-आप नहीं भरा जा सका। आप नाम खुद लिख सकते हैं।",
+  "Names in other languages": "दूसरी भाषाओं में नाम",
+  "Guests and staff who pick that language see these names. Leave a field empty to show the name above.": "जो मेहमान और स्टाफ वह भाषा चुनते हैं, उन्हें ये नाम दिखते हैं। ऊपर वाला नाम दिखाने के लिए फ़ील्ड खाली छोड़ दें।",
+  "Translating…": "अनुवाद हो रहा है…",
+  "Fill in automatically": "अपने-आप भरें",
+  "Remove {language}": "{language} हटाएँ",
+  "Name in {language}": "{language} में नाम",
+  "Description in {language}": "{language} में विवरण",
+  "Add a language": "भाषा जोड़ें"
 }
